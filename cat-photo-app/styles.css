@@ -162,3 +162,20 @@ footer {
     font-size: 2rem;
   }
 }
+.success-message {
+    color: #237a3b;
+    background-color: #e3f5e7;
+    padding: 12px;
+    border-radius: 6px;
+    margin-top: 15px;
+    font-weight: bold;
+}
+
+.error-message {
+    color: #b42318;
+    background-color: #fde8e7;
+    padding: 12px;
+    border-radius: 6px;
+    margin-top: 15px;
+    font-weight: bold;
+}
