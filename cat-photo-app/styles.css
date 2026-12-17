@@ -112,7 +112,8 @@ label {
   margin-right: 15px;
 }
 
-input[type="text"] {
+input[type="text"],
+input[type="url"] {
   width: 100%;
   padding: 12px;
   margin: 15px 0;
