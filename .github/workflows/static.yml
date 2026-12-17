@@ -1,0 +1,49 @@
+# Workflow for deploying Camper Cafe to GitHub Pages
+name: Deploy Camper Cafe to Pages
+
+# Trigger deployment when changes are pushed to main
+on:
+  push:
+    branches: ["main"]
+
+  # Allow manual deployment
+  workflow_dispatch:
+
+# Permissions required for GitHub Pages deployment
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Prevent simultaneous deployments
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    runs-on: ubuntu-latest
+
+    steps:
+      # Get repository files
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # Configure GitHub Pages
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      # Upload only the Camper Cafe project
+      - name: Upload Camper Cafe
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: './camper-cafe'
+
+      # Deploy website
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
