@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>Cat Gallery | CatPhotoApp</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: Arial, sans-serif;
+      background: #fff8f0;
+      color: #3b2a20;
+      line-height: 1.6;
+    }
+
+    header {
+      text-align: center;
+      padding: 45px 20px 35px;
+      background: #f4a261;
+      color: #3b2a20;
+    }
+
+    header h1 {
+      font-size: 2.5rem;
+      margin-bottom: 10px;
+    }
+
+    header p {
+      font-size: 1.05rem;
+    }
+
+    .back-link {
+      display: inline-block;
+      margin-top: 18px;
+      color: #3b2a20;
+      font-weight: bold;
+      text-decoration: none;
+    }
+
+    .back-link:hover {
+      text-decoration: underline;
+    }
+
+    main {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 35px 20px;
+    }
+
+    #gallery-status {
+      text-align: center;
+      padding: 35px 15px;
+      font-size: 1.1rem;
+    }
+
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 25px;
+    }
+
+    .photo-card {
+      background: white;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+      transition: transform 0.2s ease;
+    }
+
+    .photo-card:hover {
+      transform: translateY(-5px);
+    }
+
+    .photo-card img {
+      display: block;
+      width: 100%;
+      height: 250px;
+      object-fit: cover;
+      background: #eee;
+    }
+
+    .photo-info {
+      padding: 15px;
+    }
+
+    .photo-info p {
+      margin: 5px 0;
+      color: #665347;
+    }
+
+    .photo-info strong {
+      color: #3b2a20;
+    }
+
+    footer {
+      text-align: center;
+      padding: 25px 15px;
+      margin-top: 30px;
+      background: #f4a261;
+    }
+
+    footer a {
+      color: #3b2a20;
+      font-weight: bold;
+      text-decoration: none;
+    }
+
+    footer a:hover {
+      text-decoration: underline;
+    }
+
+    @media (max-width: 600px) {
+      header h1 {
+        font-size: 2rem;
+      }
+
+      .gallery-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <header>
+    <h1>Cat Gallery</h1>
+    <p>A collection of cat photos shared by our community.</p>
+
+    <a class="back-link" href="../cat-photo-app/">
+      ← Share your cat
+    </a>
+  </header>
+
+  <main>
+    <p id="gallery-status" role="status" aria-live="polite">
+      Loading photos...
+    </p>
+
+    <section
+      id="gallery"
+      class="gallery-grid"
+      aria-label="Approved cat photos"
+    ></section>
+  </main>
+
+  <footer>
+    <p>
+      Made with love for cats.
+      <a href="../">Visit the main portfolio</a>
+    </p>
+  </footer>
+
+  <script>
+    const API_URL =
+      "https://cat-photo-moderation-api.adamelamrani3004.workers.dev/gallery";
+
+    const gallery = document.getElementById("gallery");
+    const statusMessage = document.getElementById("gallery-status");
+
+    async function loadGallery() {
+      try {
+        const response = await fetch(API_URL);
+
+        if (!response.ok) {
+          throw new Error("Could not load the gallery.");
+        }
+
+        const data = await response.json();
+
+        if (!data.success || !Array.isArray(data.photos)) {
+          throw new Error("The gallery returned an invalid response.");
+        }
+
+        gallery.replaceChildren();
+
+        if (data.photos.length === 0) {
+          statusMessage.textContent =
+            "No approved photos yet. Be the first to share one!";
+
+          return;
+        }
+
+        data.photos.forEach((photo) => {
+          if (
+            typeof photo.image_url !== "string" ||
+            !photo.image_url.startsWith(
+              "https://res.cloudinary.com/"
+            )
+          ) {
+            return;
+          }
+
+          const card = document.createElement("article");
+          card.className = "photo-card";
+
+          const image = document.createElement("img");
+          image.src = photo.image_url;
+          image.alt = "Community-submitted cat";
+          image.loading = "lazy";
+
+          const info = document.createElement("div");
+          info.className = "photo-info";
+
+          const environment = document.createElement("p");
+          const environmentLabel = document.createElement("strong");
+
+          environmentLabel.textContent = "Environment: ";
+          environment.appendChild(environmentLabel);
+          environment.appendChild(
+            document.createTextNode(photo.environment || "Not specified")
+          );
+
+          const personality = document.createElement("p");
+          const personalityLabel = document.createElement("strong");
+
+          personalityLabel.textContent = "Personality: ";
+          personality.appendChild(personalityLabel);
+          personality.appendChild(
+            document.createTextNode(photo.personality || "Not specified")
+          );
+
+          info.appendChild(environment);
+          info.appendChild(personality);
+
+          card.appendChild(image);
+          card.appendChild(info);
+
+          gallery.appendChild(card);
+        });
+
+        if (gallery.children.length === 0) {
+          statusMessage.textContent =
+            "No displayable photos are available right now.";
+          return;
+        }
+
+        statusMessage.textContent =
+          `${gallery.children.length} approved photo(s) in the gallery.`;
+
+      } catch (error) {
+        console.error("Gallery error:", error);
+
+        statusMessage.textContent =
+          "Something went wrong while loading the photos. Please try again later.";
+      }
+    }
+
+    loadGallery();
+  </script>
+
+</body>
+</html>
