@@ -63,7 +63,14 @@
           <input id="energetic" type="checkbox" name="personality" value="energetic"> <label
             for="energetic">Energetic</label>
         </fieldset>
-        <input type="url" name="catphotourl" placeholder="cat photo URL" required>
+        <label for="cat-photo-url">Enter a cat photo URL:</label>
+        <input type="url" id="cat-photo-url" name="catphotourl"
+               placeholder="cat photo URL">
+
+        <label for="cat-photo-file">Or upload a photo from your device:</label>
+        <input type="file" id="cat-photo-file"
+               accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
+        <img id="photo-preview" alt="Selected cat photo preview" hidden>
         <button type="submit">Submit</button>
         <p id="success-message" class="success-message" hidden>
           Your submission was received successfully!
