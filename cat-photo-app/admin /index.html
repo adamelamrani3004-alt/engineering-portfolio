@@ -1,1 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cat Photo App | Admin Dashboard</title>
 
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #fff8f0;
+            color: #3b3028;
+        }
+
+        header {
+            background: #d97736;
+            color: white;
+            padding: 25px;
+            text-align: center;
+        }
+
+        main {
+            max-width: 1100px;
+            margin: 35px auto;
+            padding: 20px;
+        }
+
+        .panel {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px #00000010;
+            margin-bottom: 25px;
+        }
+
+        input, button {
+            padding: 12px;
+            border-radius: 6px;
+            font-size: 15px;
+        }
+
+        input {
+            border: 1px solid #ccc;
+            width: 100%;
+            margin: 10px 0;
+        }
+
+        button {
+            border: none;
+            cursor: pointer;
+            background: #d97736;
+            color: white;
+            margin: 5px;
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .logout {
+            background: #555;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+        }
+
+        .stat {
+            background: #fff1e3;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .stat h2 {
+            margin: 5px;
+            color: #d97736;
+        }
+
+        .filters {
+            margin: 20px 0;
+        }
+
+        .submission {
+            display: grid;
+            grid-template-columns: 180px 1fr;
+            gap: 20px;
+            padding: 20px 0;
+            border-bottom: 1px solid #eee;
+        }
+
+        .submission img {
+            width: 100%;
+            max-height: 180px;
+            object-fit: cover;
+            border-radius: 8px;
+        }
+
+        .approved {
+            color: green;
+        }
+
+        .rejected {
+            color: red;
+        }
+
+        .pending_review {
+            color: #d97736;
+        }
+
+        .message {
+            margin: 15px 0;
+        }
+
+        [hidden] {
+            display: none !important;
+        }
+
+        @media (max-width: 600px) {
+            .submission {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>Cat Photo App</h1>
+    <p>Administration Dashboard</p>
+</header>
+
+<main>
+
+    <section id="login-panel" class="panel">
+        <h2>Administrator Login</h2>
+        <p>Enter your private administrator token.</p>
+
+        <input
+            type="password"
+            id="admin-token"
+            placeholder="ADMIN_TOKEN"
+            autocomplete="off"
+        >
+
+        <button id="login-button">Login</button>
+
+        <p id="login-message" class="message"></p>
+    </section>
+
+    <section id="dashboard" hidden>
+
+        <div class="panel">
+            <h2>Overview</h2>
+
+            <div class="stats">
+                <div class="stat">
+                    <p>Submissions</p>
+                    <h2 id="total-count">0</h2>
+                </div>
+
+                <div class="stat">
+                    <p>Approved</p>
+                    <h2 id="approved-count">0</h2>
+                </div>
+
+                <div class="stat">
+                    <p>Rejected</p>
+                    <h2 id="rejected-count">0</h2>
+                </div>
+
+                <div class="stat">
+                    <p>Pending</p>
+                    <h2 id="pending-count">0</h2>
+                </div>
+            </div>
+
+            <p>Statistics cover the latest 100 submissions.</p>
+            <button class="logout" id="logout-button">Logout</button>
+        </div>
+
+        <div class="panel">
+            <h2>Photo Submissions</h2>
+
+            <div class="filters">
+                <button data-filter="all">All</button>
+                <button data-filter="pending_review">Pending</button>
+                <button data-filter="approved">Approved</button>
+                <button data-filter="rejected">Rejected</button>
+            </div>
+
+            <p id="dashboard-message" class="message"></p>
+
+            <div id="submissions-list"></div>
+        </div>
+
+    </section>
+
+</main>
+
+<script>
+    const API_URL =
+        "https://cat-photo-moderation-api.adamelamrani3004.workers.dev";
+
+    let adminToken = "";
+    let submissions = [];
+
+    const loginPanel = document.querySelector("#login-panel");
+    const dashboard = document.querySelector("#dashboard");
+
+    const loginMessage = document.querySelector("#login-message");
+    const dashboardMessage = document.querySelector("#dashboard-message");
+
+    const submissionsList = document.querySelector("#submissions-list");
+
+    // Administrator login
+
+    document.querySelector("#login-button").addEventListener("click", async () => {
+        const input = document.querySelector("#admin-token");
+
+        adminToken = input.value.trim();
+
+        if (!adminToken) {
+            loginMessage.textContent = "Please enter your token.";
+            return;
+        }
+
+        loginMessage.textContent = "Checking credentials...";
+
+        try {
+            await loadSubmissions();
+
+            loginPanel.hidden = true;
+            dashboard.hidden = false;
+
+        } catch (error) {
+            adminToken = "";
+            loginMessage.textContent = error.message;
+        }
+    });
+
+    // Load submissions from Cloudflare Worker
+
+    async function loadSubmissions(status = "") {
+
+        let endpoint = API_URL + "/admin/submissions";
+
+        if (status) {
+            endpoint += "?status=" + encodeURIComponent(status);
+        }
+
+        const response = await fetch(endpoint, {
+            method: "GET",
+            headers: {
+                "Authorization": "Bearer " + adminToken
+            }
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.error || "Could not load submissions.");
+        }
+
+        if (status) {
+            submissions = data.submissions;
+        } else {
+            submissions = data.submissions;
+            updateStatistics();
+        }
+
+        displaySubmissions(submissions);
+    }
+
+    // Update statistics
+
+    function updateStatistics() {
+
+        document.querySelector("#total-count").textContent =
+            submissions.length;
+
+        document.querySelector("#approved-count").textContent =
+            submissions.filter(item =>
+                item.moderation_status === "approved"
+            ).length;
+
+        document.querySelector("#rejected-count").textContent =
+            submissions.filter(item =>
+                item.moderation_status === "rejected"
+            ).length;
+
+        document.querySelector("#pending-count").textContent =
+            submissions.filter(item =>
+                item.moderation_status === "pending_review"
+            ).length;
+    }
+
+    // Display submissions safely
+
+    function displaySubmissions(items) {
+
+        submissionsList.replaceChildren();
+
+        if (items.length === 0) {
+            submissionsList.textContent = "No submissions found.";
+            return;
+        }
+
+        items.forEach(item => {
+
+            const card = document.createElement("article");
+            card.className = "submission";
+
+            const image = document.createElement("img");
+
+            try {
+                const imageUrl = new URL(item.image_url);
+
+                if (
+                    imageUrl.protocol !== "https:" ||
+                    imageUrl.hostname !== "res.cloudinary.com" ||
+                    !imageUrl.pathname.startsWith("/q70r1oz1/image/upload/")
+                ) {
+                    throw new Error("Invalid image URL.");
+                }
+
+                image.src = imageUrl.href;
+            } catch {
+                image.alt = "Invalid image URL";
+            }
+
+            image.alt = "Submitted cat photo";
+            image.loading = "lazy";
+
+            const details = document.createElement("div");
+
+            const title = document.createElement("h3");
+            title.textContent = "Submission #" + item.id;
+
+            const status = document.createElement("p");
+            status.className = item.moderation_status;
+            status.textContent = "Status: " + item.moderation_status;
+
+            const environment = document.createElement("p");
+            environment.textContent =
+                "Environment: " + (item.environment || "Not specified");
+
+            const personality = document.createElement("p");
+            personality.textContent =
+                "Personality: " + (item.personality || "Not specified");
+
+            const reason = document.createElement("p");
+            reason.textContent =
+                "Reason: " + (item.moderation_reason || "None");
+
+            const date = document.createElement("p");
+            date.textContent = "Date: " + (item.created_at || "Unknown");
+
+            details.append(
+                title,
+                status,
+                environment,
+                personality,
+                reason,
+                date
+            );
+
+            if (item.moderation_status === "pending_review") {
+
+                const approveButton = document.createElement("button");
+                approveButton.textContent = "Approve";
+
+                approveButton.addEventListener("click", () =>
+                    moderateSubmission(item.id, "approved")
+                );
+
+                const rejectButton = document.createElement("button");
+                rejectButton.textContent = "Reject";
+
+                rejectButton.addEventListener("click", () =>
+                    moderateSubmission(item.id, "rejected")
+                );
+
+                details.append(approveButton, rejectButton);
+            }
+
+            card.append(image, details);
+            submissionsList.append(card);
+        });
+    }
+
+    // Approve or reject a submission
+
+    async function moderateSubmission(id, status) {
+
+        if (!confirm("Are you sure you want to " + status + " this photo?")) {
+            return;
+        }
+
+        dashboardMessage.textContent = "Updating submission...";
+
+        try {
+            const response = await fetch(API_URL + "/admin/moderate", {
+                method: "POST",
+
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": "Bearer " + adminToken
+                },
+
+                body: JSON.stringify({
+                    id: id,
+                    status: status
+                })
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.error || "Moderation failed.");
+            }
+
+            dashboardMessage.textContent = data.message;
+
+            await loadSubmissions();
+
+        } catch (error) {
+            dashboardMessage.textContent = error.message;
+        }
+    }
+
+    // Filter submissions
+
+    document.querySelectorAll("[data-filter]").forEach(button => {
+
+        button.addEventListener("click", async () => {
+
+            const filter = button.dataset.filter;
+
+            dashboardMessage.textContent = "Loading...";
+
+            try {
+                await loadSubmissions(
+                    filter === "all" ? "" : filter
+                );
+
+                dashboardMessage.textContent =
+                    submissions.length + " submissions found.";
+
+            } catch (error) {
+                dashboardMessage.textContent = error.message;
+            }
+        });
+    });
+
+    // Logout
+
+    document.querySelector("#logout-button").addEventListener("click", () => {
+
+        adminToken = "";
+        submissions = [];
+
+        document.querySelector("#admin-token").value = "";
+
+        dashboard.hidden = true;
+        loginPanel.hidden = false;
+
+        loginMessage.textContent = "You have logged out.";
+        submissionsList.replaceChildren();
+    });
+
+</script>
+
+</body>
+</html>
