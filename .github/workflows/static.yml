@@ -26,10 +26,10 @@ jobs:
       - name: Setup Pages
         uses: actions/configure-pages@v5
 
-      - name: Upload Camper Cafe
+      - name: Upload Website
         uses: actions/upload-pages-artifact@v3
         with:
-          path: './camper-cafe'
+          path: './'
 
   deploy:
     needs: build
