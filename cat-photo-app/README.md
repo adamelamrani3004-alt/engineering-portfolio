@@ -18,6 +18,7 @@ The project is a simple webpage about cats, featuring photos, lists, and a form.
 ## Technologies Used
 
 - HTML5
+- CSS3
 
 ## Concepts Practiced
 
@@ -34,7 +35,8 @@ The project is a simple webpage about cats, featuring photos, lists, and a form.
 ```text
 cat-photo-app/
 ├── README.md
-└── index.html
+├── index.html
+└── styles.css
 ```
 
 ## How to Run
