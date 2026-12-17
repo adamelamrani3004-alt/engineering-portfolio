@@ -7,7 +7,7 @@ A collection of web development projects built with HTML, CSS, and other fronten
 | # | Project | Technologies | Description |
 |---|---|---|---|
 | 01 | [Camper Cafe](./camper-cafe/) | HTML, CSS | A cafe menu webpage featuring coffee and dessert sections. |
-| 02 | [CatPhotoApp](cat-photo-app/) | HTML | A simple webpage featuring cat photos, lists, and a form.
+| 02 | [CatPhotoApp](cat-photo-app/) | HTML, CSS | A webpage featuring cat photos, lists, and an interactive form. |
 
 ## Technologies
 
