@@ -1,9 +1,16 @@
 const form = document.querySelector("form");
 
+const successMessage = document.querySelector("#success-message");
+const errorMessage = document.querySelector("#error-message");
+
 form.addEventListener("submit", async function (event) {
     event.preventDefault();
 
     const button = form.querySelector('button[type="submit"]');
+
+    successMessage.hidden = true;
+    errorMessage.hidden = true;
+
     button.disabled = true;
     button.textContent = "Submitting...";
 
@@ -18,14 +25,16 @@ form.addEventListener("submit", async function (event) {
 
         if (response.ok) {
             form.reset();
-            alert("Your submission was received successfully!");
+            successMessage.hidden = false;
         } else {
-            alert("Something went wrong. Please try again.");
+            errorMessage.hidden = false;
         }
-    } catch (error) {
-        alert("Unable to submit your form. Check your connection.");
-    }
 
-    button.disabled = false;
-    button.textContent = "Submit";
+    } catch (error) {
+        errorMessage.hidden = false;
+
+    } finally {
+        button.disabled = false;
+        button.textContent = "Submit";
+    }
 });
