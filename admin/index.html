@@ -1,61 +1,199 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Cat Photo App | Admin Dashboard</title>
+
+    <meta name="robots" content="noindex, nofollow">
+
+    <title>Admin Dashboard | CatPhotoApp</title>
 
     <style>
+        /* =========================
+           Global Styles
+        ========================= */
+
+        :root {
+            --background: #101820;
+            --background-light: #15212b;
+            --card-background: #1a2733;
+
+            --primary: #65c9a5;
+            --primary-hover: #83dfbd;
+            --secondary: #60a5fa;
+
+            --text: #f1f5f9;
+            --text-muted: #a9b6c5;
+
+            --border: #344454;
+
+            --success: #4ade80;
+            --danger: #f87171;
+            --warning: #fbbf24;
+
+            --transition: 0.3s ease;
+        }
+
         * {
+            margin: 0;
+            padding: 0;
             box-sizing: border-box;
         }
 
-        body {
-            margin: 0;
-            font-family: Arial, sans-serif;
-            background: #fff8f0;
-            color: #3b3028;
+        [hidden] {
+            display: none !important;
         }
+
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: var(--background);
+            color: var(--text);
+            line-height: 1.7;
+            min-height: 100vh;
+        }
+
+        button,
+        input {
+            font: inherit;
+        }
+
+        :focus-visible {
+            outline: 2px solid var(--primary);
+            outline-offset: 4px;
+        }
+
+        /* =========================
+           Header
+        ========================= */
 
         header {
-            background: #d97736;
-            color: white;
-            padding: 25px;
-            text-align: center;
+            background: var(--background-light);
+            border-bottom: 1px solid var(--border);
+            padding: 22px 7%;
         }
 
+        .header-content {
+            max-width: 1250px;
+            margin: auto;
+
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .brand-icon {
+            font-size: 1.8rem;
+        }
+
+        .brand h1 {
+            font-size: 1.25rem;
+        }
+
+        .brand p {
+            color: var(--text-muted);
+            font-size: 0.85rem;
+        }
+
+        .header-label {
+            color: var(--primary);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 5px 13px;
+            font-size: 0.8rem;
+            font-weight: 700;
+        }
+
+        /* =========================
+           Main Layout
+        ========================= */
+
         main {
-            max-width: 1100px;
-            margin: 35px auto;
-            padding: 20px;
+            max-width: 1250px;
+            margin: 40px auto;
+            padding: 0 25px;
         }
 
         .panel {
-            background: white;
-            padding: 25px;
-            border-radius: 12px;
-            box-shadow: 0 3px 12px #00000010;
+            background: var(--card-background);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 28px;
             margin-bottom: 25px;
         }
 
-        input, button {
-            padding: 12px;
-            border-radius: 6px;
-            font-size: 15px;
+        .panel h2 {
+            font-size: 1.45rem;
+            margin-bottom: 8px;
         }
 
-        input {
-            border: 1px solid #ccc;
-            width: 100%;
-            margin: 10px 0;
+        .panel-description {
+            color: var(--text-muted);
+            margin-bottom: 22px;
         }
+
+        /* =========================
+           Login
+        ========================= */
+
+        #login-panel {
+            max-width: 480px;
+            margin: 75px auto;
+            padding: 35px;
+        }
+
+        .login-icon {
+            font-size: 2.5rem;
+            margin-bottom: 15px;
+        }
+
+        #admin-token {
+            display: block;
+            width: 100%;
+            padding: 14px;
+
+            background: var(--background-light);
+            color: var(--text);
+
+            border: 1px solid var(--border);
+            border-radius: 8px;
+
+            margin: 20px 0;
+        }
+
+        #admin-token:focus {
+            border-color: var(--primary);
+            outline: none;
+        }
+
+        /* =========================
+           Buttons
+        ========================= */
 
         button {
             border: none;
+            border-radius: 8px;
+            padding: 11px 18px;
+
+            background: var(--primary);
+            color: #10251e;
+
+            font-weight: 700;
             cursor: pointer;
-            background: #d97736;
-            color: white;
-            margin: 5px;
+
+            transition: var(--transition);
+        }
+
+        button:hover:not(:disabled) {
+            background: var(--primary-hover);
+            transform: translateY(-2px);
         }
 
         button:disabled {
@@ -64,421 +202,1036 @@
         }
 
         .logout {
-            background: #555;
+            background: transparent;
+            color: var(--danger);
+            border: 1px solid var(--danger);
         }
+
+        .logout:hover:not(:disabled) {
+            background: var(--danger);
+            color: #fff;
+        }
+
+        .login-button {
+            width: 100%;
+        }
+
+        /* =========================
+           Messages
+        ========================= */
+
+        .message {
+            margin: 15px 0;
+            color: var(--text-muted);
+            overflow-wrap: anywhere;
+        }
+
+        #login-message {
+            color: var(--warning);
+        }
+
+        #dashboard-message {
+            padding: 12px 15px;
+            background: var(--background-light);
+            border-radius: 8px;
+        }
+
+        /* =========================
+           Statistics
+        ========================= */
 
         .stats {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-            gap: 15px;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 18px;
+            margin: 25px 0;
         }
 
         .stat {
-            background: #fff1e3;
-            padding: 20px;
-            border-radius: 10px;
+            background: var(--background-light);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 22px;
             text-align: center;
+            transition: var(--transition);
+        }
+
+        .stat:hover {
+            border-color: var(--primary);
+            transform: translateY(-3px);
+        }
+
+        .stat p {
+            color: var(--text-muted);
+            font-size: 0.9rem;
         }
 
         .stat h2 {
-            margin: 5px;
-            color: #d97736;
+            margin-top: 8px;
+            font-size: 2rem;
+            color: var(--primary);
         }
 
+        .stat.approved h2 {
+            color: var(--success);
+        }
+
+        .stat.rejected h2 {
+            color: var(--danger);
+        }
+
+        .stat.pending h2 {
+            color: var(--warning);
+        }
+
+        .overview-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .overview-footer p {
+            color: var(--text-muted);
+            font-size: 0.85rem;
+        }
+
+        /* =========================
+           Filters
+        ========================= */
+
         .filters {
-            margin: 20px 0;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin: 25px 0;
+        }
+
+        .filters button {
+            background: var(--background-light);
+            color: var(--text-muted);
+            border: 1px solid var(--border);
+        }
+
+        .filters button:hover,
+        .filters button.active {
+            background: var(--primary);
+            color: #10251e;
+            border-color: var(--primary);
+        }
+
+        /* =========================
+           Submission Cards
+        ========================= */
+
+        #submissions-list {
+            display: flex;
+            flex-direction: column;
         }
 
         .submission {
             display: grid;
-            grid-template-columns: 180px 1fr;
-            gap: 20px;
-            padding: 20px 0;
-            border-bottom: 1px solid #eee;
+            grid-template-columns: 220px minmax(0, 1fr);
+            gap: 25px;
+
+            padding: 25px 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .submission:last-child {
+            border-bottom: none;
         }
 
         .submission img {
             width: 100%;
-            max-height: 180px;
+            height: 200px;
             object-fit: cover;
-            border-radius: 8px;
+
+            background: var(--background-light);
+            border: 1px solid var(--border);
+            border-radius: 10px;
         }
 
+        .submission h3 {
+            font-size: 1.2rem;
+            margin-bottom: 12px;
+        }
+
+        .submission p {
+            color: var(--text-muted);
+            margin: 7px 0;
+            overflow-wrap: anywhere;
+        }
+
+        .submission strong {
+            color: var(--text);
+        }
+
+        .submission-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 18px;
+        }
+
+        .approve-button {
+            background: #166534;
+            color: #dcfce7;
+        }
+
+        .approve-button:hover:not(:disabled) {
+            background: #15803d;
+        }
+
+        .reject-button {
+            background: #991b1b;
+            color: #fee2e2;
+        }
+
+        .reject-button:hover:not(:disabled) {
+            background: #b91c1c;
+        }
+
+        /* =========================
+           Status Labels
+        ========================= */
+
         .approved {
-            color: green;
+            color: var(--success) !important;
         }
 
         .rejected {
-            color: red;
+            color: var(--danger) !important;
         }
 
         .pending_review {
-            color: #d97736;
+            color: var(--warning) !important;
         }
 
-        .message {
-            margin: 15px 0;
+        /* =========================
+           Footer
+        ========================= */
+
+        footer {
+            padding: 25px;
+            text-align: center;
+            border-top: 1px solid var(--border);
+            background: var(--background-light);
+            color: var(--text-muted);
+            font-size: 0.9rem;
         }
 
-        [hidden] {
-            display: none !important;
+        footer a {
+            color: var(--primary);
+            text-decoration: none;
+        }
+
+        footer a:hover {
+            color: var(--primary-hover);
+        }
+
+        /* =========================
+           Responsive Design
+        ========================= */
+
+        @media (max-width: 800px) {
+
+            .stats {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .submission {
+                grid-template-columns: 170px minmax(0, 1fr);
+                gap: 18px;
+            }
+
         }
 
         @media (max-width: 600px) {
+
+            header {
+                padding: 18px 5%;
+            }
+
+            .header-content {
+                flex-direction: column;
+                text-align: center;
+            }
+
+            main {
+                padding: 0 15px;
+                margin: 25px auto;
+            }
+
+            .panel {
+                padding: 20px;
+            }
+
+            #login-panel {
+                margin: 40px auto;
+            }
+
+            .stats {
+                gap: 10px;
+            }
+
+            .stat {
+                padding: 15px 8px;
+            }
+
+            .stat h2 {
+                font-size: 1.6rem;
+            }
+
             .submission {
                 grid-template-columns: 1fr;
             }
+
+            .submission img {
+                height: 250px;
+            }
+
+            .overview-footer {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .filters button {
+                flex: 1;
+            }
+
         }
+
     </style>
+
 </head>
 
 <body>
 
-<header>
-    <h1>Cat Photo App</h1>
-    <p>Administration Dashboard</p>
-</header>
+    <!-- Header -->
 
-<main>
+    <header>
 
-    <section id="login-panel" class="panel">
-        <h2>Administrator Login</h2>
-        <p>Enter your private administrator token.</p>
+        <div class="header-content">
 
-        <input
-            type="password"
-            id="admin-token"
-            placeholder="ADMIN_TOKEN"
-            autocomplete="off"
-        >
+            <div class="brand">
 
-        <button id="login-button">Login</button>
+                <span class="brand-icon">🐱</span>
 
-        <p id="login-message" class="message"></p>
-    </section>
-
-    <section id="dashboard" hidden>
-
-        <div class="panel">
-            <h2>Overview</h2>
-
-            <div class="stats">
-                <div class="stat">
-                    <p>Submissions</p>
-                    <h2 id="total-count">0</h2>
+                <div>
+                    <h1>CatPhotoApp</h1>
+                    <p>Administration Dashboard</p>
                 </div>
 
-                <div class="stat">
-                    <p>Approved</p>
-                    <h2 id="approved-count">0</h2>
-                </div>
-
-                <div class="stat">
-                    <p>Rejected</p>
-                    <h2 id="rejected-count">0</h2>
-                </div>
-
-                <div class="stat">
-                    <p>Pending</p>
-                    <h2 id="pending-count">0</h2>
-                </div>
             </div>
 
-            <p>Statistics cover the latest 100 submissions.</p>
-            <button class="logout" id="logout-button">Logout</button>
+            <span class="header-label">
+                ADMIN PANEL
+            </span>
+
         </div>
 
-        <div class="panel">
-            <h2>Photo Submissions</h2>
+    </header>
 
-            <div class="filters">
-                <button data-filter="all">All</button>
-                <button data-filter="pending_review">Pending</button>
-                <button data-filter="approved">Approved</button>
-                <button data-filter="rejected">Rejected</button>
+
+    <!-- Main Content -->
+
+    <main>
+
+        <!-- Administrator Login -->
+
+        <section id="login-panel" class="panel">
+
+            <div class="login-icon">🔐</div>
+
+            <h2>Administrator Login</h2>
+
+            <p class="panel-description">
+                Enter your private administrator token to access
+                the moderation dashboard.
+            </p>
+
+            <input
+                type="password"
+                id="admin-token"
+                placeholder="Enter ADMIN_TOKEN"
+                autocomplete="off"
+            >
+
+            <button id="login-button" class="login-button">
+                Login →
+            </button>
+
+            <p
+                id="login-message"
+                class="message"
+                role="status"
+                aria-live="polite"
+            ></p>
+
+        </section>
+
+
+        <!-- Dashboard -->
+
+        <section id="dashboard" hidden>
+
+            <!-- Overview -->
+
+            <div class="panel">
+
+                <h2>Dashboard Overview</h2>
+
+                <p class="panel-description">
+                    Monitor photo submissions and moderation activity.
+                </p>
+
+                <div class="stats">
+
+                    <div class="stat">
+                        <p>Total Submissions</p>
+                        <h2 id="total-count">0</h2>
+                    </div>
+
+                    <div class="stat approved">
+                        <p>Approved</p>
+                        <h2 id="approved-count">0</h2>
+                    </div>
+
+                    <div class="stat rejected">
+                        <p>Rejected</p>
+                        <h2 id="rejected-count">0</h2>
+                    </div>
+
+                    <div class="stat pending">
+                        <p>Pending Review</p>
+                        <h2 id="pending-count">0</h2>
+                    </div>
+
+                </div>
+
+                <div class="overview-footer">
+
+                    <p>
+                        Statistics cover the latest 100 submissions.
+                    </p>
+
+                    <button class="logout" id="logout-button">
+                        Logout
+                    </button>
+
+                </div>
+
             </div>
 
-            <p id="dashboard-message" class="message"></p>
 
-            <div id="submissions-list"></div>
-        </div>
+            <!-- Submissions -->
 
-    </section>
+            <div class="panel">
 
-</main>
+                <h2>Photo Submissions</h2>
 
-<script>
-    const API_URL =
-        "https://cat-photo-moderation-api.adamelamrani3004.workers.dev";
+                <p class="panel-description">
+                    Review submitted photos and manage their moderation status.
+                </p>
 
-    let adminToken = "";
-    let submissions = [];
+                <div class="filters">
 
-    const loginPanel = document.querySelector("#login-panel");
-    const dashboard = document.querySelector("#dashboard");
+                    <button data-filter="all" class="active">
+                        All
+                    </button>
 
-    const loginMessage = document.querySelector("#login-message");
-    const dashboardMessage = document.querySelector("#dashboard-message");
+                    <button data-filter="pending_review">
+                        Pending
+                    </button>
 
-    const submissionsList = document.querySelector("#submissions-list");
+                    <button data-filter="approved">
+                        Approved
+                    </button>
 
-    // Administrator login
+                    <button data-filter="rejected">
+                        Rejected
+                    </button>
 
-    document.querySelector("#login-button").addEventListener("click", async () => {
-        const input = document.querySelector("#admin-token");
+                </div>
 
-        adminToken = input.value.trim();
+                <p
+                    id="dashboard-message"
+                    class="message"
+                    role="status"
+                    aria-live="polite"
+                ></p>
 
-        if (!adminToken) {
-            loginMessage.textContent = "Please enter your token.";
-            return;
-        }
+                <div id="submissions-list"></div>
 
-        loginMessage.textContent = "Checking credentials...";
+            </div>
 
-        try {
-            await loadSubmissions();
+        </section>
 
-            loginPanel.hidden = true;
-            dashboard.hidden = false;
+    </main>
 
-        } catch (error) {
-            adminToken = "";
-            loginMessage.textContent = error.message;
-        }
-    });
 
-    // Load submissions from Cloudflare Worker
+    <!-- Footer -->
 
-    async function loadSubmissions(status = "") {
+    <footer>
 
-        let endpoint = API_URL + "/admin/submissions";
+        <p>
+            CatPhotoApp Administration |
+            <a href="../">Main Portfolio</a>
+        </p>
 
-        if (status) {
-            endpoint += "?status=" + encodeURIComponent(status);
-        }
+    </footer>
 
-        const response = await fetch(endpoint, {
-            method: "GET",
-            headers: {
-                "Authorization": "Bearer " + adminToken
+
+    <!-- Dashboard Logic -->
+
+    <script>
+
+        // =========================
+        // API Configuration
+        // =========================
+
+        const API_URL =
+            "https://cat-photo-moderation-api.adamelamrani3004.workers.dev";
+
+        let adminToken = "";
+        let submissions = [];
+
+        let currentFilter = "all";
+
+
+        // =========================
+        // DOM Elements
+        // =========================
+
+        const loginPanel =
+            document.querySelector("#login-panel");
+
+        const dashboard =
+            document.querySelector("#dashboard");
+
+        const loginMessage =
+            document.querySelector("#login-message");
+
+        const dashboardMessage =
+            document.querySelector("#dashboard-message");
+
+        const submissionsList =
+            document.querySelector("#submissions-list");
+
+        const tokenInput =
+            document.querySelector("#admin-token");
+
+        const loginButton =
+            document.querySelector("#login-button");
+
+
+        // =========================
+        // Administrator Login
+        // =========================
+
+        async function login() {
+
+            adminToken = tokenInput.value.trim();
+
+            if (!adminToken) {
+
+                loginMessage.textContent =
+                    "Please enter your token.";
+
+                return;
+
             }
-        });
 
-        const data = await response.json();
+            loginButton.disabled = true;
+            loginButton.textContent = "Checking...";
 
-        if (!response.ok) {
-            throw new Error(data.error || "Could not load submissions.");
-        }
-
-        if (status) {
-            submissions = data.submissions;
-        } else {
-            submissions = data.submissions;
-            updateStatistics();
-        }
-
-        displaySubmissions(submissions);
-    }
-
-    // Update statistics
-
-    function updateStatistics() {
-
-        document.querySelector("#total-count").textContent =
-            submissions.length;
-
-        document.querySelector("#approved-count").textContent =
-            submissions.filter(item =>
-                item.moderation_status === "approved"
-            ).length;
-
-        document.querySelector("#rejected-count").textContent =
-            submissions.filter(item =>
-                item.moderation_status === "rejected"
-            ).length;
-
-        document.querySelector("#pending-count").textContent =
-            submissions.filter(item =>
-                item.moderation_status === "pending_review"
-            ).length;
-    }
-
-    // Display submissions safely
-
-    function displaySubmissions(items) {
-
-        submissionsList.replaceChildren();
-
-        if (items.length === 0) {
-            submissionsList.textContent = "No submissions found.";
-            return;
-        }
-
-        items.forEach(item => {
-
-            const card = document.createElement("article");
-            card.className = "submission";
-
-            const image = document.createElement("img");
+            loginMessage.textContent =
+                "Checking credentials...";
 
             try {
-                const imageUrl = new URL(item.image_url);
 
-                if (
-                    imageUrl.protocol !== "https:" ||
-                    imageUrl.hostname !== "res.cloudinary.com" ||
-                    !imageUrl.pathname.startsWith("/q70r1oz1/image/upload/")
-                ) {
-                    throw new Error("Invalid image URL.");
-                }
+                await loadSubmissions();
 
-                image.src = imageUrl.href;
-            } catch {
-                image.alt = "Invalid image URL";
+                loginPanel.hidden = true;
+                dashboard.hidden = false;
+
+                currentFilter = "all";
+                updateActiveFilter();
+
+            } catch (error) {
+
+                adminToken = "";
+
+                loginMessage.textContent =
+                    error.message;
+
+            } finally {
+
+                loginButton.disabled = false;
+                loginButton.textContent = "Login →";
+
             }
 
-            image.alt = "Submitted cat photo";
-            image.loading = "lazy";
-
-            const details = document.createElement("div");
-
-            const title = document.createElement("h3");
-            title.textContent = "Submission #" + item.id;
-
-            const status = document.createElement("p");
-            status.className = item.moderation_status;
-            status.textContent = "Status: " + item.moderation_status;
-
-            const environment = document.createElement("p");
-            environment.textContent =
-                "Environment: " + (item.environment || "Not specified");
-
-            const personality = document.createElement("p");
-            personality.textContent =
-                "Personality: " + (item.personality || "Not specified");
-
-            const reason = document.createElement("p");
-            reason.textContent =
-                "Reason: " + (item.moderation_reason || "None");
-
-            const date = document.createElement("p");
-            date.textContent = "Date: " + (item.created_at || "Unknown");
-
-            details.append(
-                title,
-                status,
-                environment,
-                personality,
-                reason,
-                date
-            );
-
-            if (item.moderation_status === "pending_review") {
-
-                const approveButton = document.createElement("button");
-                approveButton.textContent = "Approve";
-
-                approveButton.addEventListener("click", () =>
-                    moderateSubmission(item.id, "approved")
-                );
-
-                const rejectButton = document.createElement("button");
-                rejectButton.textContent = "Reject";
-
-                rejectButton.addEventListener("click", () =>
-                    moderateSubmission(item.id, "rejected")
-                );
-
-                details.append(approveButton, rejectButton);
-            }
-
-            card.append(image, details);
-            submissionsList.append(card);
-        });
-    }
-
-    // Approve or reject a submission
-
-    async function moderateSubmission(id, status) {
-
-        if (!confirm("Are you sure you want to " + status + " this photo?")) {
-            return;
         }
 
-        dashboardMessage.textContent = "Updating submission...";
+        loginButton.addEventListener("click", login);
 
-        try {
-            const response = await fetch(API_URL + "/admin/moderate", {
-                method: "POST",
+        tokenInput.addEventListener("keydown", (event) => {
+
+            if (event.key === "Enter") {
+                login();
+            }
+
+        });
+
+
+        // =========================
+        // Load Submissions
+        // =========================
+
+        async function loadSubmissions(status = "") {
+
+            let endpoint =
+                API_URL + "/admin/submissions";
+
+            if (status) {
+
+                endpoint +=
+                    "?status=" + encodeURIComponent(status);
+
+            }
+
+            const response = await fetch(endpoint, {
+
+                method: "GET",
 
                 headers: {
-                    "Content-Type": "application/json",
                     "Authorization": "Bearer " + adminToken
-                },
+                }
 
-                body: JSON.stringify({
-                    id: id,
-                    status: status
-                })
             });
 
             const data = await response.json();
 
             if (!response.ok) {
-                throw new Error(data.error || "Moderation failed.");
-            }
 
-            dashboardMessage.textContent = data.message;
-
-            await loadSubmissions();
-
-        } catch (error) {
-            dashboardMessage.textContent = error.message;
-        }
-    }
-
-    // Filter submissions
-
-    document.querySelectorAll("[data-filter]").forEach(button => {
-
-        button.addEventListener("click", async () => {
-
-            const filter = button.dataset.filter;
-
-            dashboardMessage.textContent = "Loading...";
-
-            try {
-                await loadSubmissions(
-                    filter === "all" ? "" : filter
+                throw new Error(
+                    data.error || "Could not load submissions."
                 );
 
+            }
+
+            submissions = data.submissions;
+
+            if (!status) {
+                updateStatistics();
+            }
+
+            displaySubmissions(submissions);
+
+        }
+
+
+        // =========================
+        // Update Statistics
+        // =========================
+
+        function updateStatistics() {
+
+            document.querySelector("#total-count").textContent =
+                submissions.length;
+
+            document.querySelector("#approved-count").textContent =
+                submissions.filter(item =>
+                    item.moderation_status === "approved"
+                ).length;
+
+            document.querySelector("#rejected-count").textContent =
+                submissions.filter(item =>
+                    item.moderation_status === "rejected"
+                ).length;
+
+            document.querySelector("#pending-count").textContent =
+                submissions.filter(item =>
+                    item.moderation_status === "pending_review"
+                ).length;
+
+        }
+
+
+        // =========================
+        // Display Submissions
+        // =========================
+
+        function displaySubmissions(items) {
+
+            submissionsList.replaceChildren();
+
+            if (items.length === 0) {
+
+                submissionsList.textContent =
+                    "No submissions found.";
+
+                return;
+
+            }
+
+            items.forEach(item => {
+
+                // Create card.
+
+                const card =
+                    document.createElement("article");
+
+                card.className = "submission";
+
+
+                // Create image.
+
+                const image =
+                    document.createElement("img");
+
+                try {
+
+                    const imageUrl =
+                        new URL(item.image_url);
+
+                    if (
+                        imageUrl.protocol !== "https:" ||
+                        imageUrl.hostname !== "res.cloudinary.com" ||
+                        !imageUrl.pathname.startsWith(
+                            "/q70r1oz1/image/upload/"
+                        )
+                    ) {
+
+                        throw new Error("Invalid image URL.");
+
+                    }
+
+                    image.src = imageUrl.href;
+
+                } catch {
+
+                    image.alt = "Invalid image URL";
+
+                }
+
+                image.alt = "Submitted cat photo";
+                image.loading = "lazy";
+                image.decoding = "async";
+
+
+                // Create details container.
+
+                const details =
+                    document.createElement("div");
+
+
+                // Submission title.
+
+                const title =
+                    document.createElement("h3");
+
+                title.textContent =
+                    "Submission #" + item.id;
+
+
+                // Moderation status.
+
+                const status =
+                    document.createElement("p");
+
+                status.className =
+                    item.moderation_status;
+
+                status.textContent =
+                    "Status: " + item.moderation_status;
+
+
+                // Environment.
+
+                const environment =
+                    document.createElement("p");
+
+                environment.textContent =
+                    "Environment: " +
+                    (item.environment || "Not specified");
+
+
+                // Personality.
+
+                const personality =
+                    document.createElement("p");
+
+                personality.textContent =
+                    "Personality: " +
+                    (item.personality || "Not specified");
+
+
+                // Moderation reason.
+
+                const reason =
+                    document.createElement("p");
+
+                reason.textContent =
+                    "Reason: " +
+                    (item.moderation_reason || "None");
+
+
+                // Submission date.
+
+                const date =
+                    document.createElement("p");
+
+                date.textContent =
+                    "Date: " +
+                    (item.created_at || "Unknown");
+
+
+                // Add information.
+
+                details.append(
+                    title,
+                    status,
+                    environment,
+                    personality,
+                    reason,
+                    date
+                );
+
+
+                // Moderation actions.
+
+                if (
+                    item.moderation_status === "pending_review"
+                ) {
+
+                    const actions =
+                        document.createElement("div");
+
+                    actions.className =
+                        "submission-actions";
+
+
+                    // Approve button.
+
+                    const approveButton =
+                        document.createElement("button");
+
+                    approveButton.className =
+                        "approve-button";
+
+                    approveButton.textContent =
+                        "✓ Approve";
+
+                    approveButton.addEventListener("click", () =>
+                        moderateSubmission(item.id, "approved")
+                    );
+
+
+                    // Reject button.
+
+                    const rejectButton =
+                        document.createElement("button");
+
+                    rejectButton.className =
+                        "reject-button";
+
+                    rejectButton.textContent =
+                        "✕ Reject";
+
+                    rejectButton.addEventListener("click", () =>
+                        moderateSubmission(item.id, "rejected")
+                    );
+
+
+                    actions.append(
+                        approveButton,
+                        rejectButton
+                    );
+
+                    details.appendChild(actions);
+
+                }
+
+
+                // Assemble card.
+
+                card.append(
+                    image,
+                    details
+                );
+
+                submissionsList.appendChild(card);
+
+            });
+
+        }
+
+
+        // =========================
+        // Approve or Reject
+        // =========================
+
+        async function moderateSubmission(id, status) {
+
+            if (
+                !confirm(
+                    "Are you sure you want to " +
+                    status +
+                    " this photo?"
+                )
+            ) {
+
+                return;
+
+            }
+
+            dashboardMessage.textContent =
+                "Updating submission...";
+
+            try {
+
+                const response = await fetch(
+                    API_URL + "/admin/moderate",
+                    {
+
+                        method: "POST",
+
+                        headers: {
+
+                            "Content-Type": "application/json",
+
+                            "Authorization":
+                                "Bearer " + adminToken
+
+                        },
+
+                        body: JSON.stringify({
+
+                            id: id,
+
+                            status: status
+
+                        })
+
+                    }
+                );
+
+                const data = await response.json();
+
+                if (!response.ok) {
+
+                    throw new Error(
+                        data.error || "Moderation failed."
+                    );
+
+                }
+
                 dashboardMessage.textContent =
-                    submissions.length + " submissions found.";
+                    data.message;
+
+                await loadSubmissions(
+                    currentFilter === "all"
+                        ? ""
+                        : currentFilter
+                );
 
             } catch (error) {
-                dashboardMessage.textContent = error.message;
+
+                dashboardMessage.textContent =
+                    error.message;
+
             }
+
+        }
+
+
+        // =========================
+        // Filter Submissions
+        // =========================
+
+        function updateActiveFilter() {
+
+            document.querySelectorAll("[data-filter]").forEach(button => {
+
+                button.classList.toggle(
+                    "active",
+                    button.dataset.filter === currentFilter
+                );
+
+            });
+
+        }
+
+
+        document.querySelectorAll("[data-filter]").forEach(button => {
+
+            button.addEventListener("click", async () => {
+
+                const filter =
+                    button.dataset.filter;
+
+                currentFilter = filter;
+
+                updateActiveFilter();
+
+                dashboardMessage.textContent =
+                    "Loading submissions...";
+
+                try {
+
+                    await loadSubmissions(
+                        filter === "all" ? "" : filter
+                    );
+
+                    dashboardMessage.textContent =
+                        submissions.length +
+                        " submissions found.";
+
+                } catch (error) {
+
+                    dashboardMessage.textContent =
+                        error.message;
+
+                }
+
+            });
+
         });
-    });
 
-    // Logout
 
-    document.querySelector("#logout-button").addEventListener("click", () => {
+        // =========================
+        // Logout
+        // =========================
 
-        adminToken = "";
-        submissions = [];
+        document.querySelector("#logout-button")
+            .addEventListener("click", () => {
 
-        document.querySelector("#admin-token").value = "";
+                adminToken = "";
+                submissions = [];
+                currentFilter = "all";
 
-        dashboard.hidden = true;
-        loginPanel.hidden = false;
+                tokenInput.value = "";
 
-        loginMessage.textContent = "You have logged out.";
-        submissionsList.replaceChildren();
-    });
+                dashboard.hidden = true;
+                loginPanel.hidden = false;
 
-</script>
+                loginMessage.textContent =
+                    "You have logged out.";
+
+                dashboardMessage.textContent = "";
+
+                submissionsList.replaceChildren();
+
+                updateActiveFilter();
+
+            });
+
+    </script>
 
 </body>
+
 </html>
