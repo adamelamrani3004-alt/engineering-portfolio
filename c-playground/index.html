@@ -106,6 +106,20 @@
             color: #a9b6c5;
         }
 
+        .status {
+            margin-top: 15px;
+            color: #a9b6c5;
+            font-size: 0.9rem;
+        }
+
+        .status.success {
+            color: #65c9a5;
+        }
+
+        .status.error {
+            color: #ff8b8b;
+        }
+
         .links {
             margin-top: 30px;
             display: flex;
@@ -178,8 +192,8 @@
             </div>
 
             <iframe
+                id="oc-editor"
                 class="editor-frame"
-                src="https://onecompiler.com/embed/c?theme=dark"
                 title="Interactive C programming editor"
                 referrerpolicy="strict-origin-when-cross-origin"
                 allowfullscreen
@@ -203,16 +217,26 @@
                 confidential information.
             </p>
 
+            <p
+                id="loading-status"
+                class="status"
+                aria-live="polite"
+            >
+                Initializing compiler...
+            </p>
+
         </section>
 
         <nav class="links">
+
             <a href="../c-programming-and-algorithms/">
                 Browse C Programming Files →
             </a>
 
-            <a href="https://github.com/adamelamrani3004-alt/web-development">
+            <a href="https://github.com/adamelamrani3004-alt/engineering-portfolio">
                 GitHub Repository →
             </a>
+
         </nav>
 
     </main>
@@ -220,6 +244,134 @@
     <footer>
         <p>Engineering & Development Portfolio</p>
     </footer>
+
+    <script>
+
+        const iframe = document.getElementById("oc-editor");
+        const status = document.getElementById("loading-status");
+
+        const COMPILER_URL =
+            "https://onecompiler.com/embed/c?theme=dark&listenToEvents=true";
+
+        const params = new URLSearchParams(window.location.search);
+
+        const sourcePath = params.get("source");
+
+        let sourceCode = null;
+        let sourceFilename = "main.c";
+
+        function updateStatus(message, type = "") {
+            status.textContent = message;
+            status.className = "status " + type;
+        }
+
+        async function loadSourceCode() {
+
+            if (!sourcePath) {
+                return;
+            }
+
+            try {
+
+                const sourceURL = new URL(
+                    sourcePath,
+                    window.location.href
+                );
+
+                if (sourceURL.origin !== window.location.origin) {
+                    throw new Error("External source files are not allowed.");
+                }
+
+                if (!sourceURL.pathname.toLowerCase().endsWith(".c")) {
+                    throw new Error("The source file must have a .c extension.");
+                }
+
+                updateStatus("Loading C source code...");
+
+                const response = await fetch(sourceURL);
+
+                if (!response.ok) {
+                    throw new Error(
+                        "Unable to retrieve source file: " + response.status
+                    );
+                }
+
+                sourceCode = await response.text();
+
+                if (!sourceCode.trim()) {
+                    throw new Error("The source file is empty.");
+                }
+
+                sourceFilename =
+                    sourceURL.pathname.split("/").pop();
+
+                updateStatus(
+                    "Source loaded: " + sourceFilename,
+                    "success"
+                );
+
+            } catch (error) {
+
+                console.error(error);
+
+                sourceCode = null;
+
+                updateStatus(
+                    "Could not load source code. Starting an empty editor. " +
+                    error.message,
+                    "error"
+                );
+
+            }
+        }
+
+        function initializeCompiler() {
+
+            iframe.addEventListener("load", function () {
+
+                if (sourceCode === null) {
+                    if (!sourcePath) {
+                        updateStatus("Compiler ready. Start writing C!", "success");
+                    }
+
+                    return;
+                }
+
+                iframe.contentWindow.postMessage(
+                    {
+                        eventType: "populateCode",
+                        language: "c",
+                        files: [
+                            {
+                                name: sourceFilename,
+                                content: sourceCode
+                            }
+                        ]
+                    },
+                    "https://onecompiler.com"
+                );
+
+                updateStatus(
+                    sourceFilename + " loaded into the compiler!",
+                    "success"
+                );
+
+            });
+
+            iframe.src = COMPILER_URL;
+        }
+
+        async function initialize() {
+
+            await loadSourceCode();
+
+            initializeCompiler();
+
+        }
+
+        initialize();
+
+    </script>
 
 </body>
 
