@@ -5,137 +5,279 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <meta
-        name="description"
-        content="An engineering and development portfolio featuring programming, algorithms, web development, and technical projects."
-    >
+    <title>C Playground | Engineering Portfolio</title>
 
-    <title>Engineering & Development Portfolio</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
 
-    <link rel="stylesheet" href="styles.css">
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background-color: #101820;
+            color: #f4f4f4;
+            line-height: 1.6;
+        }
+
+        header {
+            padding: 25px 8%;
+            background-color: #17232d;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        header h1 {
+            color: #65c9a5;
+            margin: 0;
+        }
+
+        a {
+            color: #65c9a5;
+            text-decoration: none;
+        }
+
+        a:hover {
+            text-decoration: underline;
+        }
+
+        main {
+            max-width: 1200px;
+            margin: auto;
+            padding: 40px 20px;
+        }
+
+        .intro {
+            margin-bottom: 25px;
+        }
+
+        .intro h2 {
+            font-size: 2rem;
+            margin-bottom: 10px;
+        }
+
+        .editor-container {
+            background-color: #17232d;
+            padding: 15px;
+            border-radius: 10px;
+        }
+
+        .editor-frame {
+            width: 100%;
+            height: 680px;
+            border: none;
+            border-radius: 6px;
+        }
+
+        .status {
+            margin-top: 12px;
+            font-size: 14px;
+        }
+
+        .success {
+            color: #65c9a5;
+        }
+
+        .error {
+            color: #ff7777;
+        }
+
+        .information {
+            margin-top: 35px;
+        }
+
+        .information a {
+            margin-right: 20px;
+        }
+
+        footer {
+            text-align: center;
+            padding: 25px;
+            background-color: #17232d;
+            margin-top: 40px;
+        }
+
+        @media (max-width: 600px) {
+            header {
+                gap: 15px;
+            }
+
+            .editor-frame {
+                height: 550px;
+            }
+        }
+    </style>
 </head>
 
 <body>
 
     <header>
-        <h1>Engineering & Development Portfolio</h1>
+        <h1>C Playground</h1>
 
-        <p>
-            A collection of programming projects, engineering experiments,
-            and technical work.
-        </p>
+        <a href="../">← Back to Portfolio</a>
     </header>
 
     <main>
 
-        <section>
+        <section class="intro">
+            <h2>Write. Compile. Run C.</h2>
 
-            <h2>My Projects</h2>
+            <p>
+                Write, compile and execute your own C programs
+                directly in your browser. No installation required.
+            </p>
+        </section>
 
-            <article>
-                <h3>Camper Cafe</h3>
-                <p>A coffee shop menu webpage built with HTML and CSS.</p>
-                <a href="camper-cafe/">View Project</a>
-            </article>
+        <section class="editor-container">
 
-            <article>
-                <h3>CatPhotoApp</h3>
+            <iframe
+                id="oc-editor"
+                class="editor-frame"
+                title="Online C Compiler"
+                loading="lazy">
+            </iframe>
 
-                <p>
-                    A web application where visitors can submit cat photos
-                    with AI-powered image moderation.
-                </p>
+            <p id="loading-status" class="status">
+                Initializing compiler...
+            </p>
 
-                <a href="cat-photo-app/">View Project</a>
-            </article>
+        </section>
 
-            <article>
-                <h3>Cat Gallery</h3>
+        <section class="information">
 
-                <p>
-                    A public gallery displaying approved cat photos
-                    submitted by visitors.
-                </p>
+            <h3>Explore More</h3>
 
-                <a href="gallery/">View Gallery</a>
-            </article>
+            <p>
+                Explore the C programming projects and algorithms
+                available in this portfolio.
+            </p>
 
-            <article>
-                <h3>Admin Dashboard</h3>
+            <a href="../c-programming-and-algorithms/">
+                Browse C Programming Files →
+            </a>
 
-                <p>
-                    An administration interface for reviewing and
-                    moderating photo submissions.
-                </p>
-
-                <a href="admin/">Open Dashboard</a>
-            </article>
-
-            <article>
-
-                <h3>C Programming & Algorithms</h3>
-
-                <p>
-                    Explore C programming exercises, algorithm
-                    implementations, mathematical problems, and
-                    computational methods.
-                </p>
-
-                <a href="c-playground/">
-                    Open C Playground →
-                </a>
-
-                <br><br>
-
-                <h4>Mathematics & Algorithms</h4>
-
-                <br>
-
-                <h4>1. Prime Number Checker</h4>
-
-                <p>
-                    A C program that determines whether an integer
-                    is prime using an efficient mathematical approach.
-                </p>
-
-                <a href="c-playground/?source=../c-programming-and-algorithms/04-mathematics/prime_number.c">
-                    ▶ Try Online
-                </a>
-
-                <br><br>
-
-                <h4>2. Greatest Common Divisor</h4>
-
-                <p>
-                    An implementation of the Euclidean algorithm
-                    to calculate the greatest common divisor
-                    of two integers.
-                </p>
-
-                <a href="c-playground/?source=../c-programming-and-algorithms/04-mathematics/gcd_euclidean.c">
-                    ▶ Try Online
-                </a>
-
-                <br><br>
-
-                <a
-                    href="https://github.com/adamelamrani3004-alt/engineering-portfolio/tree/main/c-programming-and-algorithms"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                >
-                    Explore Source Code ↗
-                </a>
-
-            </article>
+            <a href="https://github.com/adamelamrani3004-alt/engineering-portfolio">
+                GitHub Repository →
+            </a>
 
         </section>
 
     </main>
 
     <footer>
-        <p>Engineering & Development Portfolio</p>
+        <p>Engineering Portfolio | C Programming Playground</p>
     </footer>
 
-</body>
+    <script>
+        const iframe = document.getElementById("oc-editor");
+        const status = document.getElementById("loading-status");
 
+        const COMPILER_URL =
+            "https://onecompiler.org/embed/c?theme=dark&listenToEvents=true";
+
+        const params = new URLSearchParams(window.location.search);
+        const sourcePath = params.get("source");
+
+        let sourceCode = null;
+        let sourceFilename = "main.c";
+
+        function updateStatus(message, type = "") {
+            status.textContent = message;
+            status.className = "status " + type;
+        }
+
+        async function loadSourceCode() {
+            if (!sourcePath) {
+                return;
+            }
+
+            try {
+                const sourceURL = new URL(
+                    sourcePath,
+                    window.location.href
+                );
+
+                if (sourceURL.origin !== window.location.origin) {
+                    throw new Error("External source files are not allowed.");
+                }
+
+                if (!sourceURL.pathname.toLowerCase().endsWith(".c")) {
+                    throw new Error("Invalid C source file.");
+                }
+
+                updateStatus("Loading C source code...");
+
+                const response = await fetch(sourceURL);
+
+                if (!response.ok) {
+                    throw new Error("Could not retrieve source file.");
+                }
+
+                sourceCode = await response.text();
+
+                if (!sourceCode.trim()) {
+                    throw new Error("The source file is empty.");
+                }
+
+                sourceFilename = sourceURL.pathname.split("/").pop();
+
+                updateStatus(
+                    "Source retrieved: " + sourceFilename,
+                    "success"
+                );
+
+            } catch (error) {
+                console.error(error);
+
+                sourceCode = null;
+
+                updateStatus(error.message, "error");
+            }
+        }
+
+        function populateEditor() {
+            if (sourceCode === null) {
+                return;
+            }
+
+            iframe.contentWindow.postMessage(
+                {
+                    eventType: "populateCode",
+                    language: "c",
+                    files: [
+                        {
+                            name: sourceFilename,
+                            content: sourceCode
+                        }
+                    ]
+                },
+                "*"
+            );
+
+            updateStatus(
+                "Sending " + sourceFilename + " to OneCompiler...",
+                "success"
+            );
+        }
+
+        async function initialize() {
+            await loadSourceCode();
+
+            iframe.addEventListener("load", function () {
+                if (sourceCode !== null) {
+                    setTimeout(populateEditor, 1000);
+                } else if (!sourcePath) {
+                    updateStatus("Compiler ready!", "success");
+                }
+            });
+
+            iframe.src = COMPILER_URL;
+        }
+
+        initialize();
+    </script>
+
+</body>
 </html>
