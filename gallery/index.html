@@ -5,10 +5,42 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <meta name="description"
-        content="Explore cat photos shared by the CatPhotoApp community.">
+    <title>Cat Gallery | Community Cat Photos – CatPhotoApp</title>
 
-    <title>Cat Gallery | CatPhotoApp</title>
+    <meta
+        name="description"
+        content="Explore adorable cat photos shared by the CatPhotoApp community. Discover approved cat pictures and share photos of your own furry friend."
+    >
+
+    <meta name="author" content="ADAM EL AMRANI">
+    <meta name="theme-color" content="#101820">
+    <meta name="robots" content="index, follow">
+
+    <link
+        rel="canonical"
+        href="https://adamelamrani3004-alt.github.io/engineering-portfolio/gallery/"
+    >
+
+    <!-- Open Graph Metadata -->
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Cat Gallery | CatPhotoApp">
+    <meta
+        property="og:description"
+        content="Explore adorable cats shared by the CatPhotoApp community."
+    >
+    <meta
+        property="og:url"
+        content="https://adamelamrani3004-alt.github.io/engineering-portfolio/gallery/"
+    >
+    <meta property="og:site_name" content="CatPhotoApp">
+
+    <!-- Twitter / X Metadata -->
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="Cat Gallery | CatPhotoApp">
+    <meta
+        name="twitter:description"
+        content="Discover approved cat photos shared by our community."
+    >
 
     <style>
         /* =========================
@@ -385,12 +417,16 @@
 
         <div class="header-content">
 
-            <a href="../" class="brand">
-                <span class="brand-icon">🐱</span>
+            <a
+                href="../"
+                class="brand"
+                aria-label="Return to portfolio homepage"
+            >
+                <span class="brand-icon" aria-hidden="true">🐱</span>
                 <span>CatPhotoApp</span>
             </a>
 
-            <nav class="header-links">
+            <nav class="header-links" aria-label="Main navigation">
 
                 <a href="../cat-photo-app/">
                     Share a Photo
@@ -406,16 +442,15 @@
 
     </header>
 
-
     <!-- Hero -->
 
-    <section class="hero">
+    <section class="hero" aria-labelledby="hero-heading">
 
         <span class="hero-label">
             THE CATPHOTOAPP COMMUNITY
         </span>
 
-        <h1>
+        <h1 id="hero-heading">
             Welcome to the
             <span>Cat Gallery.</span>
         </h1>
@@ -427,13 +462,17 @@
 
         <div class="hero-buttons">
 
-            <a href="../cat-photo-app/#cat-form"
-                class="button primary-button">
+            <a
+                href="../cat-photo-app/#cat-form"
+                class="button primary-button"
+            >
                 Share Your Cat →
             </a>
 
-            <a href="../"
-                class="button secondary-button">
+            <a
+                href="../"
+                class="button secondary-button"
+            >
                 Main Portfolio
             </a>
 
@@ -441,37 +480,39 @@
 
     </section>
 
-
     <!-- Gallery -->
 
     <main>
 
-        <div class="gallery-heading">
+        <section aria-labelledby="gallery-heading">
 
-            <h2>Community Photos</h2>
+            <div class="gallery-heading">
 
-            <p>
-                Discover the cats that make our community special.
+                <h2 id="gallery-heading">Community Photos</h2>
+
+                <p>
+                    Discover the cats that make our community special.
+                </p>
+
+            </div>
+
+            <p
+                id="gallery-status"
+                role="status"
+                aria-live="polite"
+            >
+                Loading photos...
             </p>
 
-        </div>
+            <div
+                id="gallery"
+                class="gallery-grid"
+                aria-label="Approved cat photos"
+            ></div>
 
-        <p
-            id="gallery-status"
-            role="status"
-            aria-live="polite"
-        >
-            Loading photos...
-        </p>
-
-        <section
-            id="gallery"
-            class="gallery-grid"
-            aria-label="Approved cat photos"
-        ></section>
+        </section>
 
     </main>
-
 
     <!-- Footer -->
 
@@ -481,7 +522,7 @@
             Made with love for cats.
         </p>
 
-        <div class="footer-links">
+        <nav class="footer-links" aria-label="Footer navigation">
 
             <a href="../cat-photo-app/">
                 Submit a Photo
@@ -491,10 +532,9 @@
                 Visit the Main Portfolio
             </a>
 
-        </div>
+        </nav>
 
     </footer>
-
 
     <!-- Gallery API -->
 
@@ -540,13 +580,7 @@
 
                 }
 
-
-                // Clear existing content.
-
                 gallery.replaceChildren();
-
-
-                // Check whether photos exist.
 
                 if (data.photos.length === 0) {
 
@@ -556,9 +590,6 @@
                     return;
 
                 }
-
-
-                // Display each approved photo.
 
                 data.photos.forEach((photo) => {
 
@@ -573,13 +604,11 @@
 
                     }
 
-
                     // Create photo card.
 
                     const card = document.createElement("article");
 
                     card.className = "photo-card";
-
 
                     // Create image.
 
@@ -587,19 +616,17 @@
 
                     image.src = photo.image_url;
 
-                    image.alt = "Community-submitted cat";
+                    image.alt = "Community-submitted cat photo";
 
                     image.loading = "lazy";
 
                     image.decoding = "async";
-
 
                     // Create information container.
 
                     const info = document.createElement("div");
 
                     info.className = "photo-info";
-
 
                     // Approval badge.
 
@@ -608,7 +635,6 @@
                     badge.className = "photo-badge";
 
                     badge.textContent = "✓ Approved";
-
 
                     // Environment information.
 
@@ -627,7 +653,6 @@
                         )
                     );
 
-
                     // Personality information.
 
                     const personality = document.createElement("p");
@@ -645,7 +670,6 @@
                         )
                     );
 
-
                     // Assemble card.
 
                     info.appendChild(badge);
@@ -662,9 +686,6 @@
 
                 });
 
-
-                // Check whether displayable photos exist.
-
                 if (gallery.children.length === 0) {
 
                     statusMessage.textContent =
@@ -674,12 +695,8 @@
 
                 }
 
-
-                // Display photo count.
-
                 statusMessage.textContent =
                     `${gallery.children.length} approved photo(s) in the gallery.`;
-
 
             } catch (error) {
 
@@ -691,7 +708,6 @@
             }
 
         }
-
 
         // =========================
         // Initialize Gallery
