@@ -5,107 +5,318 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
+    <meta
+        name="description"
+        content="Write, compile and execute C programs online using the interactive C Playground."
+    >
+
     <title>C Playground | Engineering Portfolio</title>
 
     <style>
+        /* =========================
+           Design System
+        ========================= */
+
+        :root {
+            --background: #101820;
+            --background-light: #15212b;
+            --card-background: #1a2733;
+
+            --primary: #65c9a5;
+            --primary-hover: #83dfbd;
+            --secondary: #60a5fa;
+
+            --text: #f1f5f9;
+            --text-muted: #a9b6c5;
+
+            --border: #344454;
+
+            --transition: 0.3s ease;
+        }
+
+        /* =========================
+           General Styles
+        ========================= */
+
         * {
+            margin: 0;
+            padding: 0;
             box-sizing: border-box;
         }
 
-        body {
-            margin: 0;
-            font-family: Arial, sans-serif;
-            background-color: #101820;
-            color: #f4f4f4;
-            line-height: 1.6;
+        html {
+            scroll-behavior: smooth;
         }
 
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: var(--background);
+            color: var(--text);
+            line-height: 1.7;
+        }
+
+        a {
+            color: var(--primary);
+            text-decoration: none;
+            transition: color var(--transition);
+        }
+
+        a:hover {
+            color: var(--primary-hover);
+        }
+
+        /* =========================
+           Header
+        ========================= */
+
         header {
-            padding: 25px 8%;
-            background-color: #17232d;
+            padding: 22px 8%;
+
+            background: var(--background-light);
+            border-bottom: 1px solid var(--border);
+
             display: flex;
             justify-content: space-between;
             align-items: center;
             flex-wrap: wrap;
+            gap: 15px;
         }
 
         header h1 {
-            color: #65c9a5;
-            margin: 0;
+            color: var(--primary);
+            font-size: 1.7rem;
+            font-weight: 800;
         }
 
-        a {
-            color: #65c9a5;
+        .back-link {
+            display: inline-block;
+            padding: 9px 17px;
+
+            border: 1px solid var(--border);
+            border-radius: 8px;
+
+            font-weight: 600;
+
+            transition:
+                background var(--transition),
+                border-color var(--transition);
+        }
+
+        .back-link:hover {
+            background: var(--card-background);
+            border-color: var(--primary);
             text-decoration: none;
         }
 
-        a:hover {
-            text-decoration: underline;
-        }
+        /* =========================
+           Main Content
+        ========================= */
 
         main {
-            max-width: 1200px;
-            margin: auto;
-            padding: 40px 20px;
+            max-width: 1250px;
+            margin: 0 auto;
+            padding: 55px 25px;
         }
 
+        /* =========================
+           Introduction
+        ========================= */
+
         .intro {
-            margin-bottom: 25px;
+            margin-bottom: 30px;
         }
 
         .intro h2 {
-            font-size: 2rem;
+            font-size: clamp(1.8rem, 4vw, 2.5rem);
             margin-bottom: 10px;
+
+            background: linear-gradient(
+                90deg,
+                var(--primary),
+                var(--secondary)
+            );
+
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
         }
 
+        .intro p {
+            color: var(--text-muted);
+            max-width: 700px;
+        }
+
+        /* =========================
+           Editor Container
+        ========================= */
+
         .editor-container {
-            background-color: #17232d;
-            padding: 15px;
-            border-radius: 10px;
+            background: var(--card-background);
+
+            border: 1px solid var(--border);
+            border-radius: 16px;
+
+            padding: 18px;
+
+            transition: border-color var(--transition);
+        }
+
+        .editor-container:hover {
+            border-color: #527467;
         }
 
         .editor-frame {
+            display: block;
+
             width: 100%;
             height: 680px;
+
             border: none;
-            border-radius: 6px;
+            border-radius: 10px;
+
+            background: #ffffff;
         }
 
+        /* =========================
+           Status Messages
+        ========================= */
+
         .status {
-            margin-top: 12px;
-            font-size: 14px;
+            margin-top: 15px;
+            font-size: 0.9rem;
+            color: var(--text-muted);
         }
 
         .success {
-            color: #65c9a5;
+            color: var(--primary);
         }
 
         .error {
             color: #ff7777;
         }
 
+        /* =========================
+           Information Section
+        ========================= */
+
         .information {
-            margin-top: 35px;
+            margin-top: 45px;
+            padding: 28px;
+
+            background: var(--card-background);
+
+            border: 1px solid var(--border);
+            border-radius: 14px;
         }
 
-        .information a {
-            margin-right: 20px;
+        .information h3 {
+            color: var(--primary);
+            font-size: 1.4rem;
+            margin-bottom: 10px;
         }
+
+        .information p {
+            color: var(--text-muted);
+            margin-bottom: 20px;
+        }
+
+        .information-links {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .information-links a {
+            display: inline-block;
+
+            padding: 10px 18px;
+
+            background: #263b43;
+            border: 1px solid transparent;
+            border-radius: 8px;
+
+            color: var(--primary);
+            font-weight: 600;
+
+            transition:
+                background var(--transition),
+                border-color var(--transition),
+                transform var(--transition);
+        }
+
+        .information-links a:hover {
+            background: #34534d;
+            border-color: var(--primary);
+            transform: translateY(-2px);
+            text-decoration: none;
+        }
+
+        /* =========================
+           Accessibility
+        ========================= */
+
+        a:focus-visible {
+            outline: 2px solid var(--primary);
+            outline-offset: 4px;
+        }
+
+        /* =========================
+           Footer
+        ========================= */
 
         footer {
             text-align: center;
-            padding: 25px;
-            background-color: #17232d;
-            margin-top: 40px;
+            padding: 28px 20px;
+
+            background: var(--background-light);
+            border-top: 1px solid var(--border);
+
+            color: var(--text-muted);
+            font-size: 0.9rem;
         }
 
-        @media (max-width: 600px) {
+        /* =========================
+           Responsive Design
+        ========================= */
+
+        @media (max-width: 700px) {
             header {
-                gap: 15px;
+                padding: 20px;
+            }
+
+            main {
+                padding: 40px 18px;
+            }
+
+            .editor-frame {
+                height: 600px;
+            }
+
+            .editor-container {
+                padding: 10px;
+            }
+
+            .information {
+                padding: 22px;
+            }
+        }
+
+        @media (max-width: 450px) {
+            header {
+                align-items: flex-start;
+                flex-direction: column;
             }
 
             .editor-frame {
                 height: 550px;
+            }
+
+            .information-links {
+                flex-direction: column;
+            }
+
+            .information-links a {
+                text-align: center;
             }
         }
     </style>
@@ -116,7 +327,9 @@
     <header>
         <h1>C Playground</h1>
 
-        <a href="../">← Back to Portfolio</a>
+        <a class="back-link" href="../">
+            ← Back to Portfolio
+        </a>
     </header>
 
     <main>
@@ -154,20 +367,28 @@
                 available in this portfolio.
             </p>
 
-            <a href="../c-programming-and-algorithms/">
-                Browse C Programming Files →
-            </a>
+            <div class="information-links">
 
-            <a href="https://github.com/adamelamrani3004-alt/engineering-portfolio">
-                GitHub Repository →
-            </a>
+                <a href="../c-programming-and-algorithms/">
+                    Browse C Programming Files →
+                </a>
+
+                <a
+                    href="https://github.com/adamelamrani3004-alt/engineering-portfolio"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                >
+                    GitHub Repository ↗
+                </a>
+
+            </div>
 
         </section>
 
     </main>
 
     <footer>
-        <p>Engineering Portfolio | C Programming Playground</p>
+        <p>Engineering & Development Portfolio | C Playground</p>
     </footer>
 
     <script>
