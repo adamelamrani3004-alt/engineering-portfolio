@@ -5,7 +5,41 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-  <title>Camper Cafe</title>
+  <title>Camper Cafe | Coffee & Desserts</title>
+
+  <meta
+    name="description"
+    content="Welcome to Camper Cafe, a cozy place for coffee and dessert lovers. Explore our selection of coffees and delicious desserts."
+  >
+
+  <meta name="author" content="ADAM EL AMRANI">
+  <meta name="theme-color" content="#f5e5c9">
+  <meta name="robots" content="index, follow">
+
+  <link
+    rel="canonical"
+    href="https://adamelamrani3004-alt.github.io/engineering-portfolio/camper-cafe/"
+  >
+
+  <!-- Open Graph -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Camper Cafe | Coffee & Desserts">
+  <meta
+    property="og:description"
+    content="A cozy place for coffee and dessert lovers. Discover the Camper Cafe menu."
+  >
+  <meta
+    property="og:url"
+    content="https://adamelamrani3004-alt.github.io/engineering-portfolio/camper-cafe/"
+  >
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Camper Cafe | Coffee & Desserts">
+  <meta
+    name="twitter:description"
+    content="Discover our selection of coffees and delicious desserts at Camper Cafe."
+  >
 
   <link href="styles.css" rel="stylesheet">
 </head>
@@ -13,18 +47,23 @@
 <body>
   <div class="menu">
     <main>
-      <h1>CAMPER CAFE</h1>
-      <p class="established">Est. 2020</p>
+      <header>
+        <h1>CAMPER CAFE</h1>
+        <p class="established">Est. 2020</p>
+      </header>
 
       <hr>
 
-      <section>
-        <h2>Coffee</h2>
+      <section aria-labelledby="coffee-heading">
+        <h2 id="coffee-heading">Coffee</h2>
 
         <img
           class="section-icon"
           src="https://similarpng.com/_next/image/?url=https%3A%2F%2Fimage.similarpng.com%2Ffile%2Fsimilarpng%2Fvery-thumbnail%2F2021%2F06%2FCoffee-cup-icon-design-template-on-transparent-background-pNG.png&w=3840&q=75"
-          alt="Coffee cup icon"
+          alt=""
+          aria-hidden="true"
+          loading="lazy"
+          decoding="async"
         >
 
         <article class="item">
@@ -53,13 +92,16 @@
         </article>
       </section>
 
-      <section>
-        <h2>Desserts</h2>
+      <section aria-labelledby="desserts-heading">
+        <h2 id="desserts-heading">Desserts</h2>
 
         <img
           class="section-icon"
           src="https://cdn.iconscout.com/icon/free/png-256/free-desserts-icon-svg-download-png-1569366.png"
-          alt="Dessert icon"
+          alt=""
+          aria-hidden="true"
+          loading="lazy"
+          decoding="async"
         >
 
         <article class="item">
