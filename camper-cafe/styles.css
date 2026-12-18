@@ -1,100 +1,208 @@
+/* ==============================
+   GENERAL STYLES
+================================ */
+
+* {
+  box-sizing: border-box;
+}
+
 body {
-  background-image: url(https://cdn.freecodecamp.org/curriculum/css-cafe/beans.jpg);
-  font-family: sans-serif;
-  padding: 20px;
+  background-image:
+    linear-gradient(rgba(28, 20, 15, 0.65), rgba(28, 20, 15, 0.75)),
+    url("https://cdn.freecodecamp.org/curriculum/css-cafe/beans.jpg");
+
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
+
+  font-family: Georgia, "Times New Roman", serif;
+  padding: 40px 20px;
+  margin: 0;
+  color: #3b2920;
 }
 
-h1 {
-  font-size: 40px;
-  margin-top: 0;
-  margin-bottom: 15px;
+/* ==============================
+   MENU CONTAINER
+================================ */
+
+.menu {
+  width: 90%;
+  max-width: 620px;
+  background-color: #f8f1e7;
+  margin: 0 auto;
+  padding: 35px 45px;
+
+  border: 1px solid #d6c2a7;
+  border-radius: 8px;
+
+  box-shadow: 0 15px 40px rgba(0, 0, 0, 0.35);
 }
 
-h2 {
-  font-size: 30px;
-}
-
-.established {
-  font-style: italic;
-}
+/* ==============================
+   HEADINGS
+================================ */
 
 h1,
-h2,
-p {
+h2 {
+  font-family: Georgia, "Times New Roman", serif;
   text-align: center;
 }
 
-.menu {
-  width: 80%;
-  background-color: burlywood;
-  margin-left: auto;
-  margin-right: auto;
-  padding: 20px;
-  max-width: 500px;
+h1 {
+  font-size: 42px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  margin-top: 0;
+  margin-bottom: 10px;
+  color: #493020;
 }
 
-img {
-  display: block;
-  margin-left: auto;
-  margin-right: auto;
-  margin-top: -25px;
+h2 {
+  font-size: 28px;
+  margin-bottom: 15px;
+  color: #75452e;
 }
+
+.established {
+  text-align: center;
+  font-style: italic;
+  font-size: 15px;
+  color: #8a7564;
+  margin-bottom: 25px;
+}
+
+/* ==============================
+   DIVIDERS
+================================ */
 
 hr {
   height: 2px;
-  background-color: brown;
-  border-color: brown;
+  background-color: #a36d47;
+  border: none;
+  margin: 25px 0;
 }
 
 .bottom-line {
-  margin-top: 25px;
+  margin-top: 35px;
 }
 
-h1,
-h2 {
-  font-family: Impact, serif;
+/* ==============================
+   MENU SECTIONS
+================================ */
+
+section {
+  margin-top: 30px;
+}
+
+section img {
+  display: block;
+  width: 65px;
+  height: 65px;
+  object-fit: contain;
+  margin: 0 auto 20px;
+}
+
+/* ==============================
+   MENU ITEMS
+================================ */
+
+.item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+
+  padding: 10px 0;
+  border-bottom: 1px dotted #d2bda7;
+}
+
+.item:last-child {
+  border-bottom: none;
 }
 
 .item p {
-  display: inline-block;
-  margin-top: 5px;
-  margin-bottom: 5px;
-  font-size: 18px;
+  font-size: 17px;
+  margin: 0;
 }
 
 .flavor,
 .dessert {
   text-align: left;
-  width: 75%;
+  color: #493020;
 }
 
 .price {
   text-align: right;
-  width: 25%;
+  font-weight: bold;
+  color: #75452e;
+  white-space: nowrap;
 }
 
-/* FOOTER */
+/* ==============================
+   FOOTER
+================================ */
 
 footer {
+  margin-top: 25px;
+  text-align: center;
   font-size: 14px;
+  color: #806d5c;
+}
+
+footer p {
+  margin: 10px 0;
 }
 
 .address {
-  margin-bottom: 5px;
+  font-style: italic;
+  font-size: 13px;
 }
 
+/* ==============================
+   LINKS
+================================ */
+
 a {
-  color: black;
+  color: #75452e;
+  text-decoration: none;
+  transition: color 0.2s ease;
 }
 
 a:visited {
-  color: black;
+  color: #75452e;
 }
 
 a:hover {
-  color: brown;
+  color: #a36d47;
+  text-decoration: underline;
 }
 
 a:active {
-  color: brown;
+  color: #493020;
+}
+
+/* ==============================
+   RESPONSIVE DESIGN
+================================ */
+
+@media (max-width: 600px) {
+  body {
+    padding: 20px 10px;
+  }
+
+  .menu {
+    width: 100%;
+    padding: 25px 22px;
+  }
+
+  h1 {
+    font-size: 32px;
+  }
+
+  h2 {
+    font-size: 24px;
+  }
+
+  .item p {
+    font-size: 16px;
+  }
 }
