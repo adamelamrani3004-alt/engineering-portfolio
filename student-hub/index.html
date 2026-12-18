@@ -1,1 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
 
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Student Hub | University Student Dashboard</title>
+
+    <meta
+        name="description"
+        content="Student Hub helps university students organize courses, assignments, schedules, exams and study sessions."
+    >
+
+    <meta name="theme-color" content="#101820">
+
+    <link rel="stylesheet" href="styles.css">
+
+    <script src="script.js" defer></script>
+</head>
+
+<body>
+
+    <div class="app-container">
+
+        <!-- Sidebar -->
+        <aside class="sidebar">
+
+            <div class="logo">
+                <span class="logo-icon">S</span>
+                <h2>Student Hub</h2>
+            </div>
+
+            <nav class="navigation" aria-label="Main navigation">
+
+                <p class="nav-label">WORKSPACE</p>
+
+                <a href="#dashboard" class="nav-link active">
+                    <span>⌂</span>
+                    Dashboard
+                </a>
+
+                <a href="#courses" class="nav-link">
+                    <span>▤</span>
+                    My Courses
+                </a>
+
+                <a href="#assignments" class="nav-link">
+                    <span>✓</span>
+                    Assignments
+                </a>
+
+                <a href="#timetable" class="nav-link">
+                    <span>▦</span>
+                    Timetable
+                </a>
+
+                <a href="#exams" class="nav-link">
+                    <span>◷</span>
+                    Exams
+                </a>
+
+                <p class="nav-label">STUDY TOOLS</p>
+
+                <a href="#grades" class="nav-link">
+                    <span>▥</span>
+                    Grade Calculator
+                </a>
+
+                <a href="#pomodoro" class="nav-link">
+                    <span>◴</span>
+                    Pomodoro
+                </a>
+
+                <a href="#notes" class="nav-link">
+                    <span>▧</span>
+                    Notes
+                </a>
+
+            </nav>
+
+            <div class="sidebar-footer">
+                <p>Student Hub</p>
+                <span>Your academic workspace</span>
+            </div>
+
+        </aside>
+
+
+        <!-- Main Content -->
+        <main class="main-content" id="dashboard">
+
+            <!-- Top Bar -->
+            <header class="topbar">
+
+                <div>
+                    <p class="date" id="current-date">Loading date...</p>
+                    <h1>Dashboard</h1>
+                </div>
+
+                <div class="profile">
+                    <div class="profile-avatar">S</div>
+
+                    <div>
+                        <p class="profile-name">University Student</p>
+                        <span class="profile-status">My workspace</span>
+                    </div>
+                </div>
+
+            </header>
+
+
+            <!-- Welcome Section -->
+            <section class="welcome-section">
+
+                <div>
+                    <p class="welcome-label">YOUR ACADEMIC SPACE</p>
+
+                    <h2>Welcome back!</h2>
+
+                    <p>
+                        Stay organized, manage your workload
+                        and make progress toward your academic goals.
+                    </p>
+                </div>
+
+                <div class="welcome-decoration">
+                    <span>✦</span>
+                </div>
+
+            </section>
+
+
+            <!-- Overview Cards -->
+            <section class="overview-section">
+
+                <div class="section-heading">
+                    <h2>Academic Overview</h2>
+                    <p>Your academic activity at a glance.</p>
+                </div>
+
+                <div class="overview-grid">
+
+                    <article class="overview-card">
+                        <div class="card-icon">▤</div>
+                        <p>Active Courses</p>
+                        <h3 id="courses-count">0</h3>
+                    </article>
+
+                    <article class="overview-card">
+                        <div class="card-icon">✓</div>
+                        <p>Pending Assignments</p>
+                        <h3 id="assignments-count">0</h3>
+                    </article>
+
+                    <article class="overview-card">
+                        <div class="card-icon">◷</div>
+                        <p>Upcoming Exams</p>
+                        <h3 id="exams-count">0</h3>
+                    </article>
+
+                    <article class="overview-card">
+                        <div class="card-icon">▥</div>
+                        <p>Study Hours</p>
+                        <h3 id="study-hours">0h</h3>
+                    </article>
+
+                </div>
+
+            </section>
+
+
+            <!-- Dashboard Grid -->
+            <div class="dashboard-grid">
+
+                <!-- Today's Schedule -->
+                <section class="dashboard-panel" id="timetable">
+
+                    <div class="panel-heading">
+                        <div>
+                            <h2>Today's Schedule</h2>
+                            <p>Your daily university timetable.</p>
+                        </div>
+
+                        <a href="#timetable">View all</a>
+                    </div>
+
+                    <div id="today-schedule" class="empty-state">
+                        <span>▦</span>
+                        <p>No classes scheduled yet.</p>
+                    </div>
+
+                </section>
+
+
+                <!-- Upcoming Assignments -->
+                <section
+                    class="dashboard-panel"
+                    id="assignments"
+                >
+
+                    <div class="panel-heading">
+                        <div>
+                            <h2>Upcoming Assignments</h2>
+                            <p>Keep track of your deadlines.</p>
+                        </div>
+
+                        <a href="#assignments">View all</a>
+                    </div>
+
+                    <div id="upcoming-assignments" class="empty-state">
+                        <span>✓</span>
+                        <p>No assignments added yet.</p>
+                    </div>
+
+                </section>
+
+            </div>
+
+
+            <!-- Quick Tools -->
+            <section class="quick-tools-section">
+
+                <div class="section-heading">
+                    <h2>Quick Access</h2>
+                    <p>Your essential study tools.</p>
+                </div>
+
+                <div class="tools-grid">
+
+                    <a href="#courses" class="tool-card">
+                        <span>▤</span>
+                        <h3>My Courses</h3>
+                        <p>Manage your university modules.</p>
+                    </a>
+
+                    <a href="#grades" class="tool-card">
+                        <span>▥</span>
+                        <h3>Grade Calculator</h3>
+                        <p>Calculate your academic averages.</p>
+                    </a>
+
+                    <a href="#pomodoro" class="tool-card">
+                        <span>◴</span>
+                        <h3>Pomodoro Timer</h3>
+                        <p>Improve your study focus.</p>
+                    </a>
+
+                    <a href="#notes" class="tool-card">
+                        <span>▧</span>
+                        <h3>My Notes</h3>
+                        <p>Organize your course notes.</p>
+                    </a>
+
+                </div>
+
+            </section>
+
+
+            <!-- Future Sections -->
+            <section id="courses" class="placeholder-section">
+                <h2>My Courses</h2>
+                <p>Your course management area will appear here.</p>
+            </section>
+
+            <section id="exams" class="placeholder-section">
+                <h2>Exams</h2>
+                <p>Your exam planner will appear here.</p>
+            </section>
+
+            <section id="grades" class="placeholder-section">
+                <h2>Grade Calculator</h2>
+                <p>Your grade calculator will appear here.</p>
+            </section>
+
+            <section id="pomodoro" class="placeholder-section">
+                <h2>Pomodoro</h2>
+                <p>Your study timer will appear here.</p>
+            </section>
+
+            <section id="notes" class="placeholder-section">
+                <h2>Notes</h2>
+                <p>Your note-taking area will appear here.</p>
+            </section>
+
+
+            <!-- Footer -->
+            <footer class="main-footer">
+                <p>Student Hub — Your academic workspace.</p>
+            </footer>
+
+        </main>
+
+    </div>
+
+</body>
+</html>
