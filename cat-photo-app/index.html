@@ -1,93 +1,369 @@
 <!DOCTYPE html>
-
 <html lang="en">
 
 <head>
-  <meta charset="utf-8">
-  <title>CatPhotoApp</title>
-  <link rel="stylesheet" href="styles.css">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta name="description"
+        content="Share your cat photos with our community. Submit your favorite cat pictures and let our AI-powered moderation system review them.">
+
+    <title>CatPhotoApp | Share Your Cat Photos</title>
+
+    <link rel="stylesheet" href="styles.css">
 </head>
 
 <body>
-  <main>
-    <h1>CatPhotoApp</h1>
-    <section>
-      <h2>Cat Photos</h2>
-      <p>Everyone loves <a href="https://cdn.freecodecamp.org/curriculum/cat-photo-app/running-cats.jpg">cute cats</a>
-        online!</p>
-      <p>See more <a target="_blank" href="https://freecatphotoapp.com">cat photos</a> in our gallery.</p>
-      <a href="https://freecatphotoapp.com"><img
-          src="https://cdn.freecodecamp.org/curriculum/cat-photo-app/relaxing-cat.jpg"
-          alt="A cute orange cat lying on its back."></a>
-    </section>
-    <section>
-      <h2>Cat Lists</h2>
-      <h3>Things cats love:</h3>
-      <ul>
-        <li>catnip</li>
-        <li>laser pointers</li>
-        <li>lasagna</li>
-      </ul>
-      <figure>
-        <img src="https://cdn.freecodecamp.org/curriculum/cat-photo-app/lasagna.jpg"
-          alt="A slice of lasagna on a plate.">
-        <figcaption>Cats <em>love</em> lasagna.</figcaption>
-      </figure>
-      <h3>Top 3 things cats hate:</h3>
-      <ol>
-        <li>flea treatment</li>
-        <li>thunder</li>
-        <li>other cats</li>
-      </ol>
-      <figure>
-        <img src="https://cdn.freecodecamp.org/curriculum/cat-photo-app/cats.jpg"
-          alt="Two tabby kittens sleeping together on a couch.">
-        <figcaption>Cats <strong>hate</strong> other cats.</figcaption>
-      </figure>
-    </section>
-    <section>
-      <h2>Cat Form</h2>
-      <form action="https://formspree.io/f/xjyrekan" method="POST">
-        <input type="text" name="_gotcha" style="display:none">
-        
-        <fieldset>
-          <legend>Is your cat an indoor or outdoor cat?</legend>
-          <label><input id="indoor" type="radio" name="indoor-outdoor" value="indoor" checked> Indoor</label>
-          <label><input id="outdoor" type="radio" name="indoor-outdoor" value="outdoor"> Outdoor</label>
-        </fieldset>
-        <fieldset>
-          <legend>What's your cat's personality?</legend>
-          <input id="loving" type="checkbox" name="personality" value="loving" checked> <label
-            for="loving">Loving</label>
-          <input id="lazy" type="checkbox" name="personality" value="lazy"> <label for="lazy">Lazy</label>
-          <input id="energetic" type="checkbox" name="personality" value="energetic"> <label
-            for="energetic">Energetic</label>
-        </fieldset>
-        <label for="cat-photo-url">Enter a cat photo URL:</label>
-        <input type="url" id="cat-photo-url" name="catphotourl"
-               placeholder="cat photo URL">
 
-        <label for="cat-photo-file">Or upload a photo from your device:</label>
-        <input type="file" id="cat-photo-file"
-               accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
-        <img id="photo-preview" alt="Selected cat photo preview" hidden>
-        <button type="submit">Submit</button>
-        <p id="success-message" class="success-message" hidden>
-          Your submission was received successfully!
+    <header class="site-header">
+        <a href="../index.html" class="brand">
+            <span class="brand-icon">🐱</span>
+            <span>CatPhotoApp</span>
+        </a>
+
+        <nav>
+            <a href="../gallery/">Gallery</a>
+            <a href="../index.html">Portfolio</a>
+        </nav>
+    </header>
+
+    <main>
+
+        <!-- Hero Section -->
+
+        <section class="hero">
+
+            <span class="hero-label">A COMMUNITY FOR CAT LOVERS</span>
+
+            <h1>
+                Every cat has a
+                <span>story to share.</span>
+            </h1>
+
+            <p>
+                Discover adorable cats, explore what they love,
+                and share a photo of your own furry friend.
+            </p>
+
+            <a href="#cat-form" class="primary-button">
+                Share a Cat Photo
+                <span>→</span>
+            </a>
+
+        </section>
+
+        <!-- Cat Photos -->
+
+        <section class="content-section">
+
+            <div class="section-heading">
+                <span class="section-label">DISCOVER</span>
+                <h2>Cat Photos</h2>
+                <p>
+                    A little collection of the internet's favorite companions.
+                </p>
+            </div>
+
+            <div class="photo-grid">
+
+                <article class="photo-card">
+
+                    <img
+                        src="https://cdn.freecodecamp.org/curriculum/cat-photo-app/relaxing-cat.jpg"
+                        alt="A cute orange cat lying on its back."
+                    >
+
+                    <div class="photo-card-content">
+                        <h3>Relaxing Moments</h3>
+                        <p>Sometimes doing nothing is the best thing.</p>
+                    </div>
+
+                </article>
+
+                <article class="photo-card">
+
+                    <img
+                        src="https://cdn.freecodecamp.org/curriculum/cat-photo-app/running-cats.jpg"
+                        alt="Cats running and playing together."
+                    >
+
+                    <div class="photo-card-content">
+                        <h3>Playful Adventures</h3>
+                        <p>There is never a boring moment with cats.</p>
+                    </div>
+
+                </article>
+
+            </div>
+
+            <div class="gallery-link">
+                <a href="../gallery/" class="secondary-button">
+                    Explore the Community Gallery →
+                </a>
+            </div>
+
+        </section>
+
+        <!-- Cat Lists -->
+
+        <section class="content-section">
+
+            <div class="section-heading">
+                <span class="section-label">GET TO KNOW THEM</span>
+                <h2>Things Cats Love and Hate</h2>
+                <p>
+                    Every cat has its own personality and preferences.
+                </p>
+            </div>
+
+            <div class="lists-grid">
+
+                <article class="info-card">
+
+                    <h3>Things cats love</h3>
+
+                    <ul>
+                        <li>Catnip</li>
+                        <li>Laser pointers</li>
+                        <li>Lasagna</li>
+                    </ul>
+
+                    <figure>
+                        <img
+                            src="https://cdn.freecodecamp.org/curriculum/cat-photo-app/lasagna.jpg"
+                            alt="A slice of lasagna on a plate."
+                        >
+
+                        <figcaption>
+                            Cats <em>love</em> lasagna.
+                        </figcaption>
+                    </figure>
+
+                </article>
+
+                <article class="info-card">
+
+                    <h3>Things cats hate</h3>
+
+                    <ol>
+                        <li>Flea treatment</li>
+                        <li>Thunder</li>
+                        <li>Other cats</li>
+                    </ol>
+
+                    <figure>
+                        <img
+                            src="https://cdn.freecodecamp.org/curriculum/cat-photo-app/cats.jpg"
+                            alt="Two tabby kittens sleeping together on a couch."
+                        >
+
+                        <figcaption>
+                            Cats <strong>hate</strong> other cats.
+                        </figcaption>
+                    </figure>
+
+                </article>
+
+            </div>
+
+        </section>
+
+        <!-- Submission Form -->
+
+        <section class="content-section submission-section" id="cat-form">
+
+            <div class="section-heading">
+                <span class="section-label">YOUR TURN</span>
+                <h2>Share Your Cat</h2>
+
+                <p>
+                    Upload a photo of your cat and tell us a little
+                    about its personality.
+                </p>
+            </div>
+
+            <div class="form-card">
+
+                <form
+                    action="https://formspree.io/f/xjyrekan"
+                    method="POST"
+                    enctype="multipart/form-data"
+                >
+
+                    <input
+                        type="text"
+                        name="_gotcha"
+                        style="display:none"
+                        tabindex="-1"
+                        autocomplete="off"
+                    >
+
+                    <fieldset>
+
+                        <legend>Where does your cat live?</legend>
+
+                        <div class="radio-options">
+
+                            <label class="choice-option">
+                                <input
+                                    id="indoor"
+                                    type="radio"
+                                    name="indoor-outdoor"
+                                    value="indoor"
+                                    checked
+                                >
+                                <span>Indoor</span>
+                            </label>
+
+                            <label class="choice-option">
+                                <input
+                                    id="outdoor"
+                                    type="radio"
+                                    name="indoor-outdoor"
+                                    value="outdoor"
+                                >
+                                <span>Outdoor</span>
+                            </label>
+
+                        </div>
+
+                    </fieldset>
+
+                    <fieldset>
+
+                        <legend>What's your cat's personality?</legend>
+
+                        <div class="checkbox-options">
+
+                            <label class="choice-option">
+                                <input
+                                    id="loving"
+                                    type="checkbox"
+                                    name="personality"
+                                    value="loving"
+                                    checked
+                                >
+                                <span>Loving</span>
+                            </label>
+
+                            <label class="choice-option">
+                                <input
+                                    id="lazy"
+                                    type="checkbox"
+                                    name="personality"
+                                    value="lazy"
+                                >
+                                <span>Lazy</span>
+                            </label>
+
+                            <label class="choice-option">
+                                <input
+                                    id="energetic"
+                                    type="checkbox"
+                                    name="personality"
+                                    value="energetic"
+                                >
+                                <span>Energetic</span>
+                            </label>
+
+                        </div>
+
+                    </fieldset>
+
+                    <div class="form-group">
+
+                        <label for="cat-photo-url">
+                            Enter a Cloudinary photo URL
+                        </label>
+
+                        <input
+                            type="url"
+                            id="cat-photo-url"
+                            name="catphotourl"
+                            placeholder="https://res.cloudinary.com/..."
+                        >
+
+                    </div>
+
+                    <div class="form-divider">
+                        <span>OR</span>
+                    </div>
+
+                    <div class="form-group">
+
+                        <label for="cat-photo-file">
+                            Upload a photo from your device
+                        </label>
+
+                        <input
+                            type="file"
+                            id="cat-photo-file"
+                            accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+                        >
+
+                        <small>
+                            Accepted formats: JPG, PNG and WebP.
+                            Maximum file size: 5 MB.
+                        </small>
+
+                    </div>
+
+                    <div class="preview-container">
+
+                        <img
+                            id="photo-preview"
+                            alt="Selected cat photo preview"
+                            hidden
+                        >
+
+                    </div>
+
+                    <button type="submit" class="submit-button">
+                        Submit Your Cat Photo →
+                    </button>
+
+                    <p
+                        id="success-message"
+                        class="success-message"
+                        role="status"
+                        aria-live="polite"
+                        hidden
+                    >
+                        Your submission was received successfully!
+                    </p>
+
+                    <p
+                        id="error-message"
+                        class="error-message"
+                        role="alert"
+                        hidden
+                    >
+                        Something went wrong. Please try again.
+                    </p>
+
+                </form>
+
+            </div>
+
+        </section>
+
+    </main>
+
+    <footer>
+
+        <p>
+            Built as part of an Engineering & Development Portfolio.
         </p>
 
-        <p id="error-message" class="error-message" hidden>
-          Something went wrong. Please try again.
-        </p>
-      </form>
-    </section>
-  </main>
-  <footer>
-    <p>
-      No Copyright - <a href="https://www.freecodecamp.org">freeCodeCamp.org</a>
-    </p>
-  </footer>
-  <script src="script.js"></script>
+        <div class="footer-links">
+            <a href="../gallery/">Community Gallery</a>
+            <a href="../index.html">Back to Portfolio</a>
+        </div>
+
+    </footer>
+
+    <script src="script.js"></script>
+
 </body>
 
 </html>
