@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta
+        name="description"
+        content="Write, compile and run C programs directly in your browser."
+    >
+
+    <title>C Playground | Engineering Portfolio</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #101820;
+            color: #f1f5f9;
+            line-height: 1.6;
+        }
+
+        header {
+            padding: 25px 8%;
+            border-bottom: 1px solid #263442;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        header a {
+            color: #65c9a5;
+            text-decoration: none;
+        }
+
+        main {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 55px 25px;
+        }
+
+        .introduction {
+            margin-bottom: 35px;
+        }
+
+        .introduction h1 {
+            font-size: clamp(2rem, 5vw, 3rem);
+            margin-bottom: 10px;
+        }
+
+        .introduction h1 span {
+            color: #65c9a5;
+        }
+
+        .introduction p {
+            color: #a9b6c5;
+            max-width: 700px;
+        }
+
+        .editor-container {
+            background: #1a2733;
+            border: 1px solid #344454;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        .editor-header {
+            padding: 15px 20px;
+            background: #243442;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .editor-header span {
+            color: #65c9a5;
+            font-weight: bold;
+        }
+
+        .editor-frame {
+            display: block;
+            width: 100%;
+            height: 680px;
+            border: none;
+            background: #fff;
+        }
+
+        .information {
+            margin-top: 30px;
+            padding: 20px;
+            border-left: 3px solid #65c9a5;
+            background: #1a2733;
+            border-radius: 5px;
+        }
+
+        .information p {
+            color: #a9b6c5;
+        }
+
+        .links {
+            margin-top: 30px;
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .links a {
+            color: #65c9a5;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        .links a:hover {
+            text-decoration: underline;
+        }
+
+        footer {
+            text-align: center;
+            padding: 25px;
+            border-top: 1px solid #263442;
+            color: #8998a8;
+        }
+
+        @media (max-width: 600px) {
+            header {
+                padding: 20px;
+            }
+
+            main {
+                padding: 35px 15px;
+            }
+
+            .editor-frame {
+                height: 750px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <strong>C Playground</strong>
+
+        <a href="../">
+            ← Back to Portfolio
+        </a>
+    </header>
+
+    <main>
+
+        <section class="introduction">
+            <h1>
+                Write. Compile. <span>Run C.</span>
+            </h1>
+
+            <p>
+                Experiment with the C programming language directly
+                in your browser. Write your code, execute it, inspect
+                the output and explore how C works.
+            </p>
+        </section>
+
+        <section class="editor-container">
+
+            <div class="editor-header">
+                <strong>Interactive C Editor</strong>
+                <span>C Programming</span>
+            </div>
+
+            <iframe
+                class="editor-frame"
+                src="https://onecompiler.com/embed/c?theme=dark"
+                title="Interactive C programming editor"
+                referrerpolicy="strict-origin-when-cross-origin"
+                allowfullscreen
+            ></iframe>
+
+        </section>
+
+        <section class="information">
+
+            <h2>Start experimenting</h2>
+
+            <p>
+                Try changing the program, creating variables,
+                writing loops, using functions or implementing
+                mathematical algorithms.
+            </p>
+
+            <p>
+                The compiler is provided by OneCompiler.
+                Avoid entering passwords, API keys or other
+                confidential information.
+            </p>
+
+        </section>
+
+        <nav class="links">
+            <a href="../c-programming-and-algorithms/">
+                Browse C Programming Files →
+            </a>
+
+            <a href="https://github.com/adamelamrani3004-alt/web-development">
+                GitHub Repository →
+            </a>
+        </nav>
+
+    </main>
+
+    <footer>
+        <p>Engineering & Development Portfolio</p>
+    </footer>
+
+</body>
+
+</html>
