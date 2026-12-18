@@ -13,121 +13,282 @@
     <title>C Programming & Algorithms</title>
 
     <style>
+        /* =========================
+           Design System
+        ========================= */
+
+        :root {
+            --background: #101820;
+            --background-light: #15212b;
+            --card-background: #1a2733;
+
+            --primary: #65c9a5;
+            --primary-hover: #83dfbd;
+            --secondary: #60a5fa;
+
+            --text: #f1f5f9;
+            --text-muted: #a9b6c5;
+
+            --border: #344454;
+
+            --transition: 0.3s ease;
+        }
+
+        /* =========================
+           General Styles
+        ========================= */
+
         * {
+            margin: 0;
+            padding: 0;
             box-sizing: border-box;
         }
 
-        body {
-            margin: 0;
-            background: #101820;
-            color: #f1f5f9;
-            font-family: Arial, sans-serif;
-            line-height: 1.6;
+        html {
+            scroll-behavior: smooth;
         }
 
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: var(--background);
+            color: var(--text);
+            line-height: 1.7;
+        }
+
+        /* =========================
+           Header
+        ========================= */
+
         header {
-            padding: 60px 20px;
+            min-height: 330px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
             text-align: center;
-            background: #1a2733;
-            border-bottom: 1px solid #344454;
+
+            padding: 60px 20px;
+
+            background:
+                radial-gradient(
+                    circle at top,
+                    #23443f,
+                    var(--background) 75%
+                );
+
+            border-bottom: 1px solid var(--border);
         }
 
         header h1 {
-            font-size: clamp(2rem, 5vw, 3rem);
-            margin-bottom: 10px;
+            font-size: clamp(2.2rem, 5vw, 3.5rem);
+            font-weight: 800;
+            letter-spacing: -1.5px;
+            margin-bottom: 15px;
         }
 
         header h1 span {
-            color: #65c9a5;
+            color: var(--primary);
         }
 
         header p {
-            color: #a9b6c5;
             max-width: 650px;
-            margin: auto;
+            color: var(--text-muted);
+            font-size: 1.05rem;
         }
+
+        /* =========================
+           Main Content
+        ========================= */
 
         main {
-            max-width: 1000px;
-            margin: auto;
-            padding: 45px 20px;
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 65px 25px;
         }
 
-        h2 {
-            color: #65c9a5;
-            margin-bottom: 20px;
+        section {
+            margin-bottom: 55px;
         }
+
+        section > h2 {
+            font-size: 1.9rem;
+            color: var(--text);
+
+            margin-bottom: 25px;
+            padding-bottom: 12px;
+
+            border-bottom: 1px solid var(--border);
+        }
+
+        /* =========================
+           Project Cards
+        ========================= */
 
         .project {
-            background: #1a2733;
-            border: 1px solid #344454;
-            border-radius: 10px;
-            padding: 25px;
-            margin-bottom: 20px;
+            background: var(--card-background);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+
+            padding: 30px;
+            margin-bottom: 25px;
+
+            transition:
+                transform var(--transition),
+                border-color var(--transition),
+                background var(--transition);
+        }
+
+        .project:hover {
+            transform: translateY(-5px);
+            border-color: var(--primary);
+            background: #1d2d38;
         }
 
         .project h3 {
-            margin-top: 0;
+            font-size: 1.4rem;
+            color: var(--primary);
+            margin-bottom: 12px;
         }
 
         .project p {
-            color: #a9b6c5;
+            color: var(--text-muted);
+            margin-bottom: 20px;
         }
+
+        /* =========================
+           Interactive Playground
+        ========================= */
+
+        .playground {
+            background: linear-gradient(
+                135deg,
+                #20382f,
+                #1a2733
+            );
+
+            border-color: #42755d;
+        }
+
+        .playground:hover {
+            border-color: var(--primary);
+        }
+
+        .playground h3 {
+            color: var(--primary);
+        }
+
+        /* =========================
+           Buttons
+        ========================= */
 
         .links {
             display: flex;
             flex-wrap: wrap;
-            gap: 15px;
+            gap: 12px;
             margin-top: 20px;
         }
 
         .links a {
             display: inline-block;
-            padding: 10px 16px;
+
+            padding: 10px 18px;
+
             background: #263b43;
-            border-radius: 6px;
-            color: #65c9a5;
+            border: 1px solid transparent;
+            border-radius: 8px;
+
+            color: var(--primary);
             text-decoration: none;
-            font-weight: bold;
+            font-weight: 600;
+
+            transition:
+                background var(--transition),
+                color var(--transition),
+                border-color var(--transition),
+                transform var(--transition);
         }
 
         .links a:hover {
             background: #34534d;
+            border-color: var(--primary);
+            transform: translateY(-2px);
         }
 
-        .playground {
-            background: #20382f;
-            border-color: #42755d;
+        .playground .links a {
+            background: var(--primary);
+            color: var(--background);
         }
 
-        .playground a {
-            background: #65c9a5;
-            color: #101820;
+        .playground .links a:hover {
+            background: var(--primary-hover);
         }
+
+        /* =========================
+           Navigation
+        ========================= */
+
+        nav.links {
+            padding-top: 25px;
+            border-top: 1px solid var(--border);
+        }
+
+        /* =========================
+           Accessibility
+        ========================= */
+
+        a:focus-visible {
+            outline: 2px solid var(--primary);
+            outline-offset: 4px;
+        }
+
+        /* =========================
+           Footer
+        ========================= */
 
         footer {
             text-align: center;
-            padding: 25px;
-            border-top: 1px solid #344454;
-            color: #8998a8;
+            padding: 30px 20px;
+
+            border-top: 1px solid var(--border);
+
+            background: var(--background-light);
+
+            color: var(--text-muted);
+            font-size: 0.9rem;
         }
 
-        footer a {
-            color: #65c9a5;
-            text-decoration: none;
-        }
+        /* =========================
+           Responsive Design
+        ========================= */
 
         @media (max-width: 600px) {
             header {
-                padding: 40px 20px;
+                min-height: 280px;
+                padding: 45px 18px;
+            }
+
+            header h1 {
+                letter-spacing: -1px;
             }
 
             main {
-                padding: 30px 15px;
+                padding: 45px 18px;
             }
 
             .project {
-                padding: 20px;
+                padding: 23px;
+            }
+
+            section > h2 {
+                font-size: 1.6rem;
+            }
+
+            .links {
+                gap: 10px;
+            }
+
+            .links a {
+                padding: 10px 14px;
             }
         }
     </style>
