@@ -7,12 +7,20 @@
 }
 
 body {
-  background-image:
-    linear-gradient(rgba(28, 20, 15, 0.65), rgba(28, 20, 15, 0.75)),
-    url("https://cdn.freecodecamp.org/curriculum/css-cafe/beans.jpg");
+  background:
+    radial-gradient(
+      circle at 15% 15%,
+      rgba(185, 122, 73, 0.2),
+      transparent 38%
+    ),
+    linear-gradient(
+      135deg,
+      #2a1b14,
+      #5d3c2a 55%,
+      #261810
+    );
 
   background-size: cover;
-  background-position: center;
   background-attachment: fixed;
 
   font-family: Georgia, "Times New Roman", serif;
@@ -110,7 +118,6 @@ section img {
   display: flex;
   justify-content: space-between;
   align-items: center;
-
   padding: 10px 0;
   border-bottom: 1px dotted #d2bda7;
 }
