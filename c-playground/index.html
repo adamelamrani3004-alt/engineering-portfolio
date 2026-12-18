@@ -5,12 +5,47 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
+    <title>C Playground | Online C Compiler | Engineering Portfolio</title>
+
     <meta
         name="description"
-        content="Write, compile and execute C programs online using the interactive C Playground."
+        content="Write, compile and execute C programs online using an interactive C Playground powered by OneCompiler. Experiment with C programming directly in your browser."
     >
 
-    <title>C Playground | Engineering Portfolio</title>
+    <meta name="author" content="ADAM EL AMRANI">
+    <meta name="theme-color" content="#101820">
+    <meta name="robots" content="index, follow">
+
+    <link
+        rel="canonical"
+        href="https://adamelamrani3004-alt.github.io/engineering-portfolio/c-playground/"
+    >
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website">
+    <meta
+        property="og:title"
+        content="C Playground | Online C Compiler"
+    >
+    <meta
+        property="og:description"
+        content="Write, compile and execute C programs directly in your browser with the interactive C Playground."
+    >
+    <meta
+        property="og:url"
+        content="https://adamelamrani3004-alt.github.io/engineering-portfolio/c-playground/"
+    >
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary">
+    <meta
+        name="twitter:title"
+        content="C Playground | Online C Compiler"
+    >
+    <meta
+        name="twitter:description"
+        content="Experiment with C programming online. Write, compile and run your own C programs directly in your browser."
+    >
 
     <style>
         /* =========================
@@ -334,8 +369,8 @@
 
     <main>
 
-        <section class="intro">
-            <h2>Write. Compile. Run C.</h2>
+        <section class="intro" aria-labelledby="intro-heading">
+            <h2 id="intro-heading">Write. Compile. Run C.</h2>
 
             <p>
                 Write, compile and execute your own C programs
@@ -343,24 +378,33 @@
             </p>
         </section>
 
-        <section class="editor-container">
+        <section
+            class="editor-container"
+            aria-label="Online C programming environment"
+        >
 
             <iframe
                 id="oc-editor"
                 class="editor-frame"
-                title="Online C Compiler"
-                loading="lazy">
-            </iframe>
+                title="Interactive C code editor and compiler powered by OneCompiler"
+                loading="lazy"
+                sandbox="allow-scripts allow-same-origin allow-forms allow-downloads allow-modals allow-popups allow-popups-to-escape-sandbox"
+            ></iframe>
 
-            <p id="loading-status" class="status">
+            <p
+                id="loading-status"
+                class="status"
+                role="status"
+                aria-live="polite"
+            >
                 Initializing compiler...
             </p>
 
         </section>
 
-        <section class="information">
+        <section class="information" aria-labelledby="explore-heading">
 
-            <h3>Explore More</h3>
+            <h3 id="explore-heading">Explore More</h3>
 
             <p>
                 Explore the C programming projects and algorithms
@@ -388,7 +432,7 @@
     </main>
 
     <footer>
-        <p>Engineering & Development Portfolio | C Playground</p>
+        <p>Engineering &amp; Development Portfolio | C Playground</p>
     </footer>
 
     <script>
@@ -397,6 +441,8 @@
 
         const COMPILER_URL =
             "https://onecompiler.org/embed/c?theme=dark&listenToEvents=true";
+
+        const COMPILER_ORIGIN = "https://onecompiler.org";
 
         const params = new URLSearchParams(window.location.search);
         const sourcePath = params.get("source");
@@ -474,7 +520,7 @@
                         }
                     ]
                 },
-                "*"
+                COMPILER_ORIGIN
             );
 
             updateStatus(
@@ -501,4 +547,5 @@
     </script>
 
 </body>
+
 </html>
