@@ -1,53 +1,58 @@
-# Web Development
+# Engineering & Development Portfolio
 
-A collection of web development projects built with HTML, CSS, JavaScript, and other frontend technologies as I develop my programming skills.
+A collection of programming projects, engineering experiments, and practical work documenting my development as a Computer Engineering student.
 
 ## Projects
 
 | # | Project | Technologies | Description |
 |---|---|---|---|
-| 01 | [Camper Cafe](camper-cafe/) | HTML, CSS | A cafe menu webpage featuring coffee and dessert sections. |
-| 02 | [CatPhotoApp](cat-photo-app/) | HTML, CSS, JavaScript | A webpage where visitors can share cat photos through a submission form. |
-| 03 | [Cat Gallery](gallery/) | HTML, CSS, JavaScript | A public gallery displaying approved cat photos submitted by visitors. |
-| 04 | [Admin Dashboard](admin/) | HTML, CSS, JavaScript | An administration interface for reviewing and moderating photo submissions. |
+| 01 | [Camper Cafe](camper-cafe/) | HTML, CSS | A coffee shop menu webpage. |
+| 02 | [CatPhotoApp](cat-photo-app/) | HTML, CSS, JavaScript | A web application for submitting cat photos with AI-powered moderation. |
+| 03 | [Cat Gallery](gallery/) | HTML, CSS, JavaScript | A public gallery displaying approved cat photos. |
+| 04 | [Admin Dashboard](admin/) | HTML, CSS, JavaScript | An administration interface for reviewing photo submissions. |
+| 05 | [C Programming & Algorithms](c-programming-and-algorithms/) | C, Algorithms, Mathematics | Programming exercises, algorithm implementations, and mathematical problems. |
 
-## CatPhotoApp Features
+## Areas of Interest
 
-- Submit cat photos using a URL or direct image upload.
-- Upload images to Cloudinary.
-- Automated image moderation using Cloudflare Workers AI.
-- Store submission information in Cloudflare D1.
-- Display approved submissions in a public gallery.
-- Review and moderate submissions through an admin dashboard.
+- Software Engineering
+- Algorithms and Problem-Solving
+- Mathematics and Scientific Computing
+- Artificial Intelligence and Data Science
+- Aerospace Engineering
+- Avionics and Embedded Systems
 
 ## Technologies
 
-- HTML5
-- CSS3
-- JavaScript
-- Cloudflare Workers
-- Cloudflare Workers AI
-- Cloudflare D1
-- Cloudinary
-- GitHub Pages
+**Programming:** C, HTML5, CSS3, JavaScript
+
+**Backend and AI:** Cloudflare Workers, Workers AI, D1, Cloudinary
+
+**Tools:** Git, GitHub, GitHub Pages
 
 ## Repository Structure
 
 ```text
-web-development/
+engineering-portfolio/
 ├── .github/
 │   └── workflows/
 ├── camper-cafe/
 ├── cat-photo-app/
-├── admin/
 ├── gallery/
+├── admin/
+├── c-programming-and-algorithms/
+│   ├── 04-mathematics/
+│   ├── README.md
+│   ├── LICENSE
+│   └── .gitignore
 ├── index.html
 ├── styles.css
 └── README.md
 ```
 
-## Purpose
+## About
 
-This repository documents my practical progress in web development through individual projects and hands-on experimentation.
+This repository brings together my work in programming, web development, algorithms, and computer engineering.
 
-I use these projects to learn new technologies, improve my programming skills, and explore how frontend applications interact with backend services.
+I use these projects to strengthen my technical foundations, explore new technologies, and apply what I learn to practical problems.
+
+My long-term interests include artificial intelligence, data science, aerospace engineering, and avionics.
