@@ -1,4 +1,25 @@
 /* =========================
+   Design System
+========================= */
+
+:root {
+    --background: #101820;
+    --background-light: #15212b;
+    --card-background: #1a2733;
+
+    --primary: #65c9a5;
+    --primary-hover: #83dfbd;
+    --secondary: #60a5fa;
+
+    --text: #f1f5f9;
+    --text-muted: #a9b6c5;
+
+    --border: #344454;
+
+    --transition: 0.3s ease;
+}
+
+/* =========================
    General Styles
 ========================= */
 
@@ -14,8 +35,8 @@ html {
 
 body {
     font-family: 'Segoe UI', Arial, sans-serif;
-    background: #0b1120;
-    color: #e2e8f0;
+    background: var(--background);
+    color: var(--text);
     line-height: 1.7;
 }
 
@@ -31,23 +52,38 @@ header {
     align-items: center;
     text-align: center;
     padding: 60px 20px;
-    background: radial-gradient(circle at top, #1e3a5f, #0b1120 70%);
+
+    background:
+        radial-gradient(
+            circle at top,
+            #23443f,
+            var(--background) 70%
+        );
+
+    border-bottom: 1px solid var(--border);
 }
 
 header h1 {
     font-size: clamp(2.5rem, 6vw, 4.5rem);
     font-weight: 800;
     letter-spacing: -2px;
-    margin-bottom: 15px;
-    background: linear-gradient(90deg, #60a5fa, #a78bfa);
+    line-height: 1.2;
+    margin-bottom: 20px;
+
+    background: linear-gradient(
+        90deg,
+        var(--primary),
+        var(--secondary)
+    );
+
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
 }
 
 header p {
-    max-width: 600px;
-    color: #94a3b8;
+    max-width: 650px;
+    color: var(--text-muted);
     font-size: 1.1rem;
 }
 
@@ -56,15 +92,27 @@ header p {
 ========================= */
 
 main {
-    max-width: 1100px;
+    max-width: 1150px;
     margin: 0 auto;
-    padding: 70px 25px;
+    padding: 75px 25px;
+}
+
+section {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 25px;
 }
 
 section > h2 {
+    grid-column: 1 / -1;
+
     font-size: 2rem;
-    margin-bottom: 35px;
-    color: #f8fafc;
+    color: var(--text);
+
+    margin-bottom: 10px;
+    padding-bottom: 15px;
+
+    border-bottom: 1px solid var(--border);
 }
 
 /* =========================
@@ -72,43 +120,90 @@ section > h2 {
 ========================= */
 
 article {
-    background: #151f32;
-    border: 1px solid #263449;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+
+    background: var(--card-background);
+    border: 1px solid var(--border);
     border-radius: 16px;
+
     padding: 30px;
-    margin-bottom: 25px;
-    transition: transform 0.3s ease, border-color 0.3s ease;
+    min-height: 230px;
+
+    transition:
+        transform var(--transition),
+        border-color var(--transition),
+        background var(--transition);
 }
 
 article:hover {
     transform: translateY(-6px);
-    border-color: #60a5fa;
+    border-color: var(--primary);
+    background: #1d2d38;
 }
 
 article h3 {
-    font-size: 1.5rem;
-    color: #93c5fd;
-    margin-bottom: 10px;
+    font-size: 1.4rem;
+    color: var(--primary);
+    margin-bottom: 12px;
 }
 
 article p {
-    color: #94a3b8;
-    margin-bottom: 20px;
+    color: var(--text-muted);
+    margin-bottom: 22px;
+    flex-grow: 1;
 }
+
+/* =========================
+   Buttons
+========================= */
 
 article a {
     display: inline-block;
+
     text-decoration: none;
-    color: #0b1120;
-    background: #60a5fa;
+    color: var(--background);
+
+    background: var(--primary);
+
     padding: 10px 22px;
     border-radius: 8px;
+
     font-weight: 600;
-    transition: background 0.3s ease;
+
+    transition:
+        background var(--transition),
+        transform var(--transition);
 }
 
 article a:hover {
-    background: #93c5fd;
+    background: var(--primary-hover);
+    transform: translateY(-2px);
+}
+
+/* Secondary GitHub Button */
+
+article a[href*="github.com"] {
+    margin-top: 12px;
+
+    color: var(--text);
+    background: transparent;
+
+    border: 1px solid var(--border);
+}
+
+article a[href*="github.com"]:hover {
+    color: var(--primary);
+    border-color: var(--primary);
+    background: var(--background-light);
+}
+
+/* Keyboard Accessibility */
+
+a:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 4px;
 }
 
 /* =========================
@@ -118,25 +213,55 @@ article a:hover {
 footer {
     text-align: center;
     padding: 30px 20px;
-    border-top: 1px solid #263449;
-    color: #64748b;
+
+    border-top: 1px solid var(--border);
+
+    color: var(--text-muted);
     font-size: 0.9rem;
+
+    background: var(--background-light);
 }
 
 /* =========================
    Responsive Design
 ========================= */
 
-@media (max-width: 600px) {
+@media (max-width: 750px) {
+    section {
+        grid-template-columns: 1fr;
+    }
+
     header {
         min-height: 350px;
     }
 
+    header h1 {
+        letter-spacing: -1px;
+    }
+
     main {
+        padding: 55px 20px;
+    }
+}
+
+@media (max-width: 450px) {
+    header {
         padding: 45px 18px;
     }
 
+    header p {
+        font-size: 1rem;
+    }
+
+    main {
+        padding: 40px 16px;
+    }
+
     article {
-        padding: 22px;
+        padding: 24px;
+    }
+
+    section > h2 {
+        font-size: 1.7rem;
     }
 }
