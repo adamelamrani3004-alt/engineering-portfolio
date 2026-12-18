@@ -5,10 +5,43 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <meta name="description"
-        content="Share your cat photos with our community. Submit your favorite cat pictures and let our AI-powered moderation system review them.">
+    <title>CatPhotoApp | Share Cat Photos with the Community</title>
 
-    <title>CatPhotoApp | Share Your Cat Photos</title>
+    <meta
+        name="description"
+        content="Share your favorite cat photos with the CatPhotoApp community. Upload pictures, explore adorable cats, and discover a gallery of approved submissions."
+    >
+
+    <meta name="author" content="ADAM EL AMRANI">
+    <meta name="theme-color" content="#101820">
+
+    <meta name="robots" content="index, follow">
+
+    <link
+        rel="canonical"
+        href="https://adamelamrani3004-alt.github.io/engineering-portfolio/cat-photo-app/"
+    >
+
+    <!-- Open Graph Metadata -->
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="CatPhotoApp | Share Your Cat Photos">
+    <meta
+        property="og:description"
+        content="Discover adorable cats and share photos of your own furry friend with our community."
+    >
+    <meta
+        property="og:url"
+        content="https://adamelamrani3004-alt.github.io/engineering-portfolio/cat-photo-app/"
+    >
+    <meta property="og:site_name" content="CatPhotoApp">
+
+    <!-- Twitter / X Metadata -->
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="CatPhotoApp | Share Your Cat Photos">
+    <meta
+        name="twitter:description"
+        content="Explore cat photos and share your favorite moments with the community."
+    >
 
     <link rel="stylesheet" href="styles.css">
 </head>
@@ -16,26 +49,28 @@
 <body>
 
     <header class="site-header">
-        <a href="../index.html" class="brand">
-            <span class="brand-icon">🐱</span>
+
+        <a href="../index.html" class="brand" aria-label="Return to portfolio homepage">
+            <span class="brand-icon" aria-hidden="true">🐱</span>
             <span>CatPhotoApp</span>
         </a>
 
-        <nav>
+        <nav aria-label="Main navigation">
             <a href="../gallery/">Gallery</a>
             <a href="../index.html">Portfolio</a>
         </nav>
+
     </header>
 
     <main>
 
         <!-- Hero Section -->
 
-        <section class="hero">
+        <section class="hero" aria-labelledby="hero-heading">
 
             <span class="hero-label">A COMMUNITY FOR CAT LOVERS</span>
 
-            <h1>
+            <h1 id="hero-heading">
                 Every cat has a
                 <span>story to share.</span>
             </h1>
@@ -47,21 +82,25 @@
 
             <a href="#cat-form" class="primary-button">
                 Share a Cat Photo
-                <span>→</span>
+                <span aria-hidden="true">→</span>
             </a>
 
         </section>
 
         <!-- Cat Photos -->
 
-        <section class="content-section">
+        <section class="content-section" aria-labelledby="photos-heading">
 
             <div class="section-heading">
+
                 <span class="section-label">DISCOVER</span>
-                <h2>Cat Photos</h2>
+
+                <h2 id="photos-heading">Cat Photos</h2>
+
                 <p>
                     A little collection of the internet's favorite companions.
                 </p>
+
             </div>
 
             <div class="photo-grid">
@@ -70,7 +109,8 @@
 
                     <img
                         src="https://cdn.freecodecamp.org/curriculum/cat-photo-app/relaxing-cat.jpg"
-                        alt="A cute orange cat lying on its back."
+                        alt="An orange cat relaxing while lying on its back."
+                        loading="lazy"
                     >
 
                     <div class="photo-card-content">
@@ -85,6 +125,7 @@
                     <img
                         src="https://cdn.freecodecamp.org/curriculum/cat-photo-app/running-cats.jpg"
                         alt="Cats running and playing together."
+                        loading="lazy"
                     >
 
                     <div class="photo-card-content">
@@ -97,23 +138,29 @@
             </div>
 
             <div class="gallery-link">
+
                 <a href="../gallery/" class="secondary-button">
                     Explore the Community Gallery →
                 </a>
+
             </div>
 
         </section>
 
         <!-- Cat Lists -->
 
-        <section class="content-section">
+        <section class="content-section" aria-labelledby="preferences-heading">
 
             <div class="section-heading">
+
                 <span class="section-label">GET TO KNOW THEM</span>
-                <h2>Things Cats Love and Hate</h2>
+
+                <h2 id="preferences-heading">Things Cats Love and Hate</h2>
+
                 <p>
                     Every cat has its own personality and preferences.
                 </p>
+
             </div>
 
             <div class="lists-grid">
@@ -129,14 +176,17 @@
                     </ul>
 
                     <figure>
+
                         <img
                             src="https://cdn.freecodecamp.org/curriculum/cat-photo-app/lasagna.jpg"
                             alt="A slice of lasagna on a plate."
+                            loading="lazy"
                         >
 
                         <figcaption>
                             Cats <em>love</em> lasagna.
                         </figcaption>
+
                     </figure>
 
                 </article>
@@ -152,14 +202,17 @@
                     </ol>
 
                     <figure>
+
                         <img
                             src="https://cdn.freecodecamp.org/curriculum/cat-photo-app/cats.jpg"
                             alt="Two tabby kittens sleeping together on a couch."
+                            loading="lazy"
                         >
 
                         <figcaption>
                             Cats <strong>hate</strong> other cats.
                         </figcaption>
+
                     </figure>
 
                 </article>
@@ -170,16 +223,23 @@
 
         <!-- Submission Form -->
 
-        <section class="content-section submission-section" id="cat-form">
+        <section
+            class="content-section submission-section"
+            id="cat-form"
+            aria-labelledby="submission-heading"
+        >
 
             <div class="section-heading">
+
                 <span class="section-label">YOUR TURN</span>
-                <h2>Share Your Cat</h2>
+
+                <h2 id="submission-heading">Share Your Cat</h2>
 
                 <p>
                     Upload a photo of your cat and tell us a little
                     about its personality.
                 </p>
+
             </div>
 
             <div class="form-card">
@@ -196,6 +256,7 @@
                         style="display:none"
                         tabindex="-1"
                         autocomplete="off"
+                        aria-hidden="true"
                     >
 
                     <fieldset>
@@ -205,6 +266,7 @@
                         <div class="radio-options">
 
                             <label class="choice-option">
+
                                 <input
                                     id="indoor"
                                     type="radio"
@@ -212,17 +274,22 @@
                                     value="indoor"
                                     checked
                                 >
+
                                 <span>Indoor</span>
+
                             </label>
 
                             <label class="choice-option">
+
                                 <input
                                     id="outdoor"
                                     type="radio"
                                     name="indoor-outdoor"
                                     value="outdoor"
                                 >
+
                                 <span>Outdoor</span>
+
                             </label>
 
                         </div>
@@ -236,6 +303,7 @@
                         <div class="checkbox-options">
 
                             <label class="choice-option">
+
                                 <input
                                     id="loving"
                                     type="checkbox"
@@ -243,27 +311,35 @@
                                     value="loving"
                                     checked
                                 >
+
                                 <span>Loving</span>
+
                             </label>
 
                             <label class="choice-option">
+
                                 <input
                                     id="lazy"
                                     type="checkbox"
                                     name="personality"
                                     value="lazy"
                                 >
+
                                 <span>Lazy</span>
+
                             </label>
 
                             <label class="choice-option">
+
                                 <input
                                     id="energetic"
                                     type="checkbox"
                                     name="personality"
                                     value="energetic"
                                 >
+
                                 <span>Energetic</span>
+
                             </label>
 
                         </div>
@@ -312,7 +388,7 @@
 
                         <img
                             id="photo-preview"
-                            alt="Selected cat photo preview"
+                            alt="Preview of the selected cat photo"
                             hidden
                         >
 
@@ -355,10 +431,10 @@
             Built as part of an Engineering & Development Portfolio.
         </p>
 
-        <div class="footer-links">
+        <nav class="footer-links" aria-label="Footer navigation">
             <a href="../gallery/">Community Gallery</a>
             <a href="../index.html">Back to Portfolio</a>
-        </div>
+        </nav>
 
     </footer>
 
