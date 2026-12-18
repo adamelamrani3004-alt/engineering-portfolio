@@ -1,4 +1,24 @@
 /* ==============================
+   DESIGN SYSTEM
+================================ */
+
+:root {
+  --background: #f3e5d0;
+  --menu-background: #fffaf1;
+
+  --espresso: #493020;
+  --coffee: #75452e;
+  --caramel: #a36d47;
+
+  --text: #493020;
+  --text-muted: #8a7564;
+
+  --border: #dfcbb3;
+
+  --transition: 0.3s ease;
+}
+
+/* ==============================
    GENERAL STYLES
 ================================ */
 
@@ -6,10 +26,21 @@
   box-sizing: border-box;
 }
 
+html {
+  scroll-behavior: smooth;
+}
+
 body {
-  background-color: #f5e7d0;
+  margin: 0;
+  padding: 50px 20px;
+
+  background-color: var(--background);
 
   background-image:
+    linear-gradient(
+      rgba(40, 25, 15, 0.35),
+      rgba(40, 25, 15, 0.35)
+    ),
     url("https://images.template.net/426180/Coffee-Shop-Background-Menu-Template-edit-online.png");
 
   background-size: cover;
@@ -18,9 +49,7 @@ body {
   background-attachment: fixed;
 
   font-family: Georgia, "Times New Roman", serif;
-  padding: 40px 20px;
-  margin: 0;
-  color: #3b2920;
+  color: var(--text);
 }
 
 /* ==============================
@@ -29,16 +58,21 @@ body {
 
 .menu {
   width: 90%;
-  max-width: 620px;
-  background-color: rgba(248, 241, 231, 0.96);
+  max-width: 650px;
 
   margin: 0 auto;
-  padding: 35px 45px;
+  padding: 40px 50px;
 
-  border: 1px solid #d6c2a7;
-  border-radius: 8px;
+  background: rgba(255, 250, 241, 0.97);
 
-  box-shadow: 0 15px 40px rgba(0, 0, 0, 0.25);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+
+  box-shadow:
+    0 20px 60px rgba(0, 0, 0, 0.28),
+    0 4px 12px rgba(73, 48, 32, 0.08);
+
+  backdrop-filter: blur(8px);
 }
 
 /* ==============================
@@ -52,26 +86,33 @@ h2 {
 }
 
 h1 {
-  font-size: 42px;
-  font-weight: 700;
-  letter-spacing: 3px;
   margin-top: 0;
   margin-bottom: 10px;
-  color: #493020;
+
+  color: var(--espresso);
+
+  font-size: clamp(2rem, 5vw, 2.7rem);
+  font-weight: 700;
+  letter-spacing: 3px;
 }
 
 h2 {
-  font-size: 28px;
-  margin-bottom: 15px;
-  color: #75452e;
+  margin-bottom: 18px;
+
+  color: var(--coffee);
+
+  font-size: 1.8rem;
+  letter-spacing: 0.5px;
 }
 
 .established {
-  text-align: center;
-  font-style: italic;
-  font-size: 15px;
-  color: #8a7564;
   margin-bottom: 25px;
+
+  text-align: center;
+  font-size: 15px;
+  font-style: italic;
+
+  color: var(--text-muted);
 }
 
 /* ==============================
@@ -80,9 +121,17 @@ h2 {
 
 hr {
   height: 2px;
-  background-color: #a36d47;
+
+  margin: 28px 0;
+
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--caramel),
+    transparent
+  );
+
   border: none;
-  margin: 25px 0;
 }
 
 .bottom-line {
@@ -94,15 +143,24 @@ hr {
 ================================ */
 
 section {
-  margin-top: 30px;
+  margin-top: 35px;
 }
 
 .section-icon {
   display: block;
-  width: 80px;
-  height: 80px;
+
+  width: 75px;
+  height: 75px;
+
+  margin: 0 auto 22px;
+
   object-fit: contain;
-  margin: 0 auto 20px;
+
+  transition: transform var(--transition);
+}
+
+.section-icon:hover {
+  transform: scale(1.08);
 }
 
 /* ==============================
@@ -113,29 +171,44 @@ section {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 10px 0;
-  border-bottom: 1px dotted #d2bda7;
+
+  padding: 13px 5px;
+
+  border-bottom: 1px dotted var(--border);
+
+  transition:
+    background var(--transition),
+    padding var(--transition);
 }
 
 .item:last-child {
   border-bottom: none;
 }
 
+.item:hover {
+  padding-left: 12px;
+  padding-right: 12px;
+
+  background: rgba(163, 109, 71, 0.06);
+}
+
 .item p {
-  font-size: 17px;
   margin: 0;
+  font-size: 17px;
 }
 
 .flavor,
 .dessert {
+  color: var(--espresso);
   text-align: left;
-  color: #493020;
 }
 
 .price {
+  color: var(--coffee);
+
   text-align: right;
   font-weight: bold;
-  color: #75452e;
+
   white-space: nowrap;
 }
 
@@ -144,19 +217,21 @@ section {
 ================================ */
 
 footer {
-  margin-top: 25px;
+  margin-top: 28px;
+
+  color: var(--text-muted);
+
   text-align: center;
   font-size: 14px;
-  color: #806d5c;
 }
 
 footer p {
-  margin: 10px 0;
+  margin: 12px 0;
 }
 
 .address {
-  font-style: italic;
   font-size: 13px;
+  font-style: italic;
 }
 
 /* ==============================
@@ -164,22 +239,31 @@ footer p {
 ================================ */
 
 a {
-  color: #75452e;
+  color: var(--coffee);
+
   text-decoration: none;
-  transition: color 0.2s ease;
+
+  transition:
+    color var(--transition),
+    text-decoration var(--transition);
 }
 
 a:visited {
-  color: #75452e;
+  color: var(--coffee);
 }
 
 a:hover {
-  color: #a36d47;
+  color: var(--caramel);
   text-decoration: underline;
 }
 
 a:active {
-  color: #493020;
+  color: var(--espresso);
+}
+
+a:focus-visible {
+  outline: 2px solid var(--caramel);
+  outline-offset: 4px;
 }
 
 /* ==============================
@@ -188,24 +272,45 @@ a:active {
 
 @media (max-width: 600px) {
   body {
-    padding: 20px 10px;
+    padding: 25px 12px;
     background-attachment: scroll;
   }
 
   .menu {
     width: 100%;
-    padding: 25px 22px;
+    padding: 28px 22px;
+    border-radius: 10px;
   }
 
   h1 {
-    font-size: 32px;
+    font-size: 2rem;
+    letter-spacing: 2px;
   }
 
   h2 {
-    font-size: 24px;
+    font-size: 1.5rem;
+  }
+
+  .item {
+    padding: 12px 3px;
   }
 
   .item p {
     font-size: 16px;
+  }
+
+  .section-icon {
+    width: 65px;
+    height: 65px;
+  }
+}
+
+@media (max-width: 350px) {
+  .menu {
+    padding: 25px 16px;
+  }
+
+  h1 {
+    font-size: 1.7rem;
   }
 }
