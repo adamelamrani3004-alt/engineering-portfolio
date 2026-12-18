@@ -247,124 +247,124 @@
 
     <script>
 
-const iframe = document.getElementById("oc-editor");
-const status = document.getElementById("loading-status");
-
-const COMPILER_URL =
-    "https://onecompiler.org/embed/c?theme=dark&listenToEvents=true";
-
-const params = new URLSearchParams(window.location.search);
-const sourcePath = params.get("source");
-
-let sourceCode = null;
-let sourceFilename = "main.c";
-
-function updateStatus(message, type = "") {
-    status.textContent = message;
-    status.className = "status " + type;
-}
-
-async function loadSourceCode() {
-
-    if (!sourcePath) {
-        return;
-    }
-
-    try {
-
-        const sourceURL = new URL(
-            sourcePath,
-            window.location.href
-        );
-
-        if (sourceURL.origin !== window.location.origin) {
-            throw new Error("External source files are not allowed.");
+        const iframe = document.getElementById("oc-editor");
+        const status = document.getElementById("loading-status");
+        
+        const COMPILER_URL =
+            "https://onecompiler.org/embed/c?theme=dark&listenToEvents=true";
+        
+        const params = new URLSearchParams(window.location.search);
+        const sourcePath = params.get("source");
+        
+        let sourceCode = null;
+        let sourceFilename = "main.c";
+        
+        function updateStatus(message, type = "") {
+            status.textContent = message;
+            status.className = "status " + type;
         }
-
-        if (!sourceURL.pathname.toLowerCase().endsWith(".c")) {
-            throw new Error("Invalid C source file.");
-        }
-
-        updateStatus("Loading C source code...");
-
-        const response = await fetch(sourceURL);
-
-        if (!response.ok) {
-            throw new Error("Could not retrieve source file.");
-        }
-
-        sourceCode = await response.text();
-
-        if (!sourceCode.trim()) {
-            throw new Error("The source file is empty.");
-        }
-
-        sourceFilename = sourceURL.pathname.split("/").pop();
-
-        updateStatus(
-            "Source retrieved: " + sourceFilename,
-            "success"
-        );
-
-    } catch (error) {
-
-        console.error(error);
-
-        sourceCode = null;
-
-        updateStatus(error.message, "error");
-    }
-}
-
-function populateEditor() {
-
-    if (sourceCode === null) {
-        return;
-    }
-
-    iframe.contentWindow.postMessage(
-        {
-            eventType: "populateCode",
-            language: "c",
-            files: [
-                {
-                    name: sourceFilename,
-                    content: sourceCode
+        
+        async function loadSourceCode() {
+        
+            if (!sourcePath) {
+                return;
+            }
+        
+            try {
+        
+                const sourceURL = new URL(
+                    sourcePath,
+                    window.location.href
+                );
+        
+                if (sourceURL.origin !== window.location.origin) {
+                    throw new Error("External source files are not allowed.");
                 }
-            ]
-        },
-        "*"
-    );
-
-    updateStatus(
-        "Sending " + sourceFilename + " to OneCompiler...",
-        "success"
-    );
-}
-
-async function initialize() {
-
-    await loadSourceCode();
-
-    iframe.addEventListener("load", function () {
-
-        if (sourceCode !== null) {
-
-            // Allow the editor application to initialize.
-            setTimeout(populateEditor, 1000);
-
-        } else if (!sourcePath) {
-
-            updateStatus("Compiler ready!", "success");
-
+        
+                if (!sourceURL.pathname.toLowerCase().endsWith(".c")) {
+                    throw new Error("Invalid C source file.");
+                }
+        
+                updateStatus("Loading C source code...");
+        
+                const response = await fetch(sourceURL);
+        
+                if (!response.ok) {
+                    throw new Error("Could not retrieve source file.");
+                }
+        
+                sourceCode = await response.text();
+        
+                if (!sourceCode.trim()) {
+                    throw new Error("The source file is empty.");
+                }
+        
+                sourceFilename = sourceURL.pathname.split("/").pop();
+        
+                updateStatus(
+                    "Source retrieved: " + sourceFilename,
+                    "success"
+                );
+        
+            } catch (error) {
+        
+                console.error(error);
+        
+                sourceCode = null;
+        
+                updateStatus(error.message, "error");
+            }
         }
-
-    });
-
-    iframe.src = COMPILER_URL;
-}
-
-initialize();
+        
+        function populateEditor() {
+        
+            if (sourceCode === null) {
+                return;
+            }
+        
+            iframe.contentWindow.postMessage(
+                {
+                    eventType: "populateCode",
+                    language: "c",
+                    files: [
+                        {
+                            name: sourceFilename,
+                            content: sourceCode
+                        }
+                    ]
+                },
+                "*"
+            );
+        
+            updateStatus(
+                "Sending " + sourceFilename + " to OneCompiler...",
+                "success"
+            );
+        }
+        
+        async function initialize() {
+        
+            await loadSourceCode();
+        
+            iframe.addEventListener("load", function () {
+        
+                if (sourceCode !== null) {
+        
+                    // Allow the editor application to initialize.
+                    setTimeout(populateEditor, 1000);
+        
+                } else if (!sourcePath) {
+        
+                    updateStatus("Compiler ready!", "success");
+        
+                }
+        
+            });
+        
+            iframe.src = COMPILER_URL;
+        }
+        
+        initialize();
 
     </script>
 
