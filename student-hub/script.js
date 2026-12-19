@@ -679,6 +679,186 @@ async function deleteExam(id) {
     }
 }
 
+// ==========================================
+// GRADE CALCULATOR
+// ==========================================
+
+let gradeEntries = [];
+
+function populateGradeCourses() {
+    const select = document.getElementById("grade-course");
+    if (!select) return;
+    const selected = select.value;
+    select.innerHTML = '<option value="">Select a course</option>' +
+        studentData.courses.map(course =>
+            `<option value="${escapeHTML(course.id)}">${escapeHTML(course.name)}</option>`
+        ).join("");
+    if (studentData.courses.some(course => String(course.id) === selected)) {
+        select.value = selected;
+    }
+}
+
+async function loadGrades() {
+    const client = getSupabaseClient();
+    const container = document.getElementById("grades-list");
+    if (!client || !container) return;
+    try {
+        const user = await getCurrentUser();
+        const { data, error } = await client.from("grade_entries")
+            .select("*").eq("user_id", user.id)
+            .order("created_at", { ascending: false });
+        if (error) throw error;
+        gradeEntries = data || [];
+        renderGrades();
+    } catch (error) {
+        console.error("Error loading grades:", error);
+        showMessage(document.getElementById("grade-message"), error.message, "error");
+    }
+}
+
+function calculateCourseGrade(entries) {
+    const totalWeight = entries.reduce((sum, item) => sum + Number(item.weight), 0);
+    if (!totalWeight) return null;
+    const weightedPoints = entries.reduce((sum, item) =>
+        sum + (Number(item.score) / Number(item.max_score)) * Number(item.weight), 0);
+    return { average: (weightedPoints / totalWeight) * 100, totalWeight };
+}
+
+function renderGrades() {
+    const container = document.getElementById("grades-list");
+    if (!container) return;
+    const courseGroups = studentData.courses.map(course => ({
+        course,
+        entries: gradeEntries.filter(item => String(item.course_id) === String(course.id))
+    })).filter(group => group.entries.length);
+
+    const entryCount = document.getElementById("grade-entry-count");
+    const courseCount = document.getElementById("graded-course-count");
+    const overall = document.getElementById("overall-grade-average");
+    if (entryCount) entryCount.textContent = gradeEntries.length;
+    if (courseCount) courseCount.textContent = courseGroups.length;
+
+    const allValid = courseGroups.map(group => calculateCourseGrade(group.entries))
+        .filter(result => result && result.totalWeight > 0);
+    if (overall) {
+        overall.textContent = allValid.length
+            ? (allValid.reduce((sum, result) => sum + result.average, 0) / allValid.length).toFixed(1) + "%"
+            : "—";
+    }
+
+    if (!gradeEntries.length) {
+        container.innerHTML = '<div class="empty-state"><span>▧</span><p>No assessment results yet.</p><span>Add a result to start calculating your averages.</span></div>';
+        return;
+    }
+
+    container.innerHTML = courseGroups.map(({course, entries}) => {
+        const result = calculateCourseGrade(entries);
+        const percentage = result ? result.average : 0;
+        const complete = result && Math.abs(result.totalWeight - 100) < 0.01;
+        return `<article class="grade-course-card">
+            <div class="grade-course-heading">
+                <div><h3>${escapeHTML(course.name)}</h3><p>${entries.length} assessment${entries.length === 1 ? "" : "s"} · Total weight: ${result.totalWeight.toFixed(1)}%</p></div>
+                <div class="grade-average"><strong>${percentage.toFixed(1)}%</strong><span>${complete ? "100% weight entered" : "Provisional average"}</span></div>
+            </div>
+            <div class="grade-progress"><span style="width:${Math.max(0, Math.min(100, percentage))}%"></span></div>
+            ${!complete ? '<p class="grade-warning">Add all assessment weights to reach 100% for your final course average.</p>' : ""}
+            <div class="grade-entry-list">
+                ${entries.map(item => `<div class="grade-entry">
+                    <div><strong>${escapeHTML(item.title)}</strong><span>${Number(item.score)} / ${Number(item.max_score)} · Weight: ${Number(item.weight)}%</span></div>
+                    <div class="grade-entry-result">${((Number(item.score) / Number(item.max_score)) * 100).toFixed(1)}%<button type="button" class="secondary-button delete-grade" data-id="${escapeHTML(item.id)}">Delete</button></div>
+                </div>`).join("")}
+            </div>
+        </article>`;
+    }).join("");
+}
+
+function initializeGradeForm() {
+    const form = document.getElementById("grade-form");
+    const add = document.getElementById("add-grade-button");
+    const cancel = document.getElementById("cancel-grade-button");
+    const list = document.getElementById("grades-list");
+    if (!form) return;
+    populateGradeCourses();
+    if (add) add.addEventListener("click", () => {
+        if (!studentData.courses.length) {
+            showMessage(document.getElementById("grade-message"), "Add a course in My Courses before recording a grade.", "error");
+            return;
+        }
+        form.reset();
+        document.getElementById("grade-max-score").value = "20";
+        form.hidden = false;
+        form.scrollIntoView({behavior:"smooth", block:"start"});
+    });
+    if (cancel) cancel.addEventListener("click", () => { form.reset(); form.hidden = true; });
+    form.addEventListener("submit", saveGrade);
+    if (list) list.addEventListener("click", event => {
+        const button = event.target.closest(".delete-grade");
+        if (button) deleteGrade(button.dataset.id);
+    });
+}
+
+async function saveGrade(event) {
+    event.preventDefault();
+    const client = getSupabaseClient();
+    const message = document.getElementById("grade-message");
+    const button = document.getElementById("save-grade-button");
+    const courseId = document.getElementById("grade-course").value;
+    const title = document.getElementById("grade-title").value.trim();
+    const score = Number(document.getElementById("grade-score").value);
+    const maxScore = Number(document.getElementById("grade-max-score").value);
+    const weight = Number(document.getElementById("grade-weight").value);
+    if (!courseId || !title || !Number.isFinite(score) || !Number.isFinite(maxScore) ||
+        !Number.isFinite(weight) || maxScore <= 0 || score < 0 || score > maxScore ||
+        weight <= 0 || weight > 100) {
+        showMessage(message, "Check your course, score, maximum score and weight. Your score cannot exceed the maximum.", "error");
+        return;
+    }
+    const existingWeight = gradeEntries.filter(item => String(item.course_id) === String(courseId))
+        .reduce((sum, item) => sum + Number(item.weight), 0);
+    if (existingWeight + weight > 100.0001) {
+        showMessage(message, `This course already has ${existingWeight.toFixed(1)}% recorded. The total weight cannot exceed 100%.`, "error");
+        return;
+    }
+    if (button) { button.disabled = true; button.textContent = "Saving..."; }
+    try {
+        const user = await getCurrentUser();
+        const { error } = await client.from("grade_entries").insert({
+            user_id: user.id, course_id: courseId, title, score, max_score: maxScore, weight
+        });
+        if (error) throw error;
+        formResetGrade();
+        showMessage(message, "Assessment result saved.");
+        await loadGrades();
+    } catch (error) {
+        console.error("Error saving grade:", error);
+        showMessage(message, error.message || "Unable to save this result.", "error");
+    } finally {
+        if (button) { button.disabled = false; button.textContent = "Save Result"; }
+    }
+}
+
+function formResetGrade() {
+    const form = document.getElementById("grade-form");
+    if (form) { form.reset(); form.hidden = true; }
+    const max = document.getElementById("grade-max-score");
+    if (max) max.value = "20";
+}
+
+async function deleteGrade(id) {
+    if (!confirm("Delete this assessment result?")) return;
+    try {
+        const user = await getCurrentUser();
+        const { error } = await getSupabaseClient().from("grade_entries")
+            .delete().eq("id", id).eq("user_id", user.id);
+        if (error) throw error;
+        await loadGrades();
+        showMessage(document.getElementById("grade-message"), "Assessment result deleted.");
+    } catch (error) {
+        console.error("Error deleting grade:", error);
+        showMessage(document.getElementById("grade-message"), error.message, "error");
+    }
+}
+
 // UPCOMING ASSIGNMENTS
 // ==========================================
 
@@ -1786,6 +1966,7 @@ async function initializeDashboard() {
     initializeAssignmentForm();
     initializeTimetableForm();
     initializeExamForm();
+    initializeGradeForm();
 
     initializeNotificationSettings();
 
@@ -1796,12 +1977,15 @@ async function initializeDashboard() {
         loadAssignments(),
         loadTimetable(),
         loadExams(),
+        loadGrades(),
         loadNotificationSettings()
     ]);
 
     populateAssignmentCourses();
     populateTimetableCourses();
     populateExamCourses();
+    populateGradeCourses();
+    renderGrades();
     updateStatistics();
 }
 
