@@ -2448,6 +2448,237 @@ function initializeThemeToggle() {
 // INITIALIZE DASHBOARD
 // ==========================================
 
+// ==========================================
+// STUDY PLANNER
+// ==========================================
+
+let studySessions = [];
+let activeStudyFilter = "all";
+
+function populateStudyCourses() {
+    const select = document.getElementById("study-session-course");
+    if (!select) return;
+    const selected = select.value;
+    select.innerHTML = '<option value="">Personal study</option>' +
+        studentData.courses.map(course =>
+            `<option value="${escapeHTML(course.id)}">${escapeHTML(course.name)}</option>`
+        ).join("");
+    if (studentData.courses.some(course => String(course.id) === selected)) {
+        select.value = selected;
+    }
+}
+
+async function loadStudySessions() {
+    const client = getSupabaseClient();
+    const container = document.getElementById("study-sessions-list");
+    if (!client || !container) return;
+    try {
+        const user = await getCurrentUser();
+        const { data, error } = await client.from("study_sessions")
+            .select("*").eq("user_id", user.id)
+            .order("study_date", { ascending: true })
+            .order("start_time", { ascending: true });
+        if (error) throw error;
+        studySessions = data || [];
+        renderStudySessions();
+        updateStudySummary();
+        updateStatistics();
+    } catch (error) {
+        console.error("Error loading study sessions:", error);
+        showMessage(document.getElementById("study-session-message"),
+            "Unable to load study sessions: " + error.message, "error");
+    }
+}
+
+function updateStudySummary() {
+    const total = studySessions.length;
+    const completed = studySessions.filter(session => session.is_completed).length;
+    const planned = document.getElementById("study-planned-count");
+    const done = document.getElementById("study-completed-count");
+    const rate = document.getElementById("study-completion-rate");
+    const count = document.getElementById("study-session-count");
+    if (planned) planned.textContent = total;
+    if (done) done.textContent = completed;
+    if (rate) rate.textContent = total ? Math.round(completed / total * 100) + "%" : "0%";
+    if (count) count.textContent = total;
+    const totalMinutes = studySessions.filter(session => session.is_completed).reduce((sum, session) => {
+        const start = session.start_time;
+        const end = session.end_time;
+        if (!start || !end) return sum;
+        const [sh, sm] = start.split(":").map(Number);
+        const [eh, em] = end.split(":").map(Number);
+        const duration = (eh * 60 + em) - (sh * 60 + sm);
+        return sum + (duration > 0 ? duration : 0);
+    }, 0);
+    studentData.studySessions = studySessions.filter(session => session.is_completed)
+        .map(session => {
+            const [sh, sm] = (session.start_time || "00:00").split(":").map(Number);
+            const [eh, em] = (session.end_time || "00:00").split(":").map(Number);
+            return { duration_minutes: Math.max(0, eh * 60 + em - sh * 60 - sm) };
+        });
+    saveData();
+    return totalMinutes;
+}
+
+function renderStudySessions() {
+    const container = document.getElementById("study-sessions-list");
+    if (!container) return;
+    let items = [...studySessions];
+    if (activeStudyFilter === "completed") items = items.filter(item => item.is_completed);
+    if (activeStudyFilter === "upcoming") items = items.filter(item =>
+        !item.is_completed && item.study_date >= new Date().toISOString().slice(0, 10));
+    if (!items.length) {
+        container.innerHTML = `<div class="empty-state"><span>◫</span><p>${activeStudyFilter === "all" ? "No study sessions yet. Plan your first session." : "No sessions in this filter."}</p></div>`;
+        return;
+    }
+    const courseNames = new Map(studentData.courses.map(course => [String(course.id), course.name]));
+    container.innerHTML = items.map(session => {
+        const completed = session.is_completed === true;
+        const date = new Date(session.study_date + "T00:00:00");
+        const dateLabel = date.toLocaleDateString("en-US", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+        const courseName = session.course_id ? (courseNames.get(String(session.course_id)) || "Course") : "Personal study";
+        return `<article class="study-session-card ${completed ? "is-completed" : ""}">
+            <div class="study-session-main">
+                <div class="study-session-title"><h3>${escapeHTML(session.title)}</h3><span class="study-session-status ${completed ? "completed" : "planned"}">${completed ? "Completed" : "Planned"}</span></div>
+                <p class="study-session-meta">${escapeHTML(courseName)} · ${escapeHTML(dateLabel)} · ${escapeHTML(session.start_time?.slice(0,5) || "")}–${escapeHTML(session.end_time?.slice(0,5) || "")}</p>
+                ${session.description ? `<p class="study-session-notes">${escapeHTML(session.description)}</p>` : ""}
+            </div>
+            <div class="study-session-actions">
+                <button type="button" class="secondary-button" data-study-action="toggle" data-id="${escapeHTML(session.id)}">${completed ? "Reopen" : "Complete"}</button>
+                <button type="button" class="secondary-button" data-study-action="edit" data-id="${escapeHTML(session.id)}">Edit</button>
+                <button type="button" class="danger-button" data-study-action="delete" data-id="${escapeHTML(session.id)}">Delete</button>
+            </div>
+        </article>`;
+    }).join("");
+}
+
+function resetStudySessionForm() {
+    const form = document.getElementById("study-session-form");
+    if (!form) return;
+    form.reset();
+    document.getElementById("study-session-id").value = "";
+    document.getElementById("study-session-form-title").textContent = "Plan a Study Session";
+    document.getElementById("save-study-session-button").textContent = "Save Session";
+    document.getElementById("study-session-date").value = new Date().toISOString().slice(0, 10);
+    form.hidden = true;
+}
+
+function initializeStudyPlanner() {
+    const form = document.getElementById("study-session-form");
+    if (!form) return;
+    const openButton = document.getElementById("add-study-session-button");
+    const cancelButton = document.getElementById("cancel-study-session-button");
+    openButton?.addEventListener("click", () => {
+        resetStudySessionForm();
+        form.hidden = false;
+        form.scrollIntoView({ behavior: "smooth", block: "start" });
+        document.getElementById("study-session-title").focus();
+    });
+    cancelButton?.addEventListener("click", resetStudySessionForm);
+    form.addEventListener("submit", saveStudySession);
+    document.getElementById("study-sessions-list")?.addEventListener("click", handleStudySessionAction);
+    document.querySelectorAll("[data-study-filter]").forEach(button => {
+        button.addEventListener("click", () => {
+            activeStudyFilter = button.dataset.studyFilter;
+            document.querySelectorAll("[data-study-filter]").forEach(item =>
+                item.classList.toggle("active", item === button));
+            renderStudySessions();
+        });
+    });
+    resetStudySessionForm();
+}
+
+async function saveStudySession(event) {
+    event.preventDefault();
+    const client = getSupabaseClient();
+    const button = document.getElementById("save-study-session-button");
+    const id = document.getElementById("study-session-id").value;
+    const date = document.getElementById("study-session-date").value;
+    const start = document.getElementById("study-session-start").value;
+    const end = document.getElementById("study-session-end").value;
+    if (end <= start) {
+        showMessage(document.getElementById("study-session-message"),
+            "End time must be later than start time.", "error");
+        return;
+    }
+    if (!client) return;
+    const payload = {
+        title: document.getElementById("study-session-title").value.trim(),
+        course_id: document.getElementById("study-session-course").value || null,
+        study_date: date,
+        start_time: start,
+        end_time: end,
+        description: document.getElementById("study-session-description").value.trim() || null
+    };
+    if (!payload.title || !date) return;
+    button.disabled = true;
+    try {
+        const user = await getCurrentUser();
+        let query;
+        if (id) {
+            query = client.from("study_sessions").update(payload)
+                .eq("id", id).eq("user_id", user.id);
+        } else {
+            query = client.from("study_sessions").insert({ ...payload, user_id: user.id });
+        }
+        const { error } = await query;
+        if (error) throw error;
+        showMessage(document.getElementById("study-session-message"),
+            id ? "Study session updated." : "Study session planned.");
+        resetStudySessionForm();
+        await loadStudySessions();
+    } catch (error) {
+        console.error("Error saving study session:", error);
+        showMessage(document.getElementById("study-session-message"), error.message, "error");
+    } finally {
+        button.disabled = false;
+    }
+}
+
+async function handleStudySessionAction(event) {
+    const button = event.target.closest("button[data-study-action]");
+    if (!button) return;
+    const session = studySessions.find(item => String(item.id) === button.dataset.id);
+    if (!session) return;
+    const client = getSupabaseClient();
+    if (!client) return;
+    try {
+        const user = await getCurrentUser();
+        if (button.dataset.studyAction === "edit") {
+            const form = document.getElementById("study-session-form");
+            document.getElementById("study-session-id").value = session.id;
+            document.getElementById("study-session-title").value = session.title;
+            document.getElementById("study-session-course").value = session.course_id || "";
+            document.getElementById("study-session-date").value = session.study_date;
+            document.getElementById("study-session-start").value = session.start_time?.slice(0,5) || "";
+            document.getElementById("study-session-end").value = session.end_time?.slice(0,5) || "";
+            document.getElementById("study-session-description").value = session.description || "";
+            document.getElementById("study-session-form-title").textContent = "Edit Study Session";
+            document.getElementById("save-study-session-button").textContent = "Update Session";
+            form.hidden = false;
+            form.scrollIntoView({ behavior: "smooth", block: "start" });
+            return;
+        }
+        if (button.dataset.studyAction === "delete") {
+            if (!window.confirm("Delete this study session?")) return;
+            const { error } = await client.from("study_sessions").delete()
+                .eq("id", session.id).eq("user_id", user.id);
+            if (error) throw error;
+            showMessage(document.getElementById("study-session-message"), "Study session deleted.");
+        } else if (button.dataset.studyAction === "toggle") {
+            const { error } = await client.from("study_sessions").update({ is_completed: !session.is_completed })
+                .eq("id", session.id).eq("user_id", user.id);
+            if (error) throw error;
+            showMessage(document.getElementById("study-session-message"),
+                session.is_completed ? "Session moved back to planned." : "Session marked as completed.");
+        }
+        await loadStudySessions();
+    } catch (error) {
+        console.error("Study session action failed:", error);
+        showMessage(document.getElementById("study-session-message"), error.message, "error");
+    }
+}
+
 async function initializeDashboard() {
     initializeThemeToggle();
     displayCurrentDate();
@@ -2465,6 +2696,7 @@ async function initializeDashboard() {
     initializeGradeForm();
     initializePriorityForm();
     initializeTodoForm();
+    initializeStudyPlanner();
 
     initializeNotificationSettings();
 
@@ -2478,6 +2710,7 @@ async function initializeDashboard() {
         loadGrades(),
         loadPriorities(),
         loadTodoTasks(),
+        loadStudySessions(),
         loadNotificationSettings()
     ]);
 
@@ -2485,6 +2718,7 @@ async function initializeDashboard() {
     populateTimetableCourses();
     populateExamCourses();
     populateGradeCourses();
+    populateStudyCourses();
     renderGrades();
     updateStatistics();
 }
