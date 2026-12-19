@@ -720,4 +720,3 @@ document.addEventListener(
     "DOMContentLoaded",
     initializeDashboard
 );
-```
