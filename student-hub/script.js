@@ -2602,12 +2602,21 @@ async function saveStudySession(event) {
         return;
     }
     if (!client) return;
+    const startParts = start.split(":").map(Number);
+    const endParts = end.split(":").map(Number);
+    const durationMinutes = (endParts[0] * 60 + endParts[1]) - (startParts[0] * 60 + startParts[1]);
+    if (!Number.isFinite(durationMinutes) || durationMinutes <= 0) {
+        showMessage(document.getElementById("study-session-message"),
+            "Please enter a valid session duration greater than zero.", "error");
+        return;
+    }
     const payload = {
         title: document.getElementById("study-session-title").value.trim(),
         course_id: document.getElementById("study-session-course").value || null,
         study_date: date,
         start_time: start,
         end_time: end,
+        duration_minutes: durationMinutes,
         description: document.getElementById("study-session-description").value.trim() || null
     };
     if (!payload.title || !date) return;
