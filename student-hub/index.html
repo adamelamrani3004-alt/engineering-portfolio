@@ -890,8 +890,66 @@
 
             <!-- Study Planner -->
             <section id="study-planner" class="placeholder-section">
-                <h2>Study Planner</h2>
-                <p>Your personalized study planning area will appear here.</p>
+                <div class="section-heading">
+                    <h2>Study Planner</h2>
+                    <p>Plan focused study sessions, set clear goals and track what you complete.</p>
+                </div>
+
+                <div class="study-summary-grid">
+                    <article class="overview-card"><p>Planned sessions</p><h3 id="study-planned-count">0</h3></article>
+                    <article class="overview-card"><p>Completed sessions</p><h3 id="study-completed-count">0</h3></article>
+                    <article class="overview-card"><p>Completion rate</p><h3 id="study-completion-rate">0%</h3></article>
+                </div>
+
+                <div class="study-planner-toolbar">
+                    <p><span id="study-session-count">0</span> study sessions</p>
+                    <button type="button" id="add-study-session-button" class="primary-button">+ Plan a Session</button>
+                </div>
+                <div id="study-session-message" class="form-message" role="status"></div>
+
+                <form id="study-session-form" class="course-form" hidden>
+                    <input type="hidden" id="study-session-id">
+                    <div class="form-heading">
+                        <h3 id="study-session-form-title">Plan a Study Session</h3>
+                        <button type="button" id="cancel-study-session-button" class="secondary-button">Cancel</button>
+                    </div>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="study-session-title">Session title *</label>
+                            <input id="study-session-title" type="text" maxlength="150" placeholder="e.g. Revise matrix operations" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="study-session-course">Course</label>
+                            <select id="study-session-course"><option value="">Personal study</option></select>
+                        </div>
+                        <div class="form-group">
+                            <label for="study-session-date">Date *</label>
+                            <input id="study-session-date" type="date" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="study-session-start">Start time *</label>
+                            <input id="study-session-start" type="time" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="study-session-end">End time *</label>
+                            <input id="study-session-end" type="time" required>
+                        </div>
+                        <div class="form-group study-session-description">
+                            <label for="study-session-description">Goals / notes</label>
+                            <textarea id="study-session-description" rows="3" maxlength="1500" placeholder="What do you want to achieve in this session?"></textarea>
+                        </div>
+                    </div>
+                    <button type="submit" class="primary-button" id="save-study-session-button">Save Session</button>
+                </form>
+
+                <div class="study-session-filters">
+                    <button type="button" class="study-filter active" data-study-filter="all">All</button>
+                    <button type="button" class="study-filter" data-study-filter="upcoming">Upcoming</button>
+                    <button type="button" class="study-filter" data-study-filter="completed">Completed</button>
+                </div>
+                <div id="study-sessions-list" class="study-sessions-list">
+                    <div class="empty-state"><span>◫</span><p>Your planned study sessions will appear here.</p></div>
+                </div>
             </section>
 
             <!-- Pomodoro -->
