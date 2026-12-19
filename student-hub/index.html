@@ -158,6 +158,16 @@
                     Notes
                 </a>
 
+                <a href="#notifications" class="nav-link">
+                    <span>♧</span>
+                    Notifications
+                </a>
+
+                <a href="#calendar" class="nav-link">
+                    <span>▦</span>
+                    Calendar
+                </a>
+
                 <p class="nav-label">WORKSPACE</p>
 
                 <a href="#projects" class="nav-link">
@@ -470,42 +480,405 @@
             </section>
 
 
-            <!-- Future Features -->
+            <!-- Assignments -->
+            <section id="assignments-management" class="placeholder-section">
+                <h2>Assignments</h2>
+                <p>Manage your assignments and deadlines.</p>
+            </section>
+
+
+            <!-- Exams -->
             <section id="exams" class="placeholder-section">
                 <h2>Exams</h2>
                 <p>Your exam planner will appear here.</p>
             </section>
 
+            <!-- Grades -->
             <section id="grades" class="placeholder-section">
                 <h2>Grade Calculator</h2>
                 <p>Your grade calculator will appear here.</p>
             </section>
 
+            <!-- Study Planner -->
             <section id="study-planner" class="placeholder-section">
                 <h2>Study Planner</h2>
                 <p>Your personalized study planning area will appear here.</p>
             </section>
 
+            <!-- Pomodoro -->
             <section id="pomodoro" class="placeholder-section">
                 <h2>Pomodoro</h2>
                 <p>Your study timer will appear here.</p>
             </section>
 
+            <!-- Notes -->
             <section id="notes" class="placeholder-section">
                 <h2>Notes</h2>
                 <p>Your note-taking area will appear here.</p>
             </section>
 
+
+            <!-- Notifications -->
+            <section id="notifications" class="placeholder-section">
+
+                <div class="section-heading">
+                    <h2>Notification Center</h2>
+                    <p>
+                        Decide how Student Hub reminds you about
+                        upcoming assignments, exams and deadlines.
+                    </p>
+                </div>
+
+                <div class="notification-settings">
+
+                    <!-- Notification Channels -->
+                    <div class="settings-card">
+
+                        <div class="settings-card-heading">
+                            <h3>Notification Channels</h3>
+                            <p>Choose where you want to receive reminders.</p>
+                        </div>
+
+                        <div class="notification-option">
+
+                            <div class="notification-option-info">
+                                <span class="notification-icon">✉</span>
+
+                                <div>
+                                    <h4>Email Notifications</h4>
+                                    <p>Receive reminders in your registered email inbox.</p>
+                                </div>
+                            </div>
+
+                            <label class="switch">
+                                <input
+                                    type="checkbox"
+                                    id="notification-email"
+                                    checked
+                                >
+                                <span class="slider"></span>
+                            </label>
+
+                        </div>
+
+                        <div class="notification-option">
+
+                            <div class="notification-option-info">
+                                <span class="notification-icon">▣</span>
+
+                                <div>
+                                    <h4>Browser Notifications</h4>
+                                    <p>Receive notifications directly on your device.</p>
+                                </div>
+                            </div>
+
+                            <div class="notification-control">
+                                <label class="switch">
+                                    <input
+                                        type="checkbox"
+                                        id="notification-browser"
+                                        checked
+                                    >
+                                    <span class="slider"></span>
+                                </label>
+
+                                <button
+                                    type="button"
+                                    id="browser-permission-button"
+                                    class="secondary-button"
+                                >
+                                    Enable
+                                </button>
+                            </div>
+
+                        </div>
+
+                        <div class="notification-option">
+
+                            <div class="notification-option-info">
+                                <span class="notification-icon">▤</span>
+
+                                <div>
+                                    <h4>SMS Notifications</h4>
+                                    <p>Receive important reminders by text message.</p>
+                                    <small class="channel-status">Provider setup required</small>
+                                </div>
+                            </div>
+
+                            <label class="switch">
+                                <input
+                                    type="checkbox"
+                                    id="notification-sms"
+                                >
+                                <span class="slider"></span>
+                            </label>
+
+                        </div>
+
+                        <div class="notification-option">
+
+                            <div class="notification-option-info">
+                                <span class="notification-icon">◉</span>
+
+                                <div>
+                                    <h4>WhatsApp Notifications</h4>
+                                    <p>Receive deadline reminders through WhatsApp.</p>
+                                    <small class="channel-status">Provider setup required</small>
+                                </div>
+                            </div>
+
+                            <label class="switch">
+                                <input
+                                    type="checkbox"
+                                    id="notification-whatsapp"
+                                >
+                                <span class="slider"></span>
+                            </label>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- Reminder Schedule -->
+                    <div class="settings-card">
+
+                        <div class="settings-card-heading">
+                            <h3>Reminder Schedule</h3>
+                            <p>Choose when Student Hub should remind you.</p>
+                        </div>
+
+                        <div class="reminder-options">
+
+                            <label class="reminder-option">
+                                <input
+                                    type="checkbox"
+                                    name="reminder-days"
+                                    value="7"
+                                    checked
+                                >
+                                <span>7 days before</span>
+                            </label>
+
+                            <label class="reminder-option">
+                                <input
+                                    type="checkbox"
+                                    name="reminder-days"
+                                    value="3"
+                                    checked
+                                >
+                                <span>3 days before</span>
+                            </label>
+
+                            <label class="reminder-option">
+                                <input
+                                    type="checkbox"
+                                    name="reminder-days"
+                                    value="1"
+                                    checked
+                                >
+                                <span>1 day before</span>
+                            </label>
+
+                            <label class="reminder-option">
+                                <input
+                                    type="checkbox"
+                                    name="reminder-days"
+                                    value="0"
+                                    checked
+                                >
+                                <span>On the deadline</span>
+                            </label>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- Time Zone -->
+                    <div class="settings-card">
+
+                        <div class="settings-card-heading">
+                            <h3>Time Zone</h3>
+                            <p>Make sure reminders arrive at the correct local time.</p>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="notification-timezone">
+                                Your time zone
+                            </label>
+
+                            <select id="notification-timezone">
+                                <option value="Africa/Casablanca">
+                                    Morocco — Casablanca
+                                </option>
+
+                                <option value="Europe/Paris">
+                                    France — Paris
+                                </option>
+
+                                <option value="Europe/Berlin">
+                                    Germany — Berlin
+                                </option>
+
+                                <option value="Europe/London">
+                                    United Kingdom — London
+                                </option>
+
+                                <option value="America/New_York">
+                                    United States — New York
+                                </option>
+
+                                <option value="America/Los_Angeles">
+                                    United States — Los Angeles
+                                </option>
+
+                                <option value="Asia/Dubai">
+                                    UAE — Dubai
+                                </option>
+
+                                <option value="Asia/Tokyo">
+                                    Japan — Tokyo
+                                </option>
+
+                            </select>
+                        </div>
+
+                    </div>
+
+
+                    <!-- Save Settings -->
+                    <div class="notification-save-area">
+
+                        <p id="notification-message" class="form-message" role="status"></p>
+
+                        <button
+                            type="button"
+                            id="save-notification-settings"
+                            class="primary-button"
+                        >
+                            Save Notification Preferences
+                        </button>
+
+                    </div>
+
+                </div>
+
+
+                <!-- Notification History -->
+                <div class="settings-card notification-history">
+
+                    <div class="settings-card-heading">
+                        <h3>Recent Notifications</h3>
+                        <p>Review reminders sent to you by Student Hub.</p>
+                    </div>
+
+                    <div id="notification-history-list" class="empty-state">
+                        <span>♧</span>
+                        <p>Your notification history will appear here.</p>
+                    </div>
+
+                </div>
+
+            </section>
+
+
+            <!-- Calendar -->
+            <section id="calendar" class="placeholder-section">
+
+                <div class="section-heading">
+                    <h2>Academic Calendar</h2>
+                    <p>
+                        Keep your assignments, exams, study sessions
+                        and personal events in one place.
+                    </p>
+                </div>
+
+                <div class="calendar-toolbar">
+
+                    <button
+                        type="button"
+                        id="previous-month"
+                        class="secondary-button"
+                    >
+                        ←
+                    </button>
+
+                    <h3 id="calendar-month">Calendar</h3>
+
+                    <button
+                        type="button"
+                        id="next-month"
+                        class="secondary-button"
+                    >
+                        →
+                    </button>
+
+                </div>
+
+                <div id="calendar-container" class="calendar-container">
+
+                    <div class="empty-state">
+                        <span>▦</span>
+                        <p>Your calendar events will appear here.</p>
+                    </div>
+
+                </div>
+
+                <div class="calendar-sync-area">
+
+                    <h3>External Calendar Synchronization</h3>
+
+                    <p>
+                        Connect your calendar to keep your academic
+                        schedule synchronized across your devices.
+                    </p>
+
+                    <div class="calendar-providers">
+
+                        <button
+                            type="button"
+                            id="google-calendar-connect"
+                            class="secondary-button"
+                        >
+                            Connect Google Calendar
+                        </button>
+
+                        <button
+                            type="button"
+                            id="outlook-calendar-connect"
+                            class="secondary-button"
+                        >
+                            Connect Outlook Calendar
+                        </button>
+
+                    </div>
+
+                    <p class="channel-status">
+                        Calendar connections will be enabled after
+                        secure provider authorization is configured.
+                    </p>
+
+                </div>
+
+            </section>
+
+
+            <!-- Projects -->
             <section id="projects" class="placeholder-section">
                 <h2>My Projects</h2>
                 <p>Organize your ideas, projects and personal achievements.</p>
             </section>
 
+
+            <!-- Analytics -->
             <section id="analytics" class="placeholder-section">
                 <h2>Analytics & Performance</h2>
                 <p>Visualize your academic progress and achievements.</p>
             </section>
 
+
+            <!-- AI Assistant -->
             <section id="ai-assistant" class="placeholder-section">
                 <h2>AI Academic Assistant</h2>
                 <p>
