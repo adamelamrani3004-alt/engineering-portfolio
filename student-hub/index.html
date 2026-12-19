@@ -16,6 +16,63 @@
 
     <link rel="stylesheet" href="styles.css">
 
+    <!-- Supabase -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <!-- Authentication protection -->
+    <script>
+        const SUPABASE_URL = "https://chuurjchjbchblqchswl.supabase.co";
+        const SUPABASE_KEY = "sb_publishable_6AlfEEvbSWNJWdRJ6G1vmQ_thoJMXWq";
+
+        const supabaseClient = supabase.createClient(
+            SUPABASE_URL,
+            SUPABASE_KEY
+        );
+
+        document.documentElement.style.visibility = "hidden";
+
+        async function protectDashboard() {
+            const {
+                data: { session },
+                error
+            } = await supabaseClient.auth.getSession();
+
+            if (error || !session) {
+                window.location.replace("login.html");
+                return;
+            }
+
+            const user = session.user;
+
+            const profileName =
+                user.user_metadata?.full_name ||
+                user.user_metadata?.name ||
+                user.email?.split("@")[0] ||
+                "Student";
+
+            document.addEventListener("DOMContentLoaded", function () {
+                const profileNameElement =
+                    document.querySelector(".profile-name");
+
+                const avatarElement =
+                    document.querySelector(".profile-avatar");
+
+                if (profileNameElement) {
+                    profileNameElement.textContent = profileName;
+                }
+
+                if (avatarElement) {
+                    avatarElement.textContent =
+                        profileName.charAt(0).toUpperCase();
+                }
+
+                document.documentElement.style.visibility = "visible";
+            });
+        }
+
+        protectDashboard();
+    </script>
+
     <script src="script.js" defer></script>
 </head>
 
@@ -102,9 +159,17 @@
                     <div class="profile-avatar">S</div>
 
                     <div>
-                        <p class="profile-name">University Student</p>
+                        <p class="profile-name">Loading...</p>
                         <span class="profile-status">My workspace</span>
                     </div>
+
+                    <button
+                        type="button"
+                        id="logout-button"
+                        class="logout-button"
+                    >
+                        Sign Out
+                    </button>
                 </div>
 
             </header>
@@ -194,10 +259,7 @@
 
 
                 <!-- Upcoming Assignments -->
-                <section
-                    class="dashboard-panel"
-                    id="assignments"
-                >
+                <section class="dashboard-panel" id="assignments">
 
                     <div class="panel-heading">
                         <div>
@@ -292,6 +354,32 @@
         </main>
 
     </div>
+
+
+    <!-- Sign Out -->
+    <script>
+        document.getElementById("logout-button").addEventListener(
+            "click",
+            async function () {
+
+                const button = this;
+
+                button.disabled = true;
+                button.textContent = "Signing out...";
+
+                const { error } = await supabaseClient.auth.signOut();
+
+                if (error) {
+                    button.disabled = false;
+                    button.textContent = "Sign Out";
+                    alert("Unable to sign out. Please try again.");
+                    return;
+                }
+
+                window.location.replace("login.html");
+            }
+        );
+    </script>
 
 </body>
 </html>
