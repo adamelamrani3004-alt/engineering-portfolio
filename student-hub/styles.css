@@ -1366,3 +1366,27 @@ select:focus-visible {
     }
 
 }
+/* =========================
+   Browser Notifications Layout Fix
+========================= */
+
+.notification-option:has(#notification-browser) {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 18px;
+}
+
+.notification-option:has(#notification-browser) .notification-control {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+}
+
+.notification-option:has(#browser-permission-button) 
+.secondary-button {
+    width: 100%;
+    justify-content: center;
+    text-align: center;
+}
