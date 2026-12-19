@@ -161,7 +161,7 @@
                     Assignments
                 </a>
 
-                <a href="#timetable" class="nav-link">
+                <a href="#timetable-management" class="nav-link">
                     <span>▦</span>
                     Timetable
                 </a>
@@ -331,7 +331,7 @@
                             <p>Your daily university timetable.</p>
                         </div>
 
-                        <a href="#timetable">View all</a>
+                        <a href="#timetable-management">View all</a>
                     </div>
 
                     <div id="today-schedule" class="empty-state">
@@ -563,6 +563,72 @@
                 </div>
             </section>
 
+
+
+            <!-- Weekly Timetable Management -->
+            <section id="timetable-management" class="placeholder-section">
+                <div class="section-heading">
+                    <h2>Weekly Timetable</h2>
+                    <p>Plan your university week and keep every class in one place.</p>
+                </div>
+
+                <div class="timetable-toolbar">
+                    <p><span id="timetable-entry-count">0</span> scheduled classes</p>
+                    <button type="button" id="add-timetable-entry-button" class="primary-button">+ Add Class</button>
+                </div>
+
+                <div id="timetable-message" class="form-message" role="status"></div>
+
+                <form id="timetable-form" class="course-form" hidden>
+                    <input type="hidden" id="timetable-entry-id">
+
+                    <div class="form-heading">
+                        <h3 id="timetable-form-title">Add a Class</h3>
+                        <button type="button" id="cancel-timetable-button" class="secondary-button">Cancel</button>
+                    </div>
+
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="timetable-title">Class title *</label>
+                            <input type="text" id="timetable-title" maxlength="160" placeholder="e.g. Mathematics" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="timetable-course">Course</label>
+                            <select id="timetable-course"><option value="">General / No course</option></select>
+                        </div>
+                        <div class="form-group">
+                            <label for="timetable-day">Day *</label>
+                            <select id="timetable-day" required>
+                                <option value="Monday">Monday</option>
+                                <option value="Tuesday">Tuesday</option>
+                                <option value="Wednesday">Wednesday</option>
+                                <option value="Thursday">Thursday</option>
+                                <option value="Friday">Friday</option>
+                                <option value="Saturday">Saturday</option>
+                                <option value="Sunday">Sunday</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="timetable-room">Classroom</label>
+                            <input type="text" id="timetable-room" maxlength="80" placeholder="e.g. Room B12">
+                        </div>
+                        <div class="form-group">
+                            <label for="timetable-start-time">Start time *</label>
+                            <input type="time" id="timetable-start-time" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="timetable-end-time">End time *</label>
+                            <input type="time" id="timetable-end-time" required>
+                        </div>
+                    </div>
+
+                    <button type="submit" id="save-timetable-button" class="primary-button">Save Class</button>
+                </form>
+
+                <div id="timetable-week" class="timetable-week">
+                    <div class="empty-state"><span>▦</span><p>Your weekly classes will appear here.</p></div>
+                </div>
+            </section>
 
             <!-- Exams -->
             <section id="exams" class="placeholder-section">
