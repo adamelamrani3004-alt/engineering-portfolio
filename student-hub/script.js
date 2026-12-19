@@ -2395,10 +2395,61 @@ function initializeCalendar() {
 }
 
 // ==========================================
+// THEME PREFERENCE
+// ==========================================
+
+const THEME_STORAGE_KEY = "studentHubTheme";
+
+function applyTheme(theme) {
+    const selectedTheme = theme === "light" ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", selectedTheme);
+
+    const toggle = document.getElementById("theme-toggle");
+    const label = document.getElementById("theme-toggle-label");
+    const icon = document.getElementById("theme-toggle-icon");
+
+    if (toggle && label && icon) {
+        const switchTo = selectedTheme === "dark" ? "light" : "dark";
+        label.textContent = `Switch to ${switchTo} mode`;
+        icon.textContent = selectedTheme === "dark" ? "☀" : "☾";
+        toggle.setAttribute("aria-label", `Switch to ${switchTo} mode`);
+    }
+}
+
+function initializeThemeToggle() {
+    let savedTheme = "dark";
+
+    try {
+        savedTheme = localStorage.getItem(THEME_STORAGE_KEY) || "dark";
+    } catch (error) {
+        console.warn("Could not read the saved theme preference:", error);
+    }
+
+    applyTheme(savedTheme);
+
+    const toggle = document.getElementById("theme-toggle");
+    if (!toggle) return;
+
+    toggle.addEventListener("click", () => {
+        const currentTheme = document.documentElement.getAttribute("data-theme");
+        const nextTheme = currentTheme === "light" ? "dark" : "light";
+
+        applyTheme(nextTheme);
+
+        try {
+            localStorage.setItem(THEME_STORAGE_KEY, nextTheme);
+        } catch (error) {
+            console.warn("Could not save the theme preference:", error);
+        }
+    });
+}
+
+// ==========================================
 // INITIALIZE DASHBOARD
 // ==========================================
 
 async function initializeDashboard() {
+    initializeThemeToggle();
     displayCurrentDate();
 
     updateStatistics();
