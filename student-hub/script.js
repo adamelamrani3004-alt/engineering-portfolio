@@ -859,6 +859,224 @@ async function deleteGrade(id) {
     }
 }
 
+// ==========================================
+// PRIORITIES
+// ==========================================
+
+let priorityItems = [];
+
+async function loadPriorities() {
+    const client = getSupabaseClient();
+    const container = document.getElementById("priorities-list");
+    if (!client || !container) return;
+
+    try {
+        const user = await getCurrentUser();
+        const { data, error } = await client.from("priorities")
+            .select("*")
+            .eq("user_id", user.id)
+            .order("created_at", { ascending: false });
+        if (error) throw error;
+
+        priorityItems = data || [];
+        renderPriorities();
+        renderDashboardPriorities();
+    } catch (error) {
+        console.error("Error loading priorities:", error);
+        showMessage(document.getElementById("priority-message"), error.message || "Unable to load priorities.", "error");
+    }
+}
+
+function renderPriorities() {
+    const container = document.getElementById("priorities-list");
+    const count = document.getElementById("priority-count");
+    if (!container) return;
+
+    if (count) count.textContent = priorityItems.length;
+    if (!priorityItems.length) {
+        container.innerHTML = '<div class="empty-state"><span>★</span><p>No priorities yet.</p><span>Add an important goal you want to focus on.</span></div>';
+        return;
+    }
+
+    const order = { High: 0, Medium: 1, Low: 2 };
+    const sorted = [...priorityItems].sort((a, b) => {
+        if (Boolean(a.is_completed) !== Boolean(b.is_completed)) return a.is_completed ? 1 : -1;
+        const levelDifference = (order[a.priority_level] ?? 1) - (order[b.priority_level] ?? 1);
+        if (levelDifference) return levelDifference;
+        return String(a.due_date || "9999-12-31").localeCompare(String(b.due_date || "9999-12-31"));
+    });
+
+    container.innerHTML = sorted.map(item => {
+        const completed = item.is_completed === true;
+        const level = ["High", "Medium", "Low"].includes(item.priority_level) ? item.priority_level : "Medium";
+        const overdue = !completed && item.due_date &&
+            new Date(item.due_date + "T23:59:59") < new Date();
+        return `<article class="priority-card ${completed ? "is-completed" : ""}">
+            <div class="priority-card-main">
+                <div class="priority-card-title">
+                    <h3>${escapeHTML(item.title)}</h3>
+                    <span class="priority-level ${level.toLowerCase()}">${level}</span>
+                    ${completed ? '<span class="priority-completed-label">Completed</span>' : ""}
+                    ${overdue ? '<span class="priority-overdue-label">Overdue</span>' : ""}
+                </div>
+                ${item.description ? `<p class="priority-description">${escapeHTML(item.description)}</p>` : ""}
+                <p class="priority-deadline">${item.due_date ? "Deadline: " + escapeHTML(formatDate(item.due_date)) : "No deadline set"}</p>
+            </div>
+            <div class="priority-card-actions">
+                <button type="button" class="secondary-button toggle-priority" data-id="${escapeHTML(item.id)}">${completed ? "Reopen" : "Complete"}</button>
+                <button type="button" class="secondary-button edit-priority" data-id="${escapeHTML(item.id)}">Edit</button>
+                <button type="button" class="secondary-button delete-priority" data-id="${escapeHTML(item.id)}">Delete</button>
+            </div>
+        </article>`;
+    }).join("");
+}
+
+function renderDashboardPriorities() {
+    const container = document.getElementById("dashboard-priorities");
+    if (!container) return;
+    const highItems = priorityItems
+        .filter(item => item.priority_level === "High" && item.is_completed !== true)
+        .sort((a, b) => String(a.due_date || "9999-12-31").localeCompare(String(b.due_date || "9999-12-31")))
+        .slice(0, 4);
+
+    if (!highItems.length) {
+        container.innerHTML = '<div class="empty-state"><span>★</span><p>No pending high priorities.</p><span>High-priority goals will appear here.</span></div>';
+        return;
+    }
+
+    container.innerHTML = highItems.map(item => `
+        <div class="dashboard-priority-item">
+            <span class="dashboard-priority-dot"></span>
+            <div>
+                <strong>${escapeHTML(item.title)}</strong>
+                <span>${item.due_date ? "Due " + escapeHTML(formatDate(item.due_date)) : "No deadline"}</span>
+            </div>
+        </div>`).join("");
+}
+
+function initializePriorityForm() {
+    const form = document.getElementById("priority-form");
+    const add = document.getElementById("add-priority-button");
+    const cancel = document.getElementById("cancel-priority-button");
+    const list = document.getElementById("priorities-list");
+    if (!form) return;
+
+    if (add) add.addEventListener("click", () => {
+        form.reset();
+        document.getElementById("priority-id").value = "";
+        document.getElementById("priority-level").value = "Medium";
+        document.getElementById("priority-form-title").textContent = "Add a Priority";
+        form.hidden = false;
+        form.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+
+    if (cancel) cancel.addEventListener("click", () => {
+        form.reset();
+        form.hidden = true;
+        document.getElementById("priority-id").value = "";
+    });
+
+    form.addEventListener("submit", savePriority);
+    if (list) list.addEventListener("click", async event => {
+        const edit = event.target.closest(".edit-priority");
+        const remove = event.target.closest(".delete-priority");
+        const toggle = event.target.closest(".toggle-priority");
+        if (edit) editPriority(edit.dataset.id);
+        if (remove) await deletePriority(remove.dataset.id);
+        if (toggle) await togglePriority(toggle.dataset.id);
+    });
+}
+
+async function savePriority(event) {
+    event.preventDefault();
+    const client = getSupabaseClient();
+    const form = document.getElementById("priority-form");
+    const message = document.getElementById("priority-message");
+    const button = document.getElementById("save-priority-button");
+    const title = document.getElementById("priority-title").value.trim();
+    const level = document.getElementById("priority-level").value;
+    if (!title || !["High", "Medium", "Low"].includes(level)) {
+        showMessage(message, "Enter a title and choose a valid priority level.", "error");
+        return;
+    }
+
+    const id = document.getElementById("priority-id").value;
+    const priority = {
+        title,
+        description: document.getElementById("priority-description").value.trim() || null,
+        priority_level: level,
+        due_date: document.getElementById("priority-due-date").value || null
+    };
+
+    if (button) { button.disabled = true; button.textContent = "Saving..."; }
+    try {
+        const user = await getCurrentUser();
+        const query = id
+            ? client.from("priorities").update(priority).eq("id", id).eq("user_id", user.id)
+            : client.from("priorities").insert({ ...priority, user_id: user.id });
+        const { error } = await query;
+        if (error) throw error;
+
+        form.reset();
+        form.hidden = true;
+        document.getElementById("priority-id").value = "";
+        document.getElementById("priority-level").value = "Medium";
+        showMessage(message, id ? "Priority updated successfully." : "Priority added successfully.");
+        await loadPriorities();
+    } catch (error) {
+        console.error("Error saving priority:", error);
+        showMessage(message, error.message || "Unable to save this priority.", "error");
+    } finally {
+        if (button) { button.disabled = false; button.textContent = "Save Priority"; }
+    }
+}
+
+function editPriority(id) {
+    const item = priorityItems.find(priority => String(priority.id) === String(id));
+    if (!item) return;
+    document.getElementById("priority-id").value = item.id;
+    document.getElementById("priority-title").value = item.title || "";
+    document.getElementById("priority-description").value = item.description || "";
+    document.getElementById("priority-level").value = item.priority_level || "Medium";
+    document.getElementById("priority-due-date").value = item.due_date || "";
+    document.getElementById("priority-form-title").textContent = "Edit Priority";
+    const form = document.getElementById("priority-form");
+    form.hidden = false;
+    form.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+async function togglePriority(id) {
+    const item = priorityItems.find(priority => String(priority.id) === String(id));
+    if (!item) return;
+    try {
+        const user = await getCurrentUser();
+        const { error } = await getSupabaseClient().from("priorities")
+            .update({ is_completed: !item.is_completed })
+            .eq("id", id).eq("user_id", user.id);
+        if (error) throw error;
+        await loadPriorities();
+        showMessage(document.getElementById("priority-message"), item.is_completed ? "Priority reopened." : "Priority completed.");
+    } catch (error) {
+        console.error("Error updating priority status:", error);
+        showMessage(document.getElementById("priority-message"), error.message || "Unable to update this priority.", "error");
+    }
+}
+
+async function deletePriority(id) {
+    if (!confirm("Delete this priority?")) return;
+    try {
+        const user = await getCurrentUser();
+        const { error } = await getSupabaseClient().from("priorities")
+            .delete().eq("id", id).eq("user_id", user.id);
+        if (error) throw error;
+        await loadPriorities();
+        showMessage(document.getElementById("priority-message"), "Priority deleted.");
+    } catch (error) {
+        console.error("Error deleting priority:", error);
+        showMessage(document.getElementById("priority-message"), error.message || "Unable to delete this priority.", "error");
+    }
+}
+
 // UPCOMING ASSIGNMENTS
 // ==========================================
 
@@ -1967,6 +2185,7 @@ async function initializeDashboard() {
     initializeTimetableForm();
     initializeExamForm();
     initializeGradeForm();
+    initializePriorityForm();
 
     initializeNotificationSettings();
 
@@ -1978,6 +2197,7 @@ async function initializeDashboard() {
         loadTimetable(),
         loadExams(),
         loadGrades(),
+        loadPriorities(),
         loadNotificationSettings()
     ]);
 
