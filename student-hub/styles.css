@@ -1662,3 +1662,58 @@ select:focus-visible {
     }
 }
 
+
+
+/* =========================
+   Exams
+========================= */
+
+.exam-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    margin: 20px 0;
+}
+.exam-toolbar p { color: var(--text-muted); font-size: 0.9rem; }
+.exam-toolbar span { color: var(--text); font-weight: 700; }
+.exams-list { display: grid; gap: 14px; margin-top: 20px; }
+.exam-card {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 20px;
+    background: var(--background-light);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+}
+.exam-card.is-past { opacity: 0.72; }
+.exam-card-title { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+.exam-card-title h3 { color: var(--text); font-size: 1rem; }
+.exam-status { padding: 4px 9px; border-radius: 20px; font-size: 0.7rem; font-weight: 700; }
+.exam-status.upcoming { background: rgba(101, 201, 165, 0.12); color: var(--primary); }
+.exam-status.past { background: rgba(148, 163, 184, 0.12); color: var(--text-muted); }
+.exam-course, .exam-date, .exam-detail, .exam-notes {
+    margin-top: 8px;
+    color: var(--text-muted);
+    font-size: 0.84rem;
+}
+.exam-notes { white-space: pre-wrap; overflow-wrap: anywhere; }
+.exam-card-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.exam-card-actions button { padding: 8px 11px; font-size: 0.75rem; }
+.exam-notes-field { grid-column: 1 / -1; }
+.exam-notes-field textarea {
+    width: 100%;
+    padding: 12px 14px;
+    background: var(--background-light);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font: inherit;
+}
+@media (max-width: 700px) {
+    .exam-card { flex-direction: column; }
+    .exam-card-actions { justify-content: flex-start; }
+    .exam-toolbar { align-items: flex-start; flex-direction: column; }
+}
