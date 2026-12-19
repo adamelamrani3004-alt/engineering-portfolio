@@ -1367,26 +1367,28 @@ select:focus-visible {
 
 }
 /* =========================
-   Browser Notifications Layout Fix
+   Browser Notifications Layout
 ========================= */
 
 .notification-option:has(#notification-browser) {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 18px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 15px;
 }
 
 .notification-option:has(#notification-browser) .notification-control {
-    width: 100%;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 12px;
+    display: contents;
 }
 
-.notification-option:has(#browser-permission-button) 
-.secondary-button {
+.notification-option:has(#notification-browser) .switch {
+    grid-column: 2;
+    grid-row: 1;
+}
+
+.notification-option:has(#notification-browser) #browser-permission-button {
+    grid-column: 1 / -1;
+    grid-row: 2;
     width: 100%;
     justify-content: center;
-    text-align: center;
 }
