@@ -1077,6 +1077,233 @@ async function deletePriority(id) {
     }
 }
 
+// ==========================================
+// TO-DO LIST
+// ==========================================
+
+let todoItems = [];
+let activeTodoFilter = "all";
+
+async function loadTodoTasks() {
+    const client = getSupabaseClient();
+    const container = document.getElementById("todo-list-items");
+    if (!client || !container) return;
+
+    try {
+        const user = await getCurrentUser();
+        const { data, error } = await client.from("todo_tasks")
+            .select("*")
+            .eq("user_id", user.id)
+            .order("created_at", { ascending: false });
+        if (error) throw error;
+
+        todoItems = data || [];
+        renderTodoTasks();
+        renderDashboardTodos();
+    } catch (error) {
+        console.error("Error loading to-do tasks:", error);
+        showMessage(document.getElementById("todo-message"), error.message || "Unable to load your tasks.", "error");
+    }
+}
+
+function renderTodoTasks() {
+    const container = document.getElementById("todo-list-items");
+    const count = document.getElementById("todo-count");
+    if (!container) return;
+
+    if (count) count.textContent = todoItems.length;
+    const filtered = todoItems.filter(item => {
+        if (activeTodoFilter === "pending") return item.is_completed !== true;
+        if (activeTodoFilter === "completed") return item.is_completed === true;
+        return true;
+    });
+
+    if (!filtered.length) {
+        const message = activeTodoFilter === "completed"
+            ? "No completed tasks yet."
+            : activeTodoFilter === "pending"
+                ? "You have no pending tasks."
+                : "Your to-do list is empty.";
+        container.innerHTML = '<div class="empty-state"><span>☑</span><p>' + message + '</p><span>Add a task to get started.</span></div>';
+        return;
+    }
+
+    const sorted = [...filtered].sort((a, b) => {
+        if (Boolean(a.is_completed) !== Boolean(b.is_completed)) return a.is_completed ? 1 : -1;
+        return String(a.due_date || "9999-12-31").localeCompare(String(b.due_date || "9999-12-31"));
+    });
+
+    container.innerHTML = sorted.map(item => {
+        const completed = item.is_completed === true;
+        const overdue = !completed && item.due_date && new Date(item.due_date + "T23:59:59") < new Date();
+        return '<article class="todo-card ' + (completed ? "is-completed" : "") + '">' +
+            '<div class="todo-card-main">' +
+                '<div class="todo-card-title"><h3>' + escapeHTML(item.title) + '</h3>' +
+                (completed ? '<span class="todo-status completed">Completed</span>' : overdue ? '<span class="todo-status overdue">Overdue</span>' : '<span class="todo-status pending">Pending</span>') +
+                '</div>' +
+                (item.description ? '<p class="todo-description">' + escapeHTML(item.description) + '</p>' : '') +
+                '<p class="todo-deadline">' + (item.due_date ? "Due: " + escapeHTML(formatDate(item.due_date)) : "No due date") + '</p>' +
+            '</div>' +
+            '<div class="todo-card-actions">' +
+                '<button type="button" class="secondary-button toggle-todo" data-id="' + escapeHTML(item.id) + '">' + (completed ? "Reopen" : "Complete") + '</button>' +
+                '<button type="button" class="secondary-button edit-todo" data-id="' + escapeHTML(item.id) + '">Edit</button>' +
+                '<button type="button" class="secondary-button delete-todo" data-id="' + escapeHTML(item.id) + '">Delete</button>' +
+            '</div>' +
+        '</article>';
+    }).join("");
+}
+
+function renderDashboardTodos() {
+    const container = document.getElementById("dashboard-todos");
+    if (!container) return;
+    const pending = todoItems
+        .filter(item => item.is_completed !== true)
+        .sort((a, b) => String(a.due_date || "9999-12-31").localeCompare(String(b.due_date || "9999-12-31")))
+        .slice(0, 4);
+
+    if (!pending.length) {
+        container.innerHTML = '<div class="empty-state"><span>☑</span><p>No pending tasks.</p><span>You are all caught up!</span></div>';
+        return;
+    }
+
+    container.innerHTML = pending.map(item =>
+        '<div class="dashboard-todo-item"><span class="dashboard-todo-dot"></span><div><strong>' +
+        escapeHTML(item.title) + '</strong><span>' +
+        (item.due_date ? "Due " + escapeHTML(formatDate(item.due_date)) : "No due date") +
+        '</span></div></div>'
+    ).join("");
+}
+
+function initializeTodoForm() {
+    const form = document.getElementById("todo-form");
+    const add = document.getElementById("add-todo-button");
+    const cancel = document.getElementById("cancel-todo-button");
+    const list = document.getElementById("todo-list-items");
+    const filters = document.querySelectorAll(".todo-filter");
+    if (!form) return;
+
+    if (add) add.addEventListener("click", () => {
+        form.reset();
+        document.getElementById("todo-id").value = "";
+        document.getElementById("todo-form-title").textContent = "Add a Task";
+        form.hidden = false;
+        form.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+
+    if (cancel) cancel.addEventListener("click", () => {
+        form.reset();
+        form.hidden = true;
+        document.getElementById("todo-id").value = "";
+    });
+
+    form.addEventListener("submit", saveTodoTask);
+
+    filters.forEach(button => button.addEventListener("click", () => {
+        activeTodoFilter = button.dataset.filter;
+        filters.forEach(filter => {
+            const active = filter === button;
+            filter.classList.toggle("active", active);
+            filter.setAttribute("aria-pressed", String(active));
+        });
+        renderTodoTasks();
+    }));
+
+    if (list) list.addEventListener("click", async event => {
+        const edit = event.target.closest(".edit-todo");
+        const remove = event.target.closest(".delete-todo");
+        const toggle = event.target.closest(".toggle-todo");
+        if (edit) editTodoTask(edit.dataset.id);
+        if (remove) await deleteTodoTask(remove.dataset.id);
+        if (toggle) await toggleTodoTask(toggle.dataset.id);
+    });
+}
+
+async function saveTodoTask(event) {
+    event.preventDefault();
+    const client = getSupabaseClient();
+    const form = document.getElementById("todo-form");
+    const message = document.getElementById("todo-message");
+    const button = document.getElementById("save-todo-button");
+    const title = document.getElementById("todo-title").value.trim();
+    if (!title) {
+        showMessage(message, "Enter a task title.", "error");
+        return;
+    }
+
+    const id = document.getElementById("todo-id").value;
+    const task = {
+        title,
+        description: document.getElementById("todo-description").value.trim() || null,
+        due_date: document.getElementById("todo-due-date").value || null
+    };
+
+    if (button) { button.disabled = true; button.textContent = "Saving..."; }
+    try {
+        const user = await getCurrentUser();
+        const query = id
+            ? client.from("todo_tasks").update(task).eq("id", id).eq("user_id", user.id)
+            : client.from("todo_tasks").insert({ ...task, user_id: user.id });
+        const { error } = await query;
+        if (error) throw error;
+
+        form.reset();
+        form.hidden = true;
+        document.getElementById("todo-id").value = "";
+        showMessage(message, id ? "Task updated successfully." : "Task added successfully.");
+        await loadTodoTasks();
+    } catch (error) {
+        console.error("Error saving to-do task:", error);
+        showMessage(message, error.message || "Unable to save this task.", "error");
+    } finally {
+        if (button) { button.disabled = false; button.textContent = "Save Task"; }
+    }
+}
+
+function editTodoTask(id) {
+    const item = todoItems.find(task => String(task.id) === String(id));
+    if (!item) return;
+    document.getElementById("todo-id").value = item.id;
+    document.getElementById("todo-title").value = item.title || "";
+    document.getElementById("todo-description").value = item.description || "";
+    document.getElementById("todo-due-date").value = item.due_date || "";
+    document.getElementById("todo-form-title").textContent = "Edit Task";
+    const form = document.getElementById("todo-form");
+    form.hidden = false;
+    form.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+async function toggleTodoTask(id) {
+    const item = todoItems.find(task => String(task.id) === String(id));
+    if (!item) return;
+    try {
+        const user = await getCurrentUser();
+        const { error } = await getSupabaseClient().from("todo_tasks")
+            .update({ is_completed: !item.is_completed })
+            .eq("id", id).eq("user_id", user.id);
+        if (error) throw error;
+        await loadTodoTasks();
+        showMessage(document.getElementById("todo-message"), item.is_completed ? "Task reopened." : "Task completed.");
+    } catch (error) {
+        console.error("Error updating task:", error);
+        showMessage(document.getElementById("todo-message"), error.message || "Unable to update this task.", "error");
+    }
+}
+
+async function deleteTodoTask(id) {
+    if (!confirm("Delete this task?")) return;
+    try {
+        const user = await getCurrentUser();
+        const { error } = await getSupabaseClient().from("todo_tasks")
+            .delete().eq("id", id).eq("user_id", user.id);
+        if (error) throw error;
+        await loadTodoTasks();
+        showMessage(document.getElementById("todo-message"), "Task deleted.");
+    } catch (error) {
+        console.error("Error deleting task:", error);
+        showMessage(document.getElementById("todo-message"), error.message || "Unable to delete this task.", "error");
+    }
+}
+
 // UPCOMING ASSIGNMENTS
 // ==========================================
 
@@ -2186,6 +2413,7 @@ async function initializeDashboard() {
     initializeExamForm();
     initializeGradeForm();
     initializePriorityForm();
+    initializeTodoForm();
 
     initializeNotificationSettings();
 
@@ -2198,6 +2426,7 @@ async function initializeDashboard() {
         loadExams(),
         loadGrades(),
         loadPriorities(),
+        loadTodoTasks(),
         loadNotificationSettings()
     ]);
 
