@@ -517,8 +517,50 @@
 
             <!-- Assignments -->
             <section id="assignments-management" class="placeholder-section">
-                <h2>Assignments</h2>
-                <p>Manage your assignments and deadlines.</p>
+                <div class="section-heading">
+                    <h2>Assignments</h2>
+                    <p>Organize coursework, track deadlines and monitor your progress.</p>
+                </div>
+
+                <div class="assignment-toolbar">
+                    <p><span id="assignment-list-count">0</span> assignments</p>
+                    <button type="button" id="add-assignment-button" class="primary-button">+ Add Assignment</button>
+                </div>
+
+                <div id="assignment-message" class="form-message" role="status"></div>
+
+                <form id="assignment-form" class="course-form" hidden>
+                    <input type="hidden" id="assignment-id">
+                    <div class="form-heading">
+                        <h3 id="assignment-form-title">Add an Assignment</h3>
+                        <button type="button" id="cancel-assignment-button" class="secondary-button">Cancel</button>
+                    </div>
+
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="assignment-title">Assignment title *</label>
+                            <input type="text" id="assignment-title" maxlength="160" placeholder="e.g. Mathematics problem set 2" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="assignment-course">Course</label>
+                            <select id="assignment-course"><option value="">General / No course</option></select>
+                        </div>
+                        <div class="form-group">
+                            <label for="assignment-due-date">Due date and time</label>
+                            <input type="datetime-local" id="assignment-due-date">
+                        </div>
+                        <div class="form-group assignment-description-field">
+                            <label for="assignment-description">Description</label>
+                            <textarea id="assignment-description" rows="3" maxlength="2000" placeholder="Add instructions or useful details..."></textarea>
+                        </div>
+                    </div>
+
+                    <button type="submit" id="save-assignment-button" class="primary-button">Save Assignment</button>
+                </form>
+
+                <div id="assignments-list" class="assignments-list">
+                    <div class="empty-state"><span>✓</span><p>Your assignments will appear here.</p></div>
+                </div>
             </section>
 
 
