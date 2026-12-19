@@ -2263,135 +2263,94 @@ function initializeNotificationSettings() {
 // CALENDAR
 // ==========================================
 
+
 let calendarDate = new Date();
-
-async function renderCalendar() {
-    const container = document.getElementById("calendar-container");
-    const monthHeading = document.getElementById("calendar-month");
-
-    if (!container || !monthHeading) return;
-
-    const year = calendarDate.getFullYear();
-    const month = calendarDate.getMonth();
-
-    monthHeading.textContent = calendarDate.toLocaleDateString("en-US", {
-        month: "long",
-        year: "numeric"
-    });
-
+let calendarEventsCache = [];
+async function loadCalendarEvents() {
     const client = getSupabaseClient();
-    let events = [];
-
-    if (client) {
-        try {
-            const user = await getCurrentUser();
-
-            const firstDay = new Date(year, month, 1);
-            const lastDay = new Date(year, month + 1, 0);
-
-            const { data, error } = await client
-                .from("calendar_events")
-                .select("*")
-                .eq("user_id", user.id)
-                .gte("start_date", firstDay.toISOString().slice(0, 10))
-                .lte("start_date", lastDay.toISOString().slice(0, 10));
-
-            if (error) throw error;
-
-            events = data || [];
-
-        } catch (error) {
-            console.error("Calendar loading error:", error);
-        }
-    }
-
-    const firstWeekday = new Date(year, month, 1).getDay();
-    const daysInMonth = new Date(year, month + 1, 0).getDate();
-
-    let html = `
-        <div class="calendar-grid">
-            ${["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
-                .map(day => `<div class="calendar-day-heading">${day}</div>`)
-                .join("")}
-    `;
-
-    for (let i = 0; i < firstWeekday; i++) {
-        html += `<div class="calendar-day empty"></div>`;
-    }
-
-    for (let day = 1; day <= daysInMonth; day++) {
-        const dateString = [
-            year,
-            String(month + 1).padStart(2, "0"),
-            String(day).padStart(2, "0")
-        ].join("-");
-
-        const isToday =
-            new Date().toDateString() ===
-            new Date(year, month, day).toDateString();
-
-        const dayEvents = events.filter(event => {
-            const eventDate = event.start_date ||
-                (event.starts_at ? event.starts_at.slice(0, 10) : "");
-
-            return eventDate === dateString;
-        });
-
-        html += `
-            <div class="calendar-day ${isToday ? "today" : ""}">
-                <span class="calendar-day-number">${day}</span>
-
-                ${dayEvents.map(event => `
-                    <div class="calendar-event">
-                        ${escapeHTML(event.title)}
-                    </div>
-                `).join("")}
-            </div>
-        `;
-    }
-
-    html += `</div>`;
-
-    container.innerHTML = html;
+    if (!client) return [];
+    const user = await getCurrentUser();
+    const first = new Date(calendarDate.getFullYear(), calendarDate.getMonth(), 1);
+    const last = new Date(calendarDate.getFullYear(), calendarDate.getMonth() + 1, 0);
+    const firstDate = [first.getFullYear(), String(first.getMonth()+1).padStart(2,"0"), "01"].join("-");
+    const lastDate = [last.getFullYear(), String(last.getMonth()+1).padStart(2,"0"), String(last.getDate()).padStart(2,"0")].join("-");
+    const {data,error} = await client.from("calendar_events").select("*").eq("user_id",user.id).gte("start_date",firstDate).lte("start_date",lastDate).order("start_date");
+    if (error) throw error;
+    return data || [];
 }
-
-function initializeCalendar() {
-    const previous = document.getElementById("previous-month");
-    const next = document.getElementById("next-month");
-
-    if (previous) {
-        previous.addEventListener("click", () => {
-            calendarDate.setMonth(calendarDate.getMonth() - 1);
-            renderCalendar();
-        });
+async function renderCalendar() {
+    const container=document.getElementById("calendar-container"), heading=document.getElementById("calendar-month");
+    if (!container || !heading) return;
+    const year=calendarDate.getFullYear(), month=calendarDate.getMonth();
+    heading.textContent=calendarDate.toLocaleDateString("en-US",{month:"long",year:"numeric"});
+    try { calendarEventsCache=await loadCalendarEvents(); }
+    catch(error) { console.error(error); showMessage(document.getElementById("calendar-message"),"Could not load events: "+error.message,"error"); calendarEventsCache=[]; }
+    const firstWeekday=new Date(year,month,1).getDay(), daysInMonth=new Date(year,month+1,0).getDate();
+    let output='<div class="calendar-grid">'+["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map(day=>'<div class="calendar-day-heading">'+day+'</div>').join("");
+    for(let i=0;i<firstWeekday;i++) output+='<div class="calendar-day empty"></div>';
+    for(let day=1;day<=daysInMonth;day++){
+        const date=[year,String(month+1).padStart(2,"0"),String(day).padStart(2,"0")].join("-");
+        const today=new Date().toDateString()===new Date(year,month,day).toDateString();
+        const events=calendarEventsCache.filter(item=>item.start_date===date);
+        output+='<div class="calendar-day '+(today?"today":"")+'"><span class="calendar-day-number">'+day+'</span>'+events.map(item=>'<div class="calendar-event-item"><span>'+escapeHTML(item.title)+'</span><button type="button" data-calendar-action="edit" data-id="'+escapeHTML(item.id)+'">Edit</button><button type="button" data-calendar-action="delete" data-id="'+escapeHTML(item.id)+'">×</button></div>').join("")+'</div>';
     }
-
-    if (next) {
-        next.addEventListener("click", () => {
-            calendarDate.setMonth(calendarDate.getMonth() + 1);
-            renderCalendar();
-        });
-    }
-
-    renderCalendar();
-
-    const googleButton = document.getElementById(
-        "google-calendar-connect"
-    );
-
-    const outlookButton = document.getElementById(
-        "outlook-calendar-connect"
-    );
-
-    [googleButton, outlookButton].forEach(button => {
-        if (button) {
-            button.addEventListener("click", () => {
-                alert(
-                    "External calendar synchronization has not been configured yet."
-                );
-            });
+    container.innerHTML=output+'</div>';
+}
+function resetCalendarEventForm() {
+    const form=document.getElementById("calendar-event-form"); if(!form)return;
+    form.reset(); document.getElementById("calendar-event-id").value="";
+    document.getElementById("calendar-event-form-title").textContent="Add Calendar Event";
+    document.getElementById("save-calendar-event").textContent="Save Event"; form.hidden=true;
+}
+async function saveCalendarEvent(event) {
+    event.preventDefault(); const button=document.getElementById("save-calendar-event"); button.disabled=true;
+    try {
+        const user=await getCurrentUser(), id=document.getElementById("calendar-event-id").value;
+        const payload={user_id:user.id,title:document.getElementById("calendar-event-title").value.trim(),start_date:document.getElementById("calendar-event-date").value,event_type:document.getElementById("calendar-event-type").value,description:document.getElementById("calendar-event-description").value.trim()||null};
+        if(!payload.title||!payload.start_date)throw Error("Enter an event title and date.");
+        const query=id?getSupabaseClient().from("calendar_events").update(payload).eq("id",id).eq("user_id",user.id):getSupabaseClient().from("calendar_events").insert(payload);
+        const {error}=await query; if(error)throw error;
+        resetCalendarEventForm(); showMessage(document.getElementById("calendar-message"),id?"Event updated.":"Event added."); await renderCalendar();
+    } catch(error) { showMessage(document.getElementById("calendar-message"),error.message,"error"); }
+    finally { button.disabled=false; }
+}
+async function handleCalendarEventAction(event) {
+    const button=event.target.closest("[data-calendar-action]"); if(!button)return;
+    const item=calendarEventsCache.find(row=>String(row.id)===button.dataset.id); if(!item)return;
+    try {
+        const user=await getCurrentUser();
+        if(button.dataset.calendarAction==="edit") {
+            document.getElementById("calendar-event-id").value=item.id;
+            document.getElementById("calendar-event-title").value=item.title||"";
+            document.getElementById("calendar-event-date").value=item.start_date||"";
+            document.getElementById("calendar-event-type").value=item.event_type||"personal";
+            document.getElementById("calendar-event-description").value=item.description||"";
+            document.getElementById("calendar-event-form-title").textContent="Edit Calendar Event";
+            document.getElementById("save-calendar-event").textContent="Update Event";
+            document.getElementById("calendar-event-form").hidden=false; return;
         }
-    });
+        if(!confirm("Delete this calendar event?"))return;
+        const {error}=await getSupabaseClient().from("calendar_events").delete().eq("id",item.id).eq("user_id",user.id);
+        if(error)throw error; await renderCalendar(); showMessage(document.getElementById("calendar-message"),"Event deleted.");
+    } catch(error) { showMessage(document.getElementById("calendar-message"),error.message,"error"); }
+}
+function exportCalendarEvents() {
+    const esc=value=>String(value||"").replaceAll("\\","\\\\").replaceAll(";","\\;").replaceAll(",","\\,").replaceAll("\n","\\n");
+    const stamp=new Date().toISOString().replaceAll("-","").replaceAll(":","").replace(/\.\d{3}/,"");
+    const rows=calendarEventsCache.map(item=>["BEGIN:VEVENT","UID:"+esc(item.id)+"@student-hub","DTSTAMP:"+stamp,"DTSTART;VALUE=DATE:"+String(item.start_date||"").replaceAll("-",""),"SUMMARY:"+esc(item.title),"DESCRIPTION:"+esc(item.description),"END:VEVENT"].join("\r\n"));
+    const blob=new Blob([["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Student Hub//Calendar//EN",...rows,"END:VCALENDAR"].join("\r\n")],{type:"text/calendar;charset=utf-8"});
+    const url=URL.createObjectURL(blob),link=document.createElement("a"); link.href=url; link.download="student-hub-calendar.ics"; link.click(); URL.revokeObjectURL(url);
+}
+function initializeCalendar() {
+    document.getElementById("previous-month")?.addEventListener("click",()=>{calendarDate.setMonth(calendarDate.getMonth()-1);renderCalendar();});
+    document.getElementById("next-month")?.addEventListener("click",()=>{calendarDate.setMonth(calendarDate.getMonth()+1);renderCalendar();});
+    document.getElementById("add-calendar-event")?.addEventListener("click",()=>{resetCalendarEventForm();const d=new Date();document.getElementById("calendar-event-date").value=[calendarDate.getFullYear(),String(calendarDate.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");document.getElementById("calendar-event-form").hidden=false;});
+    document.getElementById("cancel-calendar-event")?.addEventListener("click",resetCalendarEventForm);
+    document.getElementById("calendar-event-form")?.addEventListener("submit",saveCalendarEvent);
+    document.getElementById("calendar-container")?.addEventListener("click",handleCalendarEventAction);
+    document.getElementById("export-calendar")?.addEventListener("click",exportCalendarEvents);
+    ["google-calendar-connect","outlook-calendar-connect"].forEach(id=>document.getElementById(id)?.addEventListener("click",()=>showMessage(document.getElementById("calendar-message"),"Direct provider sync requires secure OAuth setup. Use Export .ics to import events into Google Calendar or Outlook.","error")));
+    renderCalendar();
 }
 
 // ==========================================
