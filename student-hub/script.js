@@ -1,3 +1,4 @@
+```javascript
 // =========================
 // Student Hub - Main Script
 // =========================
@@ -16,7 +17,6 @@ const defaultData = {
     notes: []
 };
 
-// Default notification preferences
 const defaultNotificationPreferences = {
     email_enabled: true,
     browser_enabled: true,
@@ -35,7 +35,7 @@ function loadData() {
         const savedData = localStorage.getItem(STORAGE_KEY);
 
         if (!savedData) {
-            return structuredClone(defaultData);
+            return { ...defaultData };
         }
 
         const parsedData = JSON.parse(savedData);
@@ -47,15 +47,17 @@ function loadData() {
 
     } catch (error) {
         console.error("Error loading Student Hub data:", error);
-        return structuredClone(defaultData);
+        return { ...defaultData };
     }
 }
 
 function saveData() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(studentData));
+    localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify(studentData)
+    );
 }
 
-// Shared application data
 let studentData = loadData();
 
 // =========================
@@ -139,7 +141,9 @@ function updateStatistics() {
         const totalMinutes = studentData.studySessions.reduce(
             (total, session) => {
                 return total + (
-                    Number(session.duration_minutes || session.duration) || 0
+                    Number(
+                        session.duration_minutes || session.duration
+                    ) || 0
                 );
             },
             0
@@ -148,8 +152,8 @@ function updateStatistics() {
         const hours = totalMinutes / 60;
 
         studyHours.textContent = Number.isInteger(hours)
-            ? `${hours}h`
-            : `${hours.toFixed(1)}h`;
+            ? hours + "h"
+            : hours.toFixed(1) + "h";
     }
 }
 
@@ -319,8 +323,8 @@ function applyNotificationPreferences(preferences) {
     }
 
     if (elements.timezone) {
-        elements.timezone.value = preferences.timezone ||
-            "Africa/Casablanca";
+        elements.timezone.value =
+            preferences.timezone || "Africa/Casablanca";
     }
 
     const reminderDays = Array.isArray(preferences.reminder_days)
@@ -484,8 +488,6 @@ function updateBrowserPermissionButton() {
 }
 
 async function requestBrowserPermission() {
-    const elements = getNotificationElements();
-
     if (!("Notification" in window)) {
         showNotificationMessage(
             "Your browser does not support notifications.",
@@ -605,6 +607,7 @@ function displayNotificationHistory(logs) {
 
         const channel = escapeHTML(log.channel || "Unknown");
         const eventType = escapeHTML(log.event_type || "Reminder");
+
         const date = formatDateTime(
             log.sent_at || log.scheduled_for || log.created_at
         );
@@ -670,7 +673,7 @@ function escapeHTML(value) {
 function formatDate(dateString) {
     if (!dateString) return "No date";
 
-    const date = new Date(`${dateString}T00:00:00`);
+    const date = new Date(dateString + "T00:00:00");
 
     if (Number.isNaN(date.getTime())) {
         return "Invalid date";
@@ -715,8 +718,12 @@ async function initializeDashboard() {
     await loadNotificationSettings();
 }
 
-// Run when the page loads
+// =========================
+// Page Initialization
+// =========================
+
 document.addEventListener(
     "DOMContentLoaded",
     initializeDashboard
 );
+```
