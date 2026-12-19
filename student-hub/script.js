@@ -1931,6 +1931,9 @@ async function loadNotificationSettings() {
         await loadNotificationHistory();
 
         updateBrowserPermissionButton();
+        if (data?.browser_enabled && "Notification" in window && Notification.permission === "granted") {
+            startAcademicReminderChecks();
+        }
 
     } catch (error) {
         console.error("Error loading notification settings:", error);
@@ -2068,6 +2071,9 @@ async function saveNotificationSettings() {
             "Your notification preferences have been saved.",
             "success"
         );
+        if (preferences.browser_enabled && "Notification" in window && Notification.permission === "granted") {
+            startAcademicReminderChecks();
+        }
 
     } catch (error) {
         console.error("Error saving preferences:", error);
@@ -2125,6 +2131,7 @@ async function requestBrowserPermission() {
         updateBrowserPermissionButton();
 
         if (permission === "granted") {
+            startAcademicReminderChecks();
             showNotificationMessage(
                 "Browser notification permission granted.",
                 "success"
@@ -2148,6 +2155,58 @@ async function requestBrowserPermission() {
             "error"
         );
     }
+}
+
+// Browser reminders are checked while the dashboard is open.
+let academicReminderTimer = null;
+function localDateKey(date) {
+    return [date.getFullYear(), String(date.getMonth()+1).padStart(2,"0"), String(date.getDate()).padStart(2,"0")].join("-");
+}
+async function checkAcademicReminders() {
+    if (!("Notification" in window) || Notification.permission !== "granted") return;
+    const client=getSupabaseClient(); if(!client)return;
+    try {
+        const user=await getCurrentUser();
+        const {data:prefs,error:prefsError}=await client.from("notification_preferences").select("*").eq("user_id",user.id).maybeSingle();
+        if(prefsError)throw prefsError;
+        const settings=prefs||defaultNotificationPreferences;
+        if(!settings.browser_enabled)return;
+        const daysSelected=Array.isArray(settings.reminder_days)?settings.reminder_days:[7,3,1,0];
+        const now=new Date(),today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+        const [assignments,exams]=await Promise.all([
+            client.from("assignments").select("id,title,due_date,completed").eq("user_id",user.id).eq("completed",false).not("due_date","is",null),
+            client.from("exams").select("id,title,exam_date").eq("user_id",user.id).not("exam_date","is",null)
+        ]);
+        if(assignments.error)throw assignments.error;
+        if(exams.error)throw exams.error;
+        const events=[
+            ...(assignments.data||[]).map(x=>({id:x.id,title:x.title,date:x.due_date,type:"Assignment"})),
+            ...(exams.data||[]).map(x=>({id:x.id,title:x.title,date:x.exam_date,type:"Exam"}))
+        ];
+        for(const event of events){
+            const due=new Date(event.date); if(Number.isNaN(due.getTime()))continue;
+            const dueDay=new Date(due.getFullYear(),due.getMonth(),due.getDate());
+            const days=Math.round((Date.UTC(dueDay.getFullYear(),dueDay.getMonth(),dueDay.getDate())-Date.UTC(today.getFullYear(),today.getMonth(),today.getDate()))/86400000);
+            if(days<0||!daysSelected.includes(days))continue;
+            const eventKey=event.type.toLowerCase()+":"+event.id+":"+days+":"+localDateKey(today);
+            const {data:existing,error:checkError}=await client.from("notification_logs").select("id").eq("user_id",user.id).eq("event_type",eventKey).eq("channel","browser").limit(1);
+            if(checkError)throw checkError;
+            if(existing&&existing.length)continue;
+            const body=event.type+" reminder: "+event.title+(days===0?" is due today.":" is due in "+days+" day"+(days===1?"":"s")+".");
+            const {error:logError}=await client.from("notification_logs").insert({user_id:user.id,event_type:eventKey,channel:"browser",scheduled_for:now.toISOString(),sent_at:now.toISOString(),status:"sent"});
+            if(logError){console.warn("Could not save reminder history:",logError.message);continue;}
+            try{new Notification("Student Hub",{body,tag:eventKey});}
+            catch(notificationError){console.warn("Could not display browser reminder:",notificationError);}
+        }
+        await loadNotificationHistory();
+    } catch(error) {
+        console.warn("Academic reminder check failed:",error.message);
+    }
+}
+function startAcademicReminderChecks() {
+    if(academicReminderTimer!==null)clearInterval(academicReminderTimer);
+    checkAcademicReminders();
+    academicReminderTimer=window.setInterval(checkAcademicReminders,60000);
 }
 
 // ==========================================
