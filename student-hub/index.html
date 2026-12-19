@@ -29,6 +29,41 @@
 
         document.documentElement.style.visibility = "hidden";
 
+        /* =========================
+           Service Worker Registration
+        ========================= */
+
+        async function registerServiceWorker() {
+            if (!("serviceWorker" in navigator)) {
+                console.warn("Service workers are not supported.");
+                return;
+            }
+
+            try {
+                const registration =
+                    await navigator.serviceWorker.register(
+                        "./service-worker.js"
+                    );
+
+                console.log(
+                    "Student Hub service worker registered:",
+                    registration.scope
+                );
+
+            } catch (error) {
+                console.error(
+                    "Service worker registration failed:",
+                    error
+                );
+            }
+        }
+
+        registerServiceWorker();
+
+        /* =========================
+           Dashboard Authentication
+        ========================= */
+
         async function protectDashboard() {
             if (document.readyState === "loading") {
                 await new Promise(resolve => {
