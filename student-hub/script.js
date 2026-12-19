@@ -7,6 +7,7 @@ const STORAGE_KEY = "studentHubData";
 const defaultData = {
     courses: [],
     assignments: [],
+    timetable: [],
     exams: [],
     studySessions: [],
     notes: []
@@ -211,16 +212,294 @@ function updateStatistics() {
 
 function displayTodaySchedule() {
     const container = document.getElementById("today-schedule");
-
     if (!container) return;
 
-    container.innerHTML = `
-        <div class="empty-state">
-            <span>▦</span>
-            <p>No classes scheduled for today.</p>
-            <span>Your timetable will appear here.</span>
-        </div>
-    `;
+    const today = new Date().toLocaleDateString("en-US", { weekday: "long" });
+    const classes = (studentData.timetable || [])
+        .filter(entry => entry.day_of_week === today)
+        .sort((a, b) => String(a.start_time).localeCompare(String(b.start_time)));
+
+    if (classes.length === 0) {
+        container.innerHTML = `
+            <div class="empty-state">
+                <span>▦</span>
+                <p>No classes scheduled for today.</p>
+                <span><a href="#timetable-management">Add a class to your timetable</a></span>
+            </div>
+        `;
+        return;
+    }
+
+    container.innerHTML = classes.map(entry => `
+        <article class="today-class-item">
+            <div class="today-class-time">
+                <strong>${escapeHTML(formatTime(entry.start_time))}</strong>
+                <span>${escapeHTML(formatTime(entry.end_time))}</span>
+            </div>
+            <div class="today-class-details">
+                <h4>${escapeHTML(entry.title)}</h4>
+                <p>${escapeHTML(getCourseName(entry.course_id))}</p>
+                ${entry.room ? `<span>${escapeHTML(entry.room)}</span>` : ""}
+            </div>
+        </article>
+    `).join("");
+}
+
+function formatTime(timeValue) {
+    if (!timeValue) return "";
+    const [hours, minutes] = String(timeValue).slice(0, 5).split(":").map(Number);
+    const date = new Date();
+    date.setHours(hours, minutes, 0, 0);
+    return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+}
+
+
+// ==========================================
+// WEEKLY TIMETABLE
+// ==========================================
+
+const timetableDays = [
+    "Monday", "Tuesday", "Wednesday", "Thursday",
+    "Friday", "Saturday", "Sunday"
+];
+
+function populateTimetableCourses() {
+    const select = document.getElementById("timetable-course");
+    if (!select) return;
+
+    const selected = select.value;
+    select.innerHTML = '<option value="">General / No course</option>' +
+        studentData.courses.map(course =>
+            `<option value="${escapeHTML(course.id)}">${escapeHTML(course.name)}</option>`
+        ).join("");
+
+    if (selected) select.value = selected;
+}
+
+async function loadTimetable() {
+    const client = getSupabaseClient();
+    const container = document.getElementById("timetable-week");
+    if (!client || !container) return;
+
+    try {
+        const user = await getCurrentUser();
+        const { data, error } = await client
+            .from("timetable_entries")
+            .select("*")
+            .eq("user_id", user.id);
+
+        if (error) throw error;
+
+        studentData.timetable = data || [];
+        renderTimetable();
+        displayTodaySchedule();
+    } catch (error) {
+        console.error("Error loading timetable:", error);
+        container.innerHTML = `
+            <div class="empty-state">
+                <p>Unable to load your timetable.</p>
+                <span>${escapeHTML(error.message)}</span>
+            </div>
+        `;
+    }
+}
+
+function renderTimetable() {
+    const container = document.getElementById("timetable-week");
+    const count = document.getElementById("timetable-entry-count");
+    if (!container) return;
+
+    const entries = studentData.timetable || [];
+    if (count) count.textContent = entries.length;
+
+    if (entries.length === 0) {
+        container.innerHTML = `
+            <div class="empty-state">
+                <span>▦</span>
+                <p>No classes scheduled yet.</p>
+                <span>Add your first class to build your weekly timetable.</span>
+            </div>
+        `;
+        return;
+    }
+
+    container.innerHTML = timetableDays.map(day => {
+        const dayEntries = entries
+            .filter(entry => entry.day_of_week === day)
+            .sort((a, b) => String(a.start_time).localeCompare(String(b.start_time)));
+
+        return `
+            <section class="timetable-day">
+                <div class="timetable-day-heading">
+                    <h3>${day}</h3>
+                    <span>${dayEntries.length} ${dayEntries.length === 1 ? "class" : "classes"}</span>
+                </div>
+                ${dayEntries.length ? dayEntries.map(entry => `
+                    <article class="timetable-class-card">
+                        <div class="timetable-class-time">
+                            <strong>${escapeHTML(formatTime(entry.start_time))}</strong>
+                            <span>${escapeHTML(formatTime(entry.end_time))}</span>
+                        </div>
+                        <div class="timetable-class-info">
+                            <h4>${escapeHTML(entry.title)}</h4>
+                            <p>${escapeHTML(getCourseName(entry.course_id))}</p>
+                            ${entry.room ? `<span>Room: ${escapeHTML(entry.room)}</span>` : ""}
+                        </div>
+                        <div class="timetable-class-actions">
+                            <button type="button" class="secondary-button edit-timetable-entry" data-id="${escapeHTML(entry.id)}">Edit</button>
+                            <button type="button" class="secondary-button delete-timetable-entry" data-id="${escapeHTML(entry.id)}">Delete</button>
+                        </div>
+                    </article>
+                `).join("") : '<p class="timetable-no-classes">No classes</p>'}
+            </section>
+        `;
+    }).join("");
+}
+
+function initializeTimetableForm() {
+    const form = document.getElementById("timetable-form");
+    const addButton = document.getElementById("add-timetable-entry-button");
+    const cancelButton = document.getElementById("cancel-timetable-button");
+    const container = document.getElementById("timetable-week");
+    if (!form) return;
+
+    populateTimetableCourses();
+
+    if (addButton) {
+        addButton.addEventListener("click", () => {
+            form.reset();
+            document.getElementById("timetable-entry-id").value = "";
+            document.getElementById("timetable-form-title").textContent = "Add a Class";
+            form.hidden = false;
+            form.scrollIntoView({ behavior: "smooth", block: "start" });
+        });
+    }
+
+    if (cancelButton) {
+        cancelButton.addEventListener("click", () => {
+            form.reset();
+            form.hidden = true;
+        });
+    }
+
+    form.addEventListener("submit", saveTimetableEntry);
+
+    if (container) {
+        container.addEventListener("click", async event => {
+            const edit = event.target.closest(".edit-timetable-entry");
+            const remove = event.target.closest(".delete-timetable-entry");
+            if (edit) editTimetableEntry(edit.dataset.id);
+            if (remove) await deleteTimetableEntry(remove.dataset.id);
+        });
+    }
+}
+
+async function saveTimetableEntry(event) {
+    event.preventDefault();
+
+    const client = getSupabaseClient();
+    const form = document.getElementById("timetable-form");
+    const message = document.getElementById("timetable-message");
+    const button = document.getElementById("save-timetable-button");
+    const title = document.getElementById("timetable-title").value.trim();
+    const day = document.getElementById("timetable-day").value;
+    const start = document.getElementById("timetable-start-time").value;
+    const end = document.getElementById("timetable-end-time").value;
+    const entryId = document.getElementById("timetable-entry-id").value;
+
+    if (!title || !day || !start || !end) {
+        showMessage(message, "Please complete all required fields.", "error");
+        return;
+    }
+    if (end <= start) {
+        showMessage(message, "The end time must be later than the start time.", "error");
+        return;
+    }
+
+    const entry = {
+        title,
+        course_id: document.getElementById("timetable-course").value || null,
+        day_of_week: day,
+        start_time: start,
+        end_time: end,
+        room: document.getElementById("timetable-room").value.trim() || null
+    };
+
+    if (button) {
+        button.disabled = true;
+        button.textContent = "Saving...";
+    }
+
+    try {
+        const user = await getCurrentUser();
+        let query;
+
+        if (entryId) {
+            query = client.from("timetable_entries").update(entry)
+                .eq("id", entryId).eq("user_id", user.id);
+        } else {
+            query = client.from("timetable_entries").insert({
+                ...entry,
+                user_id: user.id
+            });
+        }
+
+        const { error } = await query;
+        if (error) throw error;
+
+        showMessage(message, "Class saved successfully.");
+        form.reset();
+        form.hidden = true;
+        document.getElementById("timetable-entry-id").value = "";
+        await loadTimetable();
+    } catch (error) {
+        console.error("Error saving timetable class:", error);
+        showMessage(message, error.message || "Unable to save this class.", "error");
+    } finally {
+        if (button) {
+            button.disabled = false;
+            button.textContent = "Save Class";
+        }
+    }
+}
+
+function editTimetableEntry(entryId) {
+    const entry = (studentData.timetable || []).find(item => String(item.id) === String(entryId));
+    if (!entry) return;
+
+    document.getElementById("timetable-entry-id").value = entry.id;
+    document.getElementById("timetable-title").value = entry.title || "";
+    document.getElementById("timetable-course").value = entry.course_id || "";
+    document.getElementById("timetable-day").value = entry.day_of_week || "Monday";
+    document.getElementById("timetable-room").value = entry.room || "";
+    document.getElementById("timetable-start-time").value = String(entry.start_time || "").slice(0, 5);
+    document.getElementById("timetable-end-time").value = String(entry.end_time || "").slice(0, 5);
+
+    document.getElementById("timetable-form-title").textContent = "Edit Class";
+    const form = document.getElementById("timetable-form");
+    form.hidden = false;
+    form.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+async function deleteTimetableEntry(entryId) {
+    if (!confirm("Delete this class from your timetable?")) return;
+
+    try {
+        const user = await getCurrentUser();
+        const { error } = await getSupabaseClient()
+            .from("timetable_entries")
+            .delete()
+            .eq("id", entryId)
+            .eq("user_id", user.id);
+
+        if (error) throw error;
+
+        await loadTimetable();
+        showMessage(document.getElementById("timetable-message"), "Class deleted.");
+    } catch (error) {
+        console.error("Error deleting timetable class:", error);
+        showMessage(document.getElementById("timetable-message"), error.message, "error");
+    }
 }
 
 // ==========================================
@@ -1329,6 +1608,7 @@ async function initializeDashboard() {
 
     initializeCourseForm();
     initializeAssignmentForm();
+    initializeTimetableForm();
 
     initializeNotificationSettings();
 
@@ -1337,10 +1617,12 @@ async function initializeDashboard() {
     await Promise.all([
         loadCourses(),
         loadAssignments(),
+        loadTimetable(),
         loadNotificationSettings()
     ]);
 
     populateAssignmentCourses();
+    populateTimetableCourses();
     updateStatistics();
 }
 
