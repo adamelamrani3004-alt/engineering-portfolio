@@ -2679,6 +2679,204 @@ async function handleStudySessionAction(event) {
     }
 }
 
+
+/* ==========================================
+   POMODORO TIMER
+========================================== */
+
+const pomodoroDefaults = { focus: 25, short_break: 5, long_break: 15 };
+let pomodoroDurations = { ...pomodoroDefaults };
+let pomodoroMode = "focus";
+let pomodoroRemaining = pomodoroDurations.focus * 60;
+let pomodoroInterval = null;
+let pomodoroRunning = false;
+let pomodoroCompletedInCycle = 0;
+let pomodoroTodaySessions = [];
+
+function getPomodoroDuration(mode) {
+    return (pomodoroDurations[mode] || pomodoroDefaults[mode]) * 60;
+}
+
+function renderPomodoroTimer() {
+    const time = document.getElementById("pomodoro-time");
+    const status = document.getElementById("pomodoro-status");
+    const ring = document.getElementById("pomodoro-progress-ring");
+    const start = document.getElementById("pomodoro-start");
+    if (!time || !ring) return;
+    const minutes = Math.floor(pomodoroRemaining / 60);
+    const seconds = pomodoroRemaining % 60;
+    time.textContent = String(minutes).padStart(2, "0") + ":" + String(seconds).padStart(2, "0");
+    time.setAttribute("aria-label", minutes + " minutes and " + seconds + " seconds remaining");
+    const labels = { focus: "Ready to focus", short_break: "Take a short break", long_break: "Enjoy your long break" };
+    if (status) status.textContent = pomodoroRunning ? (pomodoroMode === "focus" ? "Stay focused" : "Break time") : labels[pomodoroMode];
+    if (start) start.textContent = pomodoroRunning ? "Pause" : "Start";
+    const total = getPomodoroDuration(pomodoroMode);
+    const progress = total ? pomodoroRemaining / total : 1;
+    const circumference = 2 * Math.PI * 108;
+    ring.style.strokeDasharray = String(circumference);
+    ring.style.strokeDashoffset = String(circumference * (1 - progress));
+    ring.classList.toggle("break-mode", pomodoroMode !== "focus");
+}
+
+function renderPomodoroStats() {
+    const today = new Date().toLocaleDateString("en-CA");
+    const sessions = pomodoroTodaySessions.filter(item =>
+        item.session_type === "focus" && String(item.completed_at || "").slice(0, 10) === today
+    );
+    const count = document.getElementById("pomodoro-today-count");
+    const minutes = document.getElementById("pomodoro-today-minutes");
+    const cycle = document.getElementById("pomodoro-cycle-count");
+    if (count) count.textContent = sessions.length;
+    if (minutes) minutes.textContent = sessions.reduce((sum, item) => sum + Number(item.duration_minutes || 0), 0);
+    if (cycle) cycle.textContent = (pomodoroCompletedInCycle % 4) + " / 4";
+}
+
+async function loadPomodoroSessions() {
+    const client = getSupabaseClient();
+    if (!client) return;
+    try {
+        const user = await getCurrentUser();
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        const { data, error } = await client.from("pomodoro_sessions")
+            .select("session_type,duration_minutes,completed_at")
+            .eq("user_id", user.id)
+            .gte("completed_at", today.toISOString())
+            .order("completed_at", { ascending: false });
+        if (error) throw error;
+        pomodoroTodaySessions = data || [];
+        pomodoroCompletedInCycle = pomodoroTodaySessions.filter(item => item.session_type === "focus").length % 4;
+        renderPomodoroStats();
+    } catch (error) {
+        console.error("Unable to load Pomodoro history:", error);
+        showMessage(document.getElementById("pomodoro-message"), "Could not load today's timer history.", "error");
+    }
+}
+
+async function savePomodoroCompletion() {
+    if (pomodoroMode !== "focus") return;
+    const client = getSupabaseClient();
+    if (!client) {
+        showMessage(document.getElementById("pomodoro-message"), "Sign in to save completed focus sessions.", "error");
+        return;
+    }
+    try {
+        const user = await getCurrentUser();
+        const duration = pomodoroDurations.focus;
+        const completedAt = new Date().toISOString();
+        const { data, error } = await client.from("pomodoro_sessions").insert({
+            user_id: user.id,
+            session_type: "focus",
+            duration_minutes: duration,
+            completed_at: completedAt
+        }).select("session_type,duration_minutes,completed_at").single();
+        if (error) throw error;
+        pomodoroTodaySessions.unshift(data);
+        pomodoroCompletedInCycle = (pomodoroCompletedInCycle + 1) % 4;
+        renderPomodoroStats();
+    } catch (error) {
+        console.error("Unable to save Pomodoro session:", error);
+        showMessage(document.getElementById("pomodoro-message"), "Session finished, but it could not be saved: " + error.message, "error");
+    }
+}
+
+function stopPomodoroInterval() {
+    if (pomodoroInterval !== null) {
+        clearInterval(pomodoroInterval);
+        pomodoroInterval = null;
+    }
+    pomodoroRunning = false;
+}
+
+function selectPomodoroMode(mode, reset = true) {
+    if (!Object.prototype.hasOwnProperty.call(pomodoroDurations, mode)) return;
+    stopPomodoroInterval();
+    pomodoroMode = mode;
+    if (reset) pomodoroRemaining = getPomodoroDuration(mode);
+    document.querySelectorAll("[data-pomodoro-mode]").forEach(button =>
+        button.classList.toggle("active", button.dataset.pomodoroMode === mode)
+    );
+    renderPomodoroTimer();
+}
+
+function finishPomodoroSession() {
+    stopPomodoroInterval();
+    const finishedMode = pomodoroMode;
+    if (finishedMode === "focus") {
+        savePomodoroCompletion();
+        const nextMode = (pomodoroCompletedInCycle + 1) % 4 === 0 ? "long_break" : "short_break";
+        showMessage(document.getElementById("pomodoro-message"),
+            "Focus session complete. Time for a " + (nextMode === "long_break" ? "long" : "short") + " break.");
+        selectPomodoroMode(nextMode);
+    } else {
+        showMessage(document.getElementById("pomodoro-message"), "Break complete. Ready for another focus session?");
+        selectPomodoroMode("focus");
+    }
+    if ("Notification" in window && Notification.permission === "granted") {
+        try { new Notification("Student Hub", { body: finishedMode === "focus" ? "Focus session complete. Take a break!" : "Break finished. Time to focus!" }); } catch (_) {}
+    }
+}
+
+function togglePomodoroTimer() {
+    if (pomodoroRunning) {
+        stopPomodoroInterval();
+        renderPomodoroTimer();
+        return;
+    }
+    if (pomodoroRemaining <= 0) pomodoroRemaining = getPomodoroDuration(pomodoroMode);
+    pomodoroRunning = true;
+    renderPomodoroTimer();
+    pomodoroInterval = window.setInterval(() => {
+        pomodoroRemaining = Math.max(0, pomodoroRemaining - 1);
+        if (pomodoroRemaining === 0) finishPomodoroSession();
+        else renderPomodoroTimer();
+    }, 1000);
+}
+
+function applyPomodoroSettings() {
+    const fields = {
+        focus: document.getElementById("pomodoro-focus-duration"),
+        short_break: document.getElementById("pomodoro-short-duration"),
+        long_break: document.getElementById("pomodoro-long-duration")
+    };
+    const values = {};
+    for (const [mode, field] of Object.entries(fields)) {
+        const value = Number(field?.value);
+        const max = mode === "focus" ? 120 : mode === "short_break" ? 60 : 90;
+        if (!Number.isInteger(value) || value < 1 || value > max) {
+            showMessage(document.getElementById("pomodoro-message"), "Enter valid whole-minute durations for all timer modes.", "error");
+            field?.focus();
+            return;
+        }
+        values[mode] = value;
+    }
+    pomodoroDurations = values;
+    pomodoroRemaining = getPomodoroDuration(pomodoroMode);
+    stopPomodoroInterval();
+    renderPomodoroTimer();
+    showMessage(document.getElementById("pomodoro-message"), "Timer settings updated.");
+}
+
+function initializePomodoro() {
+    if (!document.getElementById("pomodoro")) return;
+    document.querySelectorAll("[data-pomodoro-mode]").forEach(button =>
+        button.addEventListener("click", () => selectPomodoroMode(button.dataset.pomodoroMode))
+    );
+    document.getElementById("pomodoro-start")?.addEventListener("click", togglePomodoroTimer);
+    document.getElementById("pomodoro-reset")?.addEventListener("click", () => {
+        stopPomodoroInterval();
+        pomodoroRemaining = getPomodoroDuration(pomodoroMode);
+        renderPomodoroTimer();
+    });
+    document.getElementById("pomodoro-skip")?.addEventListener("click", () => {
+        selectPomodoroMode(pomodoroMode === "focus" ? "short_break" : "focus");
+    });
+    document.getElementById("pomodoro-apply-settings")?.addEventListener("click", applyPomodoroSettings);
+    renderPomodoroTimer();
+    loadPomodoroSessions();
+    window.addEventListener("beforeunload", stopPomodoroInterval);
+}
+
 async function initializeDashboard() {
     initializeThemeToggle();
     displayCurrentDate();
@@ -2697,6 +2895,7 @@ async function initializeDashboard() {
     initializePriorityForm();
     initializeTodoForm();
     initializeStudyPlanner();
+    initializePomodoro();
 
     initializeNotificationSettings();
 
