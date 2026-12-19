@@ -183,6 +183,11 @@
 
                 <p class="nav-label">PRODUCTIVITY</p>
 
+                <a href="#todo-list" class="nav-link">
+                    <span>☑</span>
+                    To-Do List
+                </a>
+
                 <a href="#study-planner" class="nav-link">
                     <span>◫</span>
                     Study Planner
@@ -376,6 +381,20 @@
                     <div id="dashboard-priorities" class="empty-state">
                         <span>★</span>
                         <p>No high-priority items yet.</p>
+                    </div>
+                </section>
+
+                <section class="dashboard-panel">
+                    <div class="panel-heading">
+                        <div>
+                            <h2>My To-Do List</h2>
+                            <p>Tasks you still need to complete.</p>
+                        </div>
+                        <a href="#todo-list">View all</a>
+                    </div>
+                    <div id="dashboard-todos" class="empty-state">
+                        <span>☑</span>
+                        <p>No tasks added yet.</p>
                     </div>
                 </section>
 
@@ -814,6 +833,54 @@
 
                 <div id="priorities-list" class="priorities-list">
                     <div class="empty-state"><span>★</span><p>Your priorities will appear here.</p></div>
+                </div>
+            </section>
+
+            <!-- To-Do List -->
+            <section id="todo-list" class="placeholder-section">
+                <div class="section-heading">
+                    <h2>To-Do List</h2>
+                    <p>Keep track of everyday tasks, small steps and things you need to get done.</p>
+                </div>
+
+                <div class="todo-toolbar">
+                    <p><span id="todo-count">0</span> tasks</p>
+                    <button type="button" id="add-todo-button" class="primary-button">+ Add Task</button>
+                </div>
+
+                <div id="todo-message" class="form-message" role="status"></div>
+
+                <form id="todo-form" class="course-form" hidden>
+                    <input type="hidden" id="todo-id">
+                    <div class="form-heading">
+                        <h3 id="todo-form-title">Add a Task</h3>
+                        <button type="button" id="cancel-todo-button" class="secondary-button">Cancel</button>
+                    </div>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="todo-title">Task title *</label>
+                            <input type="text" id="todo-title" maxlength="160" placeholder="e.g. Review lecture notes" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="todo-due-date">Due date</label>
+                            <input type="date" id="todo-due-date">
+                        </div>
+                        <div class="form-group assignment-description-field">
+                            <label for="todo-description">Description</label>
+                            <textarea id="todo-description" rows="3" maxlength="2000" placeholder="Add details or a checklist in your own words..."></textarea>
+                        </div>
+                    </div>
+                    <button type="submit" id="save-todo-button" class="primary-button">Save Task</button>
+                </form>
+
+                <div class="todo-filters" role="group" aria-label="Filter tasks">
+                    <button type="button" class="todo-filter active" data-filter="all" aria-pressed="true">All</button>
+                    <button type="button" class="todo-filter" data-filter="pending" aria-pressed="false">Pending</button>
+                    <button type="button" class="todo-filter" data-filter="completed" aria-pressed="false">Completed</button>
+                </div>
+
+                <div id="todo-list-items" class="todo-list-items">
+                    <div class="empty-state"><span>☑</span><p>Your tasks will appear here.</p></div>
                 </div>
             </section>
 
