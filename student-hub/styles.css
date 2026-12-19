@@ -1392,3 +1392,119 @@ select:focus-visible {
     width: 100%;
     justify-content: center;
 }
+
+
+/* =========================
+   Assignments
+========================= */
+
+.assignment-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    margin: 20px 0;
+}
+
+.assignment-toolbar p {
+    color: var(--text-muted);
+    font-size: 0.9rem;
+}
+
+.assignment-toolbar span {
+    color: var(--text);
+    font-weight: 700;
+}
+
+.assignments-list {
+    display: grid;
+    gap: 14px;
+    margin-top: 20px;
+}
+
+.assignment-card {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 20px;
+    background: var(--card-background);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+}
+
+.assignment-card.is-completed { opacity: 0.72; }
+
+.assignment-card-title {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.assignment-card-title h3 {
+    color: var(--text);
+    font-size: 1rem;
+}
+
+.assignment-course,
+.assignment-description,
+.assignment-deadline {
+    margin-top: 8px;
+    color: var(--text-muted);
+    font-size: 0.84rem;
+}
+
+.assignment-description {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.assignment-status {
+    padding: 4px 9px;
+    border-radius: 20px;
+    font-size: 0.7rem;
+    font-weight: 700;
+}
+
+.assignment-status.pending,
+.assignment-status.completed {
+    background: rgba(101, 201, 165, 0.12);
+    color: var(--primary);
+}
+
+.assignment-status.overdue {
+    background: rgba(248, 113, 113, 0.12);
+    color: #fca5a5;
+}
+
+.assignment-card-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.assignment-card-actions button {
+    padding: 8px 11px;
+    font-size: 0.75rem;
+}
+
+.assignment-description-field { grid-column: 1 / -1; }
+
+.assignment-description-field textarea,
+#assignment-course {
+    width: 100%;
+    padding: 12px 14px;
+    background: var(--background-light);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font: inherit;
+}
+
+@media (max-width: 700px) {
+    .assignment-card { flex-direction: column; }
+    .assignment-card-actions { justify-content: flex-start; }
+    .assignment-toolbar { align-items: flex-start; flex-direction: column; }
+}
