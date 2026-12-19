@@ -564,12 +564,12 @@ async function loadAssignments() {
         updateStatistics();
     } catch (error) {
         console.error("Error loading assignments:", error);
-        container.innerHTML = \`
+        container.innerHTML = `
             <div class="empty-state">
                 <p>Unable to load your assignments.</p>
-                <span>\${escapeHTML(error.message)}</span>
+                <span>${escapeHTML(error.message)}</span>
             </div>
-        \`;
+        `;
     }
 }
 
@@ -581,13 +581,13 @@ function renderAssignments() {
     if (count) count.textContent = studentData.assignments.length;
 
     if (studentData.assignments.length === 0) {
-        container.innerHTML = \`
+        container.innerHTML = `
             <div class="empty-state">
                 <span>✓</span>
                 <p>No assignments yet.</p>
                 <span>Add your first assignment to keep track of deadlines.</span>
             </div>
-        \`;
+        `;
         return;
     }
 
@@ -600,26 +600,26 @@ function renderAssignments() {
         const dueDate = assignment.due_date ? new Date(assignment.due_date) : null;
         const overdue = dueDate && dueDate < new Date() && !assignment.completed;
 
-        return \`
-            <article class="assignment-card \${assignment.completed ? "is-completed" : ""}">
+        return `
+            <article class="assignment-card ${assignment.completed ? "is-completed" : ""}">
                 <div class="assignment-card-main">
                     <div class="assignment-card-title">
-                        <h3>\${escapeHTML(assignment.title)}</h3>
-                        <span class="assignment-status \${assignment.completed ? "completed" : overdue ? "overdue" : "pending"}">
-                            \${assignment.completed ? "Completed" : overdue ? "Overdue" : "Pending"}
+                        <h3>${escapeHTML(assignment.title)}</h3>
+                        <span class="assignment-status ${assignment.completed ? "completed" : overdue ? "overdue" : "pending"}">
+                            ${assignment.completed ? "Completed" : overdue ? "Overdue" : "Pending"}
                         </span>
                     </div>
-                    <p class="assignment-course">\${escapeHTML(getCourseName(assignment.course_id))}</p>
-                    \${assignment.description ? \`<p class="assignment-description">\${escapeHTML(assignment.description)}</p>\` : ""}
-                    <p class="assignment-deadline">Due: \${formatDate(assignment.due_date)}</p>
+                    <p class="assignment-course">${escapeHTML(getCourseName(assignment.course_id))}</p>
+                    ${assignment.description ? `<p class="assignment-description">${escapeHTML(assignment.description)}</p>` : ""}
+                    <p class="assignment-deadline">Due: ${formatDate(assignment.due_date)}</p>
                 </div>
                 <div class="assignment-card-actions">
-                    <button type="button" class="secondary-button toggle-assignment" data-id="\${escapeHTML(assignment.id)}">\${assignment.completed ? "Mark pending" : "Mark complete"}</button>
-                    <button type="button" class="secondary-button edit-assignment" data-id="\${escapeHTML(assignment.id)}">Edit</button>
-                    <button type="button" class="secondary-button delete-assignment" data-id="\${escapeHTML(assignment.id)}">Delete</button>
+                    <button type="button" class="secondary-button toggle-assignment" data-id="${escapeHTML(assignment.id)}">${assignment.completed ? "Mark pending" : "Mark complete"}</button>
+                    <button type="button" class="secondary-button edit-assignment" data-id="${escapeHTML(assignment.id)}">Edit</button>
+                    <button type="button" class="secondary-button delete-assignment" data-id="${escapeHTML(assignment.id)}">Delete</button>
                 </div>
             </article>
-        \`;
+        `;
     }).join("");
 }
 
@@ -671,7 +671,7 @@ function populateAssignmentCourses() {
     const selected = select.value;
     select.innerHTML = '<option value="">General / No course</option>' +
         studentData.courses.map(course =>
-            \`<option value="\${escapeHTML(course.id)}">\${escapeHTML(course.name)}</option>\`
+            `<option value="${escapeHTML(course.id)}">${escapeHTML(course.name)}</option>`
         ).join("");
     if (selected) select.value = selected;
 }
