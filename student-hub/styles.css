@@ -1976,3 +1976,110 @@ select:focus-visible {
     .todo-card { flex-direction: column; }
     .todo-card-actions { justify-content: flex-start; }
 }
+
+
+/* =========================
+   Light Theme
+========================= */
+
+:root[data-theme="light"] {
+    color-scheme: light;
+    --background: #f3f6f8;
+    --background-light: #e9eff3;
+    --sidebar-background: #ffffff;
+    --card-background: #ffffff;
+
+    --primary: #168765;
+    --primary-hover: #117453;
+    --secondary: #2563eb;
+
+    --text: #172b3a;
+    --text-muted: #5d6f7d;
+    --border: #d5dfe6;
+
+    --danger: #dc4c4c;
+    --success: #168765;
+}
+
+:root[data-theme="light"] body {
+    color-scheme: light;
+}
+
+:root[data-theme="light"] .theme-toggle {
+    background: #edf3f5;
+    color: #203747;
+    border-color: #d5dfe6;
+}
+
+:root[data-theme="light"] .theme-toggle:hover {
+    background: #e1ebef;
+}
+
+:root[data-theme="light"] .sidebar .nav-link.active,
+:root[data-theme="light"] .sidebar .nav-link:hover {
+    background: #e7f3ef;
+    color: #126b50;
+}
+
+:root[data-theme="light"] .overview-card,
+:root[data-theme="light"] .course-card,
+:root[data-theme="light"] .assignment-card,
+:root[data-theme="light"] .exam-card,
+:root[data-theme="light"] .priority-card,
+:root[data-theme="light"] .todo-task-card {
+    box-shadow: 0 4px 18px rgba(25, 45, 60, 0.06);
+}
+
+:root[data-theme="light"] .welcome-banner {
+    background: linear-gradient(115deg, #e0f2eb, #eaf2f7 65%, #ffffff);
+    border-color: #c4e1d5;
+    color: #24483d;
+}
+
+:root[data-theme="light"] input,
+:root[data-theme="light"] select,
+:root[data-theme="light"] textarea {
+    background-color: #ffffff;
+    color: var(--text);
+    border-color: var(--border);
+}
+
+:root[data-theme="light"] input::placeholder,
+:root[data-theme="light"] textarea::placeholder {
+    color: #8493a0;
+}
+
+:root[data-theme="light"] .sidebar-footer {
+    border-color: var(--border);
+}
+
+:root[data-theme="light"] .empty-state {
+    color: var(--text-muted);
+}
+
+/* Theme toggle */
+.theme-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 10px;
+    width: 100%;
+    margin-bottom: 18px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: var(--card-background);
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 600;
+    text-align: left;
+    transition: background var(--transition), border-color var(--transition), color var(--transition);
+}
+
+.theme-toggle-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    font-size: 17px;
+}
