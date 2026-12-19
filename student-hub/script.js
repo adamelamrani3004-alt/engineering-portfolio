@@ -1,12 +1,8 @@
-// =========================
-// Student Hub - Main Script
-// =========================
+// ==========================================
+// STUDENT HUB - MAIN SCRIPT
+// ==========================================
 
 const STORAGE_KEY = "studentHubData";
-
-// =========================
-// Initial Data
-// =========================
 
 const defaultData = {
     courses: [],
@@ -25,9 +21,11 @@ const defaultNotificationPreferences = {
     timezone: "Africa/Casablanca"
 };
 
-// =========================
-// Load and Save Data
-// =========================
+let studentData = loadData();
+
+// ==========================================
+// LOCAL STORAGE
+// ==========================================
 
 function loadData() {
     try {
@@ -37,11 +35,9 @@ function loadData() {
             return { ...defaultData };
         }
 
-        const parsedData = JSON.parse(savedData);
-
         return {
             ...defaultData,
-            ...parsedData
+            ...JSON.parse(savedData)
         };
 
     } catch (error) {
@@ -57,11 +53,9 @@ function saveData() {
     );
 }
 
-let studentData = loadData();
-
-// =========================
-// Supabase Helpers
-// =========================
+// ==========================================
+// SUPABASE
+// ==========================================
 
 function getSupabaseClient() {
     if (typeof supabaseClient !== "undefined") {
@@ -80,9 +74,7 @@ async function getCurrentUser() {
 
     const { data, error } = await client.auth.getUser();
 
-    if (error) {
-        throw error;
-    }
+    if (error) throw error;
 
     if (!data.user) {
         throw new Error("You must be logged in.");
@@ -91,18 +83,75 @@ async function getCurrentUser() {
     return data.user;
 }
 
-// =========================
-// Current Date
-// =========================
+// ==========================================
+// GENERAL HELPERS
+// ==========================================
+
+function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, character => {
+        const entities = {
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#039;"
+        };
+
+        return entities[character];
+    });
+}
+
+function formatDate(dateString) {
+    if (!dateString) return "No date";
+
+    const date = new Date(dateString);
+
+    if (Number.isNaN(date.getTime())) {
+        return "Invalid date";
+    }
+
+    return date.toLocaleDateString("en-US", {
+        day: "numeric",
+        month: "short",
+        year: "numeric"
+    });
+}
+
+function formatDateTime(dateString) {
+    if (!dateString) return "Date unavailable";
+
+    const date = new Date(dateString);
+
+    if (Number.isNaN(date.getTime())) {
+        return "Invalid date";
+    }
+
+    return date.toLocaleString("en-US", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit"
+    });
+}
+
+function showMessage(element, message, type = "success") {
+    if (!element) return;
+
+    element.textContent = message;
+    element.className = `form-message ${type}`;
+}
+
+// ==========================================
+// CURRENT DATE
+// ==========================================
 
 function displayCurrentDate() {
-    const dateElement = document.getElementById("current-date");
+    const element = document.getElementById("current-date");
 
-    if (!dateElement) return;
+    if (!element) return;
 
-    const today = new Date();
-
-    dateElement.textContent = today.toLocaleDateString("en-US", {
+    element.textContent = new Date().toLocaleDateString("en-US", {
         weekday: "long",
         year: "numeric",
         month: "long",
@@ -110,9 +159,9 @@ function displayCurrentDate() {
     });
 }
 
-// =========================
-// Dashboard Statistics
-// =========================
+// ==========================================
+// DASHBOARD STATISTICS
+// ==========================================
 
 function updateStatistics() {
     const coursesCount = document.getElementById("courses-count");
@@ -125,11 +174,11 @@ function updateStatistics() {
     }
 
     if (assignmentsCount) {
-        const pendingAssignments = studentData.assignments.filter(
+        const pending = studentData.assignments.filter(
             assignment => assignment.completed !== true
         );
 
-        assignmentsCount.textContent = pendingAssignments.length;
+        assignmentsCount.textContent = pending.length;
     }
 
     if (examsCount) {
@@ -156,51 +205,55 @@ function updateStatistics() {
     }
 }
 
-// =========================
-// Today's Schedule
-// =========================
+// ==========================================
+// TODAY'S SCHEDULE
+// ==========================================
 
 function displayTodaySchedule() {
-    const scheduleContainer = document.getElementById("today-schedule");
+    const container = document.getElementById("today-schedule");
 
-    if (!scheduleContainer) return;
+    if (!container) return;
 
-    scheduleContainer.innerHTML = 
+    container.innerHTML = `
         <div class="empty-state">
+            <span>▦</span>
             <p>No classes scheduled for today.</p>
             <span>Your timetable will appear here.</span>
         </div>
-    ;
+    `;
 }
 
-// =========================
-// Upcoming Assignments
-// =========================
+// ==========================================
+// UPCOMING ASSIGNMENTS
+// ==========================================
 
 function displayUpcomingAssignments() {
-    const assignmentsContainer = document.getElementById(
+    const container = document.getElementById(
         "upcoming-assignments"
     );
 
-    if (!assignmentsContainer) return;
+    if (!container) return;
 
-    const upcomingAssignments = studentData.assignments
+    const upcoming = studentData.assignments
         .filter(assignment => assignment.completed !== true)
-        .sort((a, b) => new Date(a.dueDate) - new Date(b.dueDate))
+        .sort((a, b) => {
+            return new Date(a.dueDate) - new Date(b.dueDate);
+        })
         .slice(0, 5);
 
-    if (upcomingAssignments.length === 0) {
-        assignmentsContainer.innerHTML = 
+    if (upcoming.length === 0) {
+        container.innerHTML = `
             <div class="empty-state">
+                <span>✓</span>
                 <p>No upcoming assignments.</p>
                 <span>You're all caught up!</span>
             </div>
-        ;
+        `;
 
         return;
     }
 
-    assignmentsContainer.innerHTML = upcomingAssignments.map(assignment => 
+    container.innerHTML = upcoming.map(assignment => `
         <div class="assignment-item">
             <div>
                 <h4>${escapeHTML(assignment.title)}</h4>
@@ -211,12 +264,278 @@ function displayUpcomingAssignments() {
                 ${formatDate(assignment.dueDate)}
             </div>
         </div>
-    ).join("");
+    `).join("");
 }
 
-// =========================
-// Notification Elements
-// =========================
+// ==========================================
+// COURSES
+// ==========================================
+
+async function loadCourses() {
+    const client = getSupabaseClient();
+    const container = document.getElementById("courses-list");
+
+    if (!client || !container) return;
+
+    try {
+        const user = await getCurrentUser();
+
+        const { data, error } = await client
+            .from("courses")
+            .select("*")
+            .eq("user_id", user.id)
+            .order("created_at", { ascending: false });
+
+        if (error) throw error;
+
+        studentData.courses = data || [];
+
+        renderCourses();
+        updateStatistics();
+
+    } catch (error) {
+        console.error("Error loading courses:", error);
+
+        container.innerHTML = `
+            <div class="empty-state">
+                <p>Unable to load your courses.</p>
+            </div>
+        `;
+    }
+}
+
+function renderCourses() {
+    const container = document.getElementById("courses-list");
+    const count = document.getElementById("course-list-count");
+
+    if (!container) return;
+
+    if (count) {
+        count.textContent = studentData.courses.length;
+    }
+
+    if (studentData.courses.length === 0) {
+        container.innerHTML = `
+            <div class="empty-state">
+                <span>▤</span>
+                <p>You haven't added any courses yet.</p>
+            </div>
+        `;
+
+        return;
+    }
+
+    container.innerHTML = studentData.courses.map(course => `
+        <article class="overview-card course-card">
+            <h3>${escapeHTML(course.name)}</h3>
+            <p>${escapeHTML(course.code || "No course code")}</p>
+            <p>${escapeHTML(course.instructor || "No instructor")}</p>
+            <p>${escapeHTML(course.credits ?? 0)} credits</p>
+
+            <div class="course-actions">
+                <button
+                    type="button"
+                    class="secondary-button edit-course"
+                    data-id="${escapeHTML(course.id)}"
+                >
+                    Edit
+                </button>
+
+                <button
+                    type="button"
+                    class="secondary-button delete-course"
+                    data-id="${escapeHTML(course.id)}"
+                >
+                    Delete
+                </button>
+            </div>
+        </article>
+    `).join("");
+}
+
+function initializeCourseForm() {
+    const form = document.getElementById("course-form");
+    const addButton = document.getElementById("add-course-button");
+    const cancelButton = document.getElementById("cancel-course-button");
+    const container = document.getElementById("courses-list");
+
+    if (!form) return;
+
+    if (addButton) {
+        addButton.addEventListener("click", () => {
+            form.reset();
+
+            document.getElementById("course-id").value = "";
+
+            const title = document.getElementById("course-form-title");
+
+            if (title) title.textContent = "Add a Course";
+
+            form.hidden = false;
+            form.scrollIntoView({ behavior: "smooth" });
+        });
+    }
+
+    if (cancelButton) {
+        cancelButton.addEventListener("click", () => {
+            form.hidden = true;
+            form.reset();
+        });
+    }
+
+    form.addEventListener("submit", saveCourse);
+
+    if (container) {
+        container.addEventListener("click", async event => {
+            const editButton = event.target.closest(".edit-course");
+            const deleteButton = event.target.closest(".delete-course");
+
+            if (editButton) {
+                editCourse(editButton.dataset.id);
+            }
+
+            if (deleteButton) {
+                await deleteCourse(deleteButton.dataset.id);
+            }
+        });
+    }
+}
+
+async function saveCourse(event) {
+    event.preventDefault();
+
+    const client = getSupabaseClient();
+    const form = document.getElementById("course-form");
+    const message = document.getElementById("course-message");
+    const button = document.getElementById("save-course-button");
+
+    if (!client) return;
+
+    const name = document.getElementById("course-name").value.trim();
+
+    if (!name) {
+        showMessage(message, "Please enter a course name.", "error");
+        return;
+    }
+
+    const courseId = document.getElementById("course-id").value;
+
+    const course = {
+        name,
+        code: document.getElementById("course-code").value.trim() || null,
+        instructor: document.getElementById("course-instructor").value.trim() || null,
+        credits: Number(document.getElementById("course-credits").value) || 0
+    };
+
+    if (button) {
+        button.disabled = true;
+        button.textContent = "Saving...";
+    }
+
+    try {
+        const user = await getCurrentUser();
+
+        let query;
+
+        if (courseId) {
+            query = client
+                .from("courses")
+                .update(course)
+                .eq("id", courseId)
+                .eq("user_id", user.id);
+        } else {
+            query = client
+                .from("courses")
+                .insert({
+                    ...course,
+                    user_id: user.id
+                });
+        }
+
+        const { error } = await query;
+
+        if (error) throw error;
+
+        showMessage(message, "Course saved successfully.");
+
+        form.reset();
+        form.hidden = true;
+
+        await loadCourses();
+
+    } catch (error) {
+        console.error("Error saving course:", error);
+        showMessage(message, error.message, "error");
+
+    } finally {
+        if (button) {
+            button.disabled = false;
+            button.textContent = "Save Course";
+        }
+    }
+}
+
+function editCourse(courseId) {
+    const course = studentData.courses.find(
+        item => String(item.id) === String(courseId)
+    );
+
+    if (!course) return;
+
+    document.getElementById("course-id").value = course.id;
+    document.getElementById("course-name").value = course.name || "";
+    document.getElementById("course-code").value = course.code || "";
+    document.getElementById("course-instructor").value = course.instructor || "";
+    document.getElementById("course-credits").value = course.credits ?? "";
+
+    const form = document.getElementById("course-form");
+    const title = document.getElementById("course-form-title");
+
+    if (title) title.textContent = "Edit Course";
+
+    form.hidden = false;
+    form.scrollIntoView({ behavior: "smooth" });
+}
+
+async function deleteCourse(courseId) {
+    if (!confirm("Are you sure you want to delete this course?")) {
+        return;
+    }
+
+    const client = getSupabaseClient();
+
+    try {
+        const user = await getCurrentUser();
+
+        const { error } = await client
+            .from("courses")
+            .delete()
+            .eq("id", courseId)
+            .eq("user_id", user.id);
+
+        if (error) throw error;
+
+        await loadCourses();
+
+        showMessage(
+            document.getElementById("course-message"),
+            "Course deleted successfully."
+        );
+
+    } catch (error) {
+        console.error("Error deleting course:", error);
+
+        showMessage(
+            document.getElementById("course-message"),
+            error.message,
+            "error"
+        );
+    }
+}
+
+// ==========================================
+// NOTIFICATION ELEMENTS
+// ==========================================
 
 function getNotificationElements() {
     return {
@@ -232,40 +551,30 @@ function getNotificationElements() {
     };
 }
 
-// =========================
-// Notification Messages
-// =========================
-
 function showNotificationMessage(message, type = "info") {
-    const elements = getNotificationElements();
+    const element = getNotificationElements().message;
 
-    if (!elements.message) return;
+    if (!element) return;
 
-    elements.message.textContent = message;
+    element.textContent = message;
 
     if (type === "success") {
-        elements.message.style.color = "#65c9a5";
+        element.style.color = "#65c9a5";
     } else if (type === "error") {
-        elements.message.style.color = "#fca5a5";
+        element.style.color = "#fca5a5";
     } else {
-        elements.message.style.color = "#a9b6c5";
+        element.style.color = "#a9b6c5";
     }
 }
 
-// =========================
-// Load Notification Settings
-// =========================
+// ==========================================
+// LOAD NOTIFICATION PREFERENCES
+// ==========================================
 
 async function loadNotificationSettings() {
     const client = getSupabaseClient();
 
-    if (!client) {
-        showNotificationMessage(
-            "Unable to connect to Supabase.",
-            "error"
-        );
-        return;
-    }
+    if (!client) return;
 
     try {
         const user = await getCurrentUser();
@@ -276,13 +585,11 @@ async function loadNotificationSettings() {
             .eq("user_id", user.id)
             .maybeSingle();
 
-        if (error) {
-            throw error;
-        }
+        if (error) throw error;
 
-        const preferences = data || defaultNotificationPreferences;
-
-        applyNotificationPreferences(preferences);
+        applyNotificationPreferences(
+            data || defaultNotificationPreferences
+        );
 
         await loadNotificationHistory();
 
@@ -292,15 +599,11 @@ async function loadNotificationSettings() {
         console.error("Error loading notification settings:", error);
 
         showNotificationMessage(
-            "Could not load your notification settings. Please refresh the page.",
+            "Could not load your notification settings.",
             "error"
         );
     }
 }
-
-// =========================
-// Apply Notification Settings
-// =========================
 
 function applyNotificationPreferences(preferences) {
     const elements = getNotificationElements();
@@ -339,9 +642,9 @@ function applyNotificationPreferences(preferences) {
     );
 }
 
-// =========================
-// Collect Notification Settings
-// =========================
+// ==========================================
+// SAVE NOTIFICATION PREFERENCES
+// ==========================================
 
 function collectNotificationPreferences() {
     const elements = getNotificationElements();
@@ -362,19 +665,12 @@ function collectNotificationPreferences() {
     };
 }
 
-// =========================
-// Save Notification Settings
-// =========================
-
 async function saveNotificationSettings() {
     const client = getSupabaseClient();
     const elements = getNotificationElements();
 
     if (!client) {
-        showNotificationMessage(
-            "Supabase is not available.",
-            "error"
-        );
+        showNotificationMessage("Supabase is unavailable.", "error");
         return;
     }
 
@@ -388,7 +684,7 @@ async function saveNotificationSettings() {
 
     if (anyChannelEnabled && preferences.reminder_days.length === 0) {
         showNotificationMessage(
-            "Please select at least one reminder interval.",
+            "Select at least one reminder interval.",
             "error"
         );
         return;
@@ -400,15 +696,17 @@ async function saveNotificationSettings() {
         Notification.permission === "denied"
     ) {
         showNotificationMessage(
-            "Browser notifications are blocked in your browser. Change your browser permissions to enable them.",
+            "Browser notifications are blocked in your browser settings.",
             "error"
         );
         return;
     }
 
-    if (elements.saveButton) {
-        elements.saveButton.disabled = true;
-        elements.saveButton.textContent = "Saving...";
+    const button = elements.saveButton;
+
+    if (button) {
+        button.disabled = true;
+        button.textContent = "Saving...";
     }
 
     try {
@@ -427,63 +725,52 @@ async function saveNotificationSettings() {
                 }
             );
 
-        if (error) {
-            throw error;
-        }
+        if (error) throw error;
 
         showNotificationMessage(
-            "Your notification preferences have been saved successfully.",
+            "Your notification preferences have been saved.",
             "success"
         );
 
     } catch (error) {
-        console.error("Error saving notification settings:", error);
+        console.error("Error saving preferences:", error);
 
         showNotificationMessage(
-            error.message || "Could not save your notification settings.",
+            error.message || "Unable to save preferences.",
             "error"
         );
 
     } finally {
-        if (elements.saveButton) {
-            elements.saveButton.disabled = false;
-            elements.saveButton.textContent = "Save Preferences";
+        if (button) {
+            button.disabled = false;
+            button.textContent = "Save Notification Preferences";
         }
     }
 }
 
-// =========================
-// Browser Notification Permission
-// =========================
+// ==========================================
+// BROWSER NOTIFICATIONS
+// ==========================================
 
 function updateBrowserPermissionButton() {
-    const elements = getNotificationElements();
+    const button = getNotificationElements().permissionButton;
 
-    if (!elements.permissionButton) return;
+    if (!button) return;
 
     if (!("Notification" in window)) {
-        elements.permissionButton.textContent =
-            "Browser notifications unavailable";
-
-        elements.permissionButton.disabled = true;
+        button.textContent = "Notifications unavailable";
+        button.disabled = true;
         return;
     }
 
-    switch (Notification.permission) {
-        case "granted":
-            elements.permissionButton.textContent =
-                "Browser notifications enabled";
-            break;
+    const labels = {
+        granted: "Browser notifications enabled",
+        denied: "Browser notifications blocked",
+        default: "Enable Browser Notifications"
+    };
 
-        case "denied":
-            elements.permissionButton.textContent =
-                "Browser notifications blocked";
-            break;
-
-        default:
-            elements.permissionButton.textContent =
-                "Enable Browser Notifications";
-    }
+    button.textContent = labels[Notification.permission];
+    button.disabled = Notification.permission === "granted";
 }
 
 async function requestBrowserPermission() {
@@ -505,22 +792,19 @@ async function requestBrowserPermission() {
                 "Browser notification permission granted.",
                 "success"
             );
-
         } else if (permission === "denied") {
             showNotificationMessage(
-                "Permission denied. You can change this in your browser settings.",
+                "Permission denied. Check your browser settings.",
                 "error"
             );
-
         } else {
             showNotificationMessage(
-                "Notification permission was not granted.",
-                "info"
+                "Notification permission was not granted."
             );
         }
 
     } catch (error) {
-        console.error("Browser notification error:", error);
+        console.error("Browser permission error:", error);
 
         showNotificationMessage(
             "Could not request browser notification permission.",
@@ -529,9 +813,9 @@ async function requestBrowserPermission() {
     }
 }
 
-// =========================
-// Load Notification History
-// =========================
+// ==========================================
+// NOTIFICATION HISTORY
+// ==========================================
 
 async function loadNotificationHistory() {
     const client = getSupabaseClient();
@@ -545,93 +829,80 @@ async function loadNotificationHistory() {
         const { data, error } = await client
             .from("notification_logs")
             .select(
-                event_type,
-                channel,
-                scheduled_for,
-                sent_at,
-                status,
-                error_message,
-                created_at
+                "event_type, channel, scheduled_for, sent_at, status, error_message, created_at"
             )
             .eq("user_id", user.id)
             .order("created_at", { ascending: false })
             .limit(10);
 
-        if (error) {
-            throw error;
-        }
+        if (error) throw error;
 
         displayNotificationHistory(data || []);
 
     } catch (error) {
         console.error("Error loading notification history:", error);
 
-        elements.history.innerHTML = 
+        elements.history.innerHTML = `
             <div class="empty-state">
                 <p>Unable to load notification history.</p>
             </div>
-        ;
+        `;
     }
 }
 
-// =========================
-// Display Notification History
-// =========================
-
 function displayNotificationHistory(logs) {
-    const elements = getNotificationElements();
+    const container = getNotificationElements().history;
 
-    if (!elements.history) return;
+    if (!container) return;
 
     if (logs.length === 0) {
-        elements.history.innerHTML = 
+        container.innerHTML = `
             <div class="empty-state">
                 <span>🔔</span>
                 <p>No notification activity yet.</p>
                 <span>Your notification history will appear here.</span>
             </div>
-        ;
+        `;
 
         return;
     }
 
-    elements.history.innerHTML = logs.map(log => {
+    const statusLabels = {
+        sent: "Sent",
+        pending: "Pending",
+        failed: "Failed"
+    };
+
+    container.innerHTML = logs.map(log => {
         const status = String(log.status || "pending").toLowerCase();
 
-        const statusLabels = {
-            sent: "Sent",
-            pending: "Pending",
-            failed: "Failed"
-        };
-
-        const channel = escapeHTML(log.channel || "Unknown");
-        const eventType = escapeHTML(log.event_type || "Reminder");
-
-        const date = formatDateTime(
-            log.sent_at || log.scheduled_for || log.created_at
-        );
-
-        const statusLabel = statusLabels[status] || escapeHTML(status);
-
-        return 
+        return `
             <div class="notification-option">
                 <div class="notification-option-info">
                     <span class="notification-icon">🔔</span>
 
                     <div>
-                        <h4>${eventType}</h4>
-                        <p>${channel} · ${date}</p>
-                        <span class="channel-status">${statusLabel}</span>
+                        <h4>${escapeHTML(log.event_type || "Reminder")}</h4>
+                        <p>
+                            ${escapeHTML(log.channel || "Unknown")}
+                            ·
+                            ${formatDateTime(
+                                log.sent_at || log.scheduled_for || log.created_at
+                            )}
+                        </p>
+                        <span class="channel-status">
+                            ${escapeHTML(statusLabels[status] || status)}
+                        </span>
                     </div>
                 </div>
             </div>
-        ;
+        `;
     }).join("");
 }
 
-// =========================
-// Notification Event Listeners
-// =========================
+// ==========================================
+// NOTIFICATION EVENT LISTENERS
+// ==========================================
 
 function initializeNotificationSettings() {
     const elements = getNotificationElements();
@@ -651,77 +922,178 @@ function initializeNotificationSettings() {
     }
 }
 
-// =========================
-// Helper Functions
-// =========================
+// ==========================================
+// CALENDAR
+// ==========================================
 
-function escapeHTML(value) {
-    return String(value).replace(/[&<>"']/g, character => {
-        const entities = {
-            "&": "&amp;",
-            "<": "&lt;",
-            ">": "&gt;",
-            '"': "&quot;",
-            "'": "&#039;"
-        };
+let calendarDate = new Date();
 
-        return entities[character];
+async function renderCalendar() {
+    const container = document.getElementById("calendar-container");
+    const monthHeading = document.getElementById("calendar-month");
+
+    if (!container || !monthHeading) return;
+
+    const year = calendarDate.getFullYear();
+    const month = calendarDate.getMonth();
+
+    monthHeading.textContent = calendarDate.toLocaleDateString("en-US", {
+        month: "long",
+        year: "numeric"
     });
-}
 
-function formatDate(dateString) {
-    if (!dateString) return "No date";
+    const client = getSupabaseClient();
+    let events = [];
 
-    const date = new Date(dateString + "T00:00:00");
+    if (client) {
+        try {
+            const user = await getCurrentUser();
 
-    if (Number.isNaN(date.getTime())) {
-        return "Invalid date";
+            const firstDay = new Date(year, month, 1);
+            const lastDay = new Date(year, month + 1, 0);
+
+            const { data, error } = await client
+                .from("calendar_events")
+                .select("*")
+                .eq("user_id", user.id)
+                .gte("start_date", firstDay.toISOString().slice(0, 10))
+                .lte("start_date", lastDay.toISOString().slice(0, 10));
+
+            if (error) throw error;
+
+            events = data || [];
+
+        } catch (error) {
+            console.error("Calendar loading error:", error);
+        }
     }
 
-    return date.toLocaleDateString("en-US", {
-        day: "numeric",
-        month: "short"
-    });
-}
+    const firstWeekday = new Date(year, month, 1).getDay();
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
 
-function formatDateTime(dateString) {
-    if (!dateString) return "Date unavailable";
+    let html = `
+        <div class="calendar-grid">
+            ${["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
+                .map(day => `<div class="calendar-day-heading">${day}</div>`)
+                .join("")}
+    `;
 
-    const date = new Date(dateString);
-
-    if (Number.isNaN(date.getTime())) {
-        return "Invalid date";
+    for (let i = 0; i < firstWeekday; i++) {
+        html += `<div class="calendar-day empty"></div>`;
     }
 
-    return date.toLocaleString("en-US", {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-        hour: "2-digit",
-        minute: "2-digit"
+    for (let day = 1; day <= daysInMonth; day++) {
+        const dateString = [
+            year,
+            String(month + 1).padStart(2, "0"),
+            String(day).padStart(2, "0")
+        ].join("-");
+
+        const isToday =
+            new Date().toDateString() ===
+            new Date(year, month, day).toDateString();
+
+        const dayEvents = events.filter(event => {
+            const eventDate = event.start_date ||
+                (event.starts_at ? event.starts_at.slice(0, 10) : "");
+
+            return eventDate === dateString;
+        });
+
+        html += `
+            <div class="calendar-day ${isToday ? "today" : ""}">
+                <span class="calendar-day-number">${day}</span>
+
+                ${dayEvents.map(event => `
+                    <div class="calendar-event">
+                        ${escapeHTML(event.title)}
+                    </div>
+                `).join("")}
+            </div>
+        `;
+    }
+
+    html += `</div>`;
+
+    container.innerHTML = html;
+}
+
+function initializeCalendar() {
+    const previous = document.getElementById("previous-month");
+    const next = document.getElementById("next-month");
+
+    if (previous) {
+        previous.addEventListener("click", () => {
+            calendarDate.setMonth(calendarDate.getMonth() - 1);
+            renderCalendar();
+        });
+    }
+
+    if (next) {
+        next.addEventListener("click", () => {
+            calendarDate.setMonth(calendarDate.getMonth() + 1);
+            renderCalendar();
+        });
+    }
+
+    renderCalendar();
+
+    const googleButton = document.getElementById(
+        "google-calendar-connect"
+    );
+
+    const outlookButton = document.getElementById(
+        "outlook-calendar-connect"
+    );
+
+    [googleButton, outlookButton].forEach(button => {
+        if (button) {
+            button.addEventListener("click", () => {
+                alert(
+                    "External calendar synchronization has not been configured yet."
+                );
+            });
+        }
     });
 }
 
-// =========================
-// Initialize Dashboard
-// =========================
+// ==========================================
+// INITIALIZE DASHBOARD
+// ==========================================
 
 async function initializeDashboard() {
     displayCurrentDate();
+
     updateStatistics();
+
     displayTodaySchedule();
+
     displayUpcomingAssignments();
+
+    initializeCourseForm();
 
     initializeNotificationSettings();
 
-    await loadNotificationSettings();
+    initializeCalendar();
+
+    await Promise.all([
+        loadCourses(),
+        loadNotificationSettings()
+    ]);
+
+    updateStatistics();
 }
 
-// =========================
-// Page Initialization
-// =========================
+// ==========================================
+// PAGE INITIALIZATION
+// ==========================================
 
-document.addEventListener(
-    "DOMContentLoaded",
-    initializeDashboard
-);
+if (document.readyState === "loading") {
+    document.addEventListener(
+        "DOMContentLoaded",
+        initializeDashboard,
+        { once: true }
+    );
+} else {
+    initializeDashboard();
+}
