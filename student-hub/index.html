@@ -689,8 +689,63 @@
 
             <!-- Grades -->
             <section id="grades" class="placeholder-section">
-                <h2>Grade Calculator</h2>
-                <p>Your grade calculator will appear here.</p>
+                <div class="section-heading">
+                    <h2>Grade Calculator</h2>
+                    <p>Record assessment results and calculate your weighted average for each course.</p>
+                </div>
+
+                <div class="grade-summary-grid">
+                    <article class="overview-card">
+                        <p>Courses with grades</p>
+                        <h3 id="graded-course-count">0</h3>
+                    </article>
+                    <article class="overview-card">
+                        <p>Overall average</p>
+                        <h3 id="overall-grade-average">—</h3>
+                    </article>
+                </div>
+
+                <div class="grade-toolbar">
+                    <p><span id="grade-entry-count">0</span> assessment results</p>
+                    <button type="button" id="add-grade-button" class="primary-button">+ Add Result</button>
+                </div>
+
+                <div id="grade-message" class="form-message" role="status"></div>
+
+                <form id="grade-form" class="course-form" hidden>
+                    <div class="form-heading">
+                        <h3>Add an Assessment Result</h3>
+                        <button type="button" id="cancel-grade-button" class="secondary-button">Cancel</button>
+                    </div>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="grade-course">Course *</label>
+                            <select id="grade-course" required><option value="">Select a course</option></select>
+                        </div>
+                        <div class="form-group">
+                            <label for="grade-title">Assessment *</label>
+                            <input type="text" id="grade-title" maxlength="120" placeholder="e.g. Midterm exam" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="grade-score">Your score *</label>
+                            <input type="number" id="grade-score" min="0" step="0.01" placeholder="e.g. 15" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="grade-max-score">Maximum score *</label>
+                            <input type="number" id="grade-max-score" min="0.01" step="0.01" value="20" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="grade-weight">Weight (%) *</label>
+                            <input type="number" id="grade-weight" min="0.01" max="100" step="0.01" placeholder="e.g. 40" required>
+                        </div>
+                    </div>
+                    <p class="grade-form-hint">The weight is this assessment's contribution to the course average. The weights of all assessments in a course should total 100% for a final average.</p>
+                    <button type="submit" id="save-grade-button" class="primary-button">Save Result</button>
+                </form>
+
+                <div id="grades-list" class="grades-list">
+                    <div class="empty-state"><span>▧</span><p>Your assessment results will appear here.</p></div>
+                </div>
             </section>
 
             <!-- Study Planner -->
