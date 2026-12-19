@@ -1004,10 +1004,7 @@
             </section>
 
             <!-- Notes -->
-            <section id="notes" class="placeholder-section">
-                <h2>Notes</h2>
-                <p>Your note-taking area will appear here.</p>
-            </section>
+            <section id="notes" class="placeholder-section"><div class="section-heading"><h2>Notes</h2><p>Keep lecture notes, ideas and useful explanations together.</p></div><div class="notes-toolbar"><input id="notes-search" type="search" placeholder="Search your notes..." aria-label="Search notes"><button type="button" id="add-note-button" class="primary-button">+ New Note</button></div><div id="notes-message" class="form-message" role="status"></div><form id="note-form" class="course-form" hidden><input type="hidden" id="note-id"><div class="form-heading"><h3 id="note-form-title">New Note</h3><button type="button" id="cancel-note-button" class="secondary-button">Cancel</button></div><div class="form-grid"><div class="form-group"><label for="note-title">Title *</label><input id="note-title" maxlength="160" required></div><div class="form-group"><label for="note-course">Course</label><select id="note-course"><option value="">Personal note</option></select></div><div class="form-group"><label for="note-category">Category</label><select id="note-category"><option>Lecture</option><option>Revision</option><option>Idea</option><option>Reference</option><option>Personal</option></select></div><div class="form-group study-session-description"><label for="note-content">Content *</label><textarea id="note-content" rows="7" maxlength="20000" required></textarea></div></div><button type="submit" class="primary-button" id="save-note-button">Save Note</button></form><div id="notes-list" class="notes-grid"><div class="empty-state"><p>Your notes will appear here.</p></div></div></section>
 
 
             <!-- Notifications -->
@@ -1357,27 +1354,15 @@
 
 
             <!-- Projects -->
-            <section id="projects" class="placeholder-section">
-                <h2>My Projects</h2>
-                <p>Organize your ideas, projects and personal achievements.</p>
-            </section>
+            <section id="projects" class="placeholder-section"><div class="section-heading"><h2>My Projects</h2><p>Plan personal, academic and technical projects and track their progress.</p></div><div class="projects-toolbar"><p><strong id="project-count">0</strong> projects</p><button type="button" id="add-project-button" class="primary-button">+ New Project</button></div><div id="project-message" class="form-message" role="status"></div><form id="project-form" class="course-form" hidden><input type="hidden" id="project-id"><div class="form-heading"><h3 id="project-form-title">New Project</h3><button type="button" id="cancel-project-button" class="secondary-button">Cancel</button></div><div class="form-grid"><div class="form-group"><label for="project-title">Project title *</label><input id="project-title" maxlength="160" required></div><div class="form-group"><label for="project-course">Related course</label><select id="project-course"><option value="">Personal project</option></select></div><div class="form-group"><label for="project-status">Status</label><select id="project-status"><option value="planned">Planned</option><option value="in_progress">In progress</option><option value="on_hold">On hold</option><option value="completed">Completed</option></select></div><div class="form-group"><label for="project-priority">Priority</label><select id="project-priority"><option value="medium">Medium</option><option value="high">High</option><option value="low">Low</option></select></div><div class="form-group"><label for="project-progress">Progress (%)</label><input id="project-progress" type="number" min="0" max="100" value="0" required></div><div class="form-group"><label for="project-due-date">Target date</label><input id="project-due-date" type="date"></div><div class="form-group study-session-description"><label for="project-description">Description</label><textarea id="project-description" rows="3" maxlength="3000"></textarea></div></div><button type="submit" class="primary-button" id="save-project-button">Save Project</button></form><div id="projects-list" class="projects-grid"></div></section>
 
 
             <!-- Analytics -->
-            <section id="analytics" class="placeholder-section">
-                <h2>Analytics & Performance</h2>
-                <p>Visualize your academic progress and achievements.</p>
-            </section>
+            <section id="analytics" class="placeholder-section"><div class="section-heading"><h2>Analytics & Performance</h2><p>A clear overview of your academic activity and progress.</p></div><div class="analytics-summary-grid"><article class="overview-card"><p>Assignment completion</p><h3 id="analytics-assignment-rate">0%</h3></article><article class="overview-card"><p>Average grade</p><h3 id="analytics-average-grade">—</h3></article><article class="overview-card"><p>Completed study sessions</p><h3 id="analytics-study-count">0</h3></article><article class="overview-card"><p>Active projects</p><h3 id="analytics-active-projects">0</h3></article></div><div class="analytics-panels"><div class="settings-card"><h3>Course performance</h3><div id="analytics-grades-chart" class="analytics-bars"></div></div><div class="settings-card"><h3>Study activity</h3><div id="analytics-study-chart" class="analytics-bars"></div></div></div></section>
 
 
             <!-- AI Assistant -->
-            <section id="ai-assistant" class="placeholder-section">
-                <h2>AI Academic Assistant</h2>
-                <p>
-                    Your intelligent study assistant will analyze your
-                    academic activity and provide personalized advice.
-                </p>
-            </section>
+            <section id="ai-assistant" class="placeholder-section"><div class="section-heading"><h2>Study Assistant</h2><p>Get practical suggestions based on the academic information you have entered.</p></div><div class="assistant-card"><div class="assistant-intro"><span>✦</span><div><h3>Your academic assistant</h3><p>This assistant runs in your browser and uses your Student Hub data. It does not send your information to an AI service.</p></div></div><div id="assistant-response" class="assistant-response" aria-live="polite">Choose an action to generate a study suggestion.</div><div class="assistant-actions"><button type="button" class="primary-button" id="assistant-plan-button">Build my study priorities</button><button type="button" class="secondary-button" id="assistant-deadlines-button">Review upcoming deadlines</button><button type="button" class="secondary-button" id="assistant-grade-button">Review my grades</button></div></div></section>
 
 
             <!-- Footer -->
