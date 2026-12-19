@@ -237,7 +237,7 @@ function displayUpcomingAssignments() {
     const upcoming = studentData.assignments
         .filter(assignment => assignment.completed !== true)
         .sort((a, b) => {
-            return new Date(a.dueDate) - new Date(b.dueDate);
+            return new Date(a.due_date || "9999-12-31") - new Date(b.due_date || "9999-12-31");
         })
         .slice(0, 5);
 
@@ -257,11 +257,11 @@ function displayUpcomingAssignments() {
         <div class="assignment-item">
             <div>
                 <h4>${escapeHTML(assignment.title)}</h4>
-                <span>${escapeHTML(assignment.course || "General")}</span>
+                <span>${escapeHTML(getCourseName(assignment.course_id))}</span>
             </div>
 
             <div class="assignment-date">
-                ${formatDate(assignment.dueDate)}
+                ${formatDate(assignment.due_date)}
             </div>
         </div>
     `).join("");
@@ -530,6 +530,263 @@ async function deleteCourse(courseId) {
             error.message,
             "error"
         );
+    }
+}
+
+
+// ==========================================
+// ASSIGNMENTS
+// ==========================================
+
+function getCourseName(courseId) {
+    if (!courseId) return "General";
+    const course = studentData.courses.find(item => String(item.id) === String(courseId));
+    return course ? course.name : "Course unavailable";
+}
+
+async function loadAssignments() {
+    const client = getSupabaseClient();
+    const container = document.getElementById("assignments-list");
+    if (!client || !container) return;
+
+    try {
+        const user = await getCurrentUser();
+        const { data, error } = await client
+            .from("assignments")
+            .select("*")
+            .eq("user_id", user.id)
+            .order("due_date", { ascending: true, nullsFirst: false });
+
+        if (error) throw error;
+        studentData.assignments = data || [];
+        renderAssignments();
+        displayUpcomingAssignments();
+        updateStatistics();
+    } catch (error) {
+        console.error("Error loading assignments:", error);
+        container.innerHTML = \`
+            <div class="empty-state">
+                <p>Unable to load your assignments.</p>
+                <span>\${escapeHTML(error.message)}</span>
+            </div>
+        \`;
+    }
+}
+
+function renderAssignments() {
+    const container = document.getElementById("assignments-list");
+    const count = document.getElementById("assignment-list-count");
+    if (!container) return;
+
+    if (count) count.textContent = studentData.assignments.length;
+
+    if (studentData.assignments.length === 0) {
+        container.innerHTML = \`
+            <div class="empty-state">
+                <span>✓</span>
+                <p>No assignments yet.</p>
+                <span>Add your first assignment to keep track of deadlines.</span>
+            </div>
+        \`;
+        return;
+    }
+
+    const sorted = [...studentData.assignments].sort((a, b) => {
+        if (a.completed !== b.completed) return a.completed ? 1 : -1;
+        return new Date(a.due_date || "9999-12-31") - new Date(b.due_date || "9999-12-31");
+    });
+
+    container.innerHTML = sorted.map(assignment => {
+        const dueDate = assignment.due_date ? new Date(assignment.due_date) : null;
+        const overdue = dueDate && dueDate < new Date() && !assignment.completed;
+
+        return \`
+            <article class="assignment-card \${assignment.completed ? "is-completed" : ""}">
+                <div class="assignment-card-main">
+                    <div class="assignment-card-title">
+                        <h3>\${escapeHTML(assignment.title)}</h3>
+                        <span class="assignment-status \${assignment.completed ? "completed" : overdue ? "overdue" : "pending"}">
+                            \${assignment.completed ? "Completed" : overdue ? "Overdue" : "Pending"}
+                        </span>
+                    </div>
+                    <p class="assignment-course">\${escapeHTML(getCourseName(assignment.course_id))}</p>
+                    \${assignment.description ? \`<p class="assignment-description">\${escapeHTML(assignment.description)}</p>\` : ""}
+                    <p class="assignment-deadline">Due: \${formatDate(assignment.due_date)}</p>
+                </div>
+                <div class="assignment-card-actions">
+                    <button type="button" class="secondary-button toggle-assignment" data-id="\${escapeHTML(assignment.id)}">\${assignment.completed ? "Mark pending" : "Mark complete"}</button>
+                    <button type="button" class="secondary-button edit-assignment" data-id="\${escapeHTML(assignment.id)}">Edit</button>
+                    <button type="button" class="secondary-button delete-assignment" data-id="\${escapeHTML(assignment.id)}">Delete</button>
+                </div>
+            </article>
+        \`;
+    }).join("");
+}
+
+function initializeAssignmentForm() {
+    const form = document.getElementById("assignment-form");
+    const addButton = document.getElementById("add-assignment-button");
+    const cancelButton = document.getElementById("cancel-assignment-button");
+    const container = document.getElementById("assignments-list");
+    if (!form) return;
+
+    populateAssignmentCourses();
+
+    if (addButton) {
+        addButton.addEventListener("click", () => {
+            form.reset();
+            document.getElementById("assignment-id").value = "";
+            const heading = document.getElementById("assignment-form-title");
+            if (heading) heading.textContent = "Add an Assignment";
+            form.hidden = false;
+            form.scrollIntoView({ behavior: "smooth", block: "start" });
+        });
+    }
+
+    if (cancelButton) {
+        cancelButton.addEventListener("click", () => {
+            form.reset();
+            form.hidden = true;
+        });
+    }
+
+    form.addEventListener("submit", saveAssignment);
+
+    if (container) {
+        container.addEventListener("click", async event => {
+            const edit = event.target.closest(".edit-assignment");
+            const remove = event.target.closest(".delete-assignment");
+            const toggle = event.target.closest(".toggle-assignment");
+            if (edit) editAssignment(edit.dataset.id);
+            if (remove) await deleteAssignment(remove.dataset.id);
+            if (toggle) await toggleAssignment(toggle.dataset.id);
+        });
+    }
+}
+
+function populateAssignmentCourses() {
+    const select = document.getElementById("assignment-course");
+    if (!select) return;
+
+    const selected = select.value;
+    select.innerHTML = '<option value="">General / No course</option>' +
+        studentData.courses.map(course =>
+            \`<option value="\${escapeHTML(course.id)}">\${escapeHTML(course.name)}</option>\`
+        ).join("");
+    if (selected) select.value = selected;
+}
+
+async function saveAssignment(event) {
+    event.preventDefault();
+    const client = getSupabaseClient();
+    const form = document.getElementById("assignment-form");
+    const message = document.getElementById("assignment-message");
+    const button = document.getElementById("save-assignment-button");
+    if (!client) return;
+
+    const title = document.getElementById("assignment-title").value.trim();
+    if (!title) {
+        showMessage(message, "Please enter an assignment title.", "error");
+        return;
+    }
+
+    const dueValue = document.getElementById("assignment-due-date").value;
+    const assignmentId = document.getElementById("assignment-id").value;
+    const assignment = {
+        title,
+        description: document.getElementById("assignment-description").value.trim() || null,
+        course_id: document.getElementById("assignment-course").value || null,
+        due_date: dueValue ? new Date(dueValue).toISOString() : null
+    };
+
+    if (button) {
+        button.disabled = true;
+        button.textContent = "Saving...";
+    }
+
+    try {
+        const user = await getCurrentUser();
+        let query;
+
+        if (assignmentId) {
+            query = client.from("assignments").update(assignment)
+                .eq("id", assignmentId).eq("user_id", user.id);
+        } else {
+            query = client.from("assignments").insert({ ...assignment, user_id: user.id });
+        }
+
+        const { error } = await query;
+        if (error) throw error;
+
+        showMessage(message, "Assignment saved successfully.");
+        form.reset();
+        form.hidden = true;
+        document.getElementById("assignment-id").value = "";
+        await loadAssignments();
+    } catch (error) {
+        console.error("Error saving assignment:", error);
+        showMessage(message, error.message || "Unable to save assignment.", "error");
+    } finally {
+        if (button) {
+        button.disabled = false;
+        button.textContent = "Save Assignment";
+        }
+    }
+}
+
+function editAssignment(assignmentId) {
+    const assignment = studentData.assignments.find(item => String(item.id) === String(assignmentId));
+    if (!assignment) return;
+
+    document.getElementById("assignment-id").value = assignment.id;
+    document.getElementById("assignment-title").value = assignment.title || "";
+    document.getElementById("assignment-description").value = assignment.description || "";
+    document.getElementById("assignment-course").value = assignment.course_id || "";
+
+    const dueInput = document.getElementById("assignment-due-date");
+    if (dueInput) {
+        dueInput.value = assignment.due_date
+            ? new Date(new Date(assignment.due_date).getTime() - new Date(assignment.due_date).getTimezoneOffset() * 60000).toISOString().slice(0, 16)
+            : "";
+    }
+
+    const form = document.getElementById("assignment-form");
+    const heading = document.getElementById("assignment-form-title");
+    if (heading) heading.textContent = "Edit Assignment";
+    form.hidden = false;
+    form.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+async function toggleAssignment(assignmentId) {
+    const assignment = studentData.assignments.find(item => String(item.id) === String(assignmentId));
+    if (!assignment) return;
+
+    try {
+        const user = await getCurrentUser();
+        const { error } = await getSupabaseClient().from("assignments")
+            .update({ completed: !assignment.completed })
+            .eq("id", assignmentId).eq("user_id", user.id);
+        if (error) throw error;
+        await loadAssignments();
+    } catch (error) {
+        console.error("Error updating assignment:", error);
+        showMessage(document.getElementById("assignment-message"), error.message, "error");
+    }
+}
+
+async function deleteAssignment(assignmentId) {
+    if (!confirm("Delete this assignment?")) return;
+
+    try {
+        const user = await getCurrentUser();
+        const { error } = await getSupabaseClient().from("assignments")
+            .delete().eq("id", assignmentId).eq("user_id", user.id);
+        if (error) throw error;
+        await loadAssignments();
+        showMessage(document.getElementById("assignment-message"), "Assignment deleted.");
+    } catch (error) {
+        console.error("Error deleting assignment:", error);
+        showMessage(document.getElementById("assignment-message"), error.message, "error");
     }
 }
 
@@ -1071,6 +1328,7 @@ async function initializeDashboard() {
     displayUpcomingAssignments();
 
     initializeCourseForm();
+    initializeAssignmentForm();
 
     initializeNotificationSettings();
 
@@ -1078,9 +1336,11 @@ async function initializeDashboard() {
 
     await Promise.all([
         loadCourses(),
+        loadAssignments(),
         loadNotificationSettings()
     ]);
 
+    populateAssignmentCourses();
     updateStatistics();
 }
 
