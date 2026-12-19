@@ -14,7 +14,7 @@ const defaultData = {
 };
 
 const defaultNotificationPreferences = {
-    email_enabled: true,
+    email_enabled: false,
     browser_enabled: true,
     sms_enabled: false,
     whatsapp_enabled: false,
@@ -1951,7 +1951,8 @@ function applyNotificationPreferences(preferences) {
     const elements = getNotificationElements();
 
     if (elements.email) {
-        elements.email.checked = preferences.email_enabled;
+        elements.email.checked = false;
+        elements.email.disabled = true;
     }
 
     if (elements.browser) {
@@ -1959,11 +1960,13 @@ function applyNotificationPreferences(preferences) {
     }
 
     if (elements.sms) {
-        elements.sms.checked = preferences.sms_enabled;
+        elements.sms.checked = false;
+        elements.sms.disabled = true;
     }
 
     if (elements.whatsapp) {
-        elements.whatsapp.checked = preferences.whatsapp_enabled;
+        elements.whatsapp.checked = false;
+        elements.whatsapp.disabled = true;
     }
 
     if (elements.timezone) {
@@ -1998,10 +2001,10 @@ function collectNotificationPreferences() {
     ).map(checkbox => Number(checkbox.value));
 
     return {
-        email_enabled: elements.email?.checked ?? true,
+        email_enabled: false,
         browser_enabled: elements.browser?.checked ?? true,
-        sms_enabled: elements.sms?.checked ?? false,
-        whatsapp_enabled: elements.whatsapp?.checked ?? false,
+        sms_enabled: false,
+        whatsapp_enabled: false,
         reminder_days: reminderDays,
         timezone: elements.timezone?.value || "Africa/Casablanca"
     };
