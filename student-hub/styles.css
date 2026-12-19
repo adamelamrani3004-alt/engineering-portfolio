@@ -244,6 +244,7 @@ textarea {
     border-radius: 50%;
 
     font-weight: 750;
+    flex-shrink: 0;
 }
 
 .profile-name {
@@ -254,6 +255,39 @@ textarea {
 .profile-status {
     color: var(--text-muted);
     font-size: 0.75rem;
+}
+
+/* Sign Out Button */
+
+.logout-button {
+    padding: 9px 15px;
+
+    background: transparent;
+    color: var(--text-muted);
+
+    border: 1px solid var(--border);
+    border-radius: 8px;
+
+    font-size: 0.82rem;
+    font-weight: 600;
+
+    cursor: pointer;
+
+    transition:
+        background var(--transition),
+        color var(--transition),
+        border-color var(--transition);
+}
+
+.logout-button:hover {
+    background: #3b2528;
+    color: #fca5a5;
+    border-color: #85464b;
+}
+
+.logout-button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
 }
 
 /* =========================
@@ -594,7 +628,8 @@ textarea {
    Accessibility
 ========================= */
 
-a:focus-visible {
+a:focus-visible,
+button:focus-visible {
     outline: 2px solid var(--primary);
     outline-offset: 4px;
 }
@@ -686,6 +721,15 @@ a:focus-visible {
     .topbar {
         align-items: flex-start;
         flex-direction: column;
+    }
+
+    .profile {
+        width: 100%;
+        flex-wrap: wrap;
+    }
+
+    .logout-button {
+        margin-left: auto;
     }
 
     .welcome-section {
