@@ -1508,3 +1508,157 @@ select:focus-visible {
     .assignment-card-actions { justify-content: flex-start; }
     .assignment-toolbar { align-items: flex-start; flex-direction: column; }
 }
+
+
+/* =========================
+   Weekly Timetable
+========================= */
+
+.timetable-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    margin: 20px 0;
+}
+
+.timetable-toolbar p {
+    color: var(--text-muted);
+    font-size: 0.9rem;
+}
+
+.timetable-toolbar span {
+    color: var(--text);
+    font-weight: 700;
+}
+
+.timetable-week {
+    display: grid;
+    gap: 16px;
+}
+
+.timetable-day {
+    padding: 18px;
+    background: var(--background-light);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+}
+
+.timetable-day-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 13px;
+}
+
+.timetable-day-heading h3 {
+    font-size: 0.95rem;
+}
+
+.timetable-day-heading span,
+.timetable-no-classes {
+    color: var(--text-muted);
+    font-size: 0.76rem;
+}
+
+.timetable-no-classes {
+    padding: 8px 0;
+}
+
+.timetable-class-card,
+.today-class-item {
+    display: flex;
+    align-items: center;
+    gap: 17px;
+    padding: 14px;
+    margin-top: 9px;
+    background: var(--card-background);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+}
+
+.timetable-class-time,
+.today-class-time {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 88px;
+}
+
+.timetable-class-time strong,
+.today-class-time strong {
+    color: var(--primary);
+    font-size: 0.9rem;
+}
+
+.timetable-class-time span,
+.today-class-time span {
+    color: var(--text-muted);
+    font-size: 0.76rem;
+}
+
+.timetable-class-info,
+.today-class-details {
+    min-width: 0;
+    flex: 1;
+}
+
+.timetable-class-info h4,
+.today-class-details h4 {
+    font-size: 0.9rem;
+    margin-bottom: 4px;
+}
+
+.timetable-class-info p,
+.today-class-details p,
+.timetable-class-info > span,
+.today-class-details > span {
+    color: var(--text-muted);
+    font-size: 0.76rem;
+    margin-top: 3px;
+}
+
+.timetable-class-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+}
+
+.timetable-class-actions button {
+    padding: 7px 10px;
+    font-size: 0.72rem;
+}
+
+#today-schedule {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+#today-schedule .empty-state {
+    width: 100%;
+}
+
+.today-class-item {
+    margin-top: 0;
+    padding: 12px;
+}
+
+@media (max-width: 700px) {
+    .timetable-toolbar {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .timetable-class-card {
+        align-items: flex-start;
+        flex-wrap: wrap;
+    }
+
+    .timetable-class-actions {
+        width: 100%;
+        padding-left: 0;
+    }
+}
+
