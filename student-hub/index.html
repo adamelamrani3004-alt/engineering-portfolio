@@ -176,6 +176,11 @@
                     Grade Calculator
                 </a>
 
+                <a href="#priorities" class="nav-link">
+                    <span>★</span>
+                    Priorities
+                </a>
+
                 <p class="nav-label">PRODUCTIVITY</p>
 
                 <a href="#study-planner" class="nav-link">
@@ -358,6 +363,20 @@
                         <p>No assignments added yet.</p>
                     </div>
 
+                </section>
+
+                <section class="dashboard-panel">
+                    <div class="panel-heading">
+                        <div>
+                            <h2>High Priorities</h2>
+                            <p>Important goals that need your attention.</p>
+                        </div>
+                        <a href="#priorities">View all</a>
+                    </div>
+                    <div id="dashboard-priorities" class="empty-state">
+                        <span>★</span>
+                        <p>No high-priority items yet.</p>
+                    </div>
                 </section>
 
             </div>
@@ -745,6 +764,56 @@
 
                 <div id="grades-list" class="grades-list">
                     <div class="empty-state"><span>▧</span><p>Your assessment results will appear here.</p></div>
+                </div>
+            </section>
+
+            <!-- Priorities -->
+            <section id="priorities" class="placeholder-section">
+                <div class="section-heading">
+                    <h2>Priorities</h2>
+                    <p>Keep your most important academic goals visible and on track.</p>
+                </div>
+
+                <div class="priority-toolbar">
+                    <p><span id="priority-count">0</span> priorities</p>
+                    <button type="button" id="add-priority-button" class="primary-button">+ Add Priority</button>
+                </div>
+
+                <div id="priority-message" class="form-message" role="status"></div>
+
+                <form id="priority-form" class="course-form" hidden>
+                    <input type="hidden" id="priority-id">
+                    <div class="form-heading">
+                        <h3 id="priority-form-title">Add a Priority</h3>
+                        <button type="button" id="cancel-priority-button" class="secondary-button">Cancel</button>
+                    </div>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="priority-title">Title *</label>
+                            <input type="text" id="priority-title" maxlength="160" placeholder="e.g. Prepare for the mathematics exam" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="priority-level">Priority level *</label>
+                            <select id="priority-level" required>
+                                <option value="High">High</option>
+                                <option value="Medium" selected>Medium</option>
+                                <option value="Low">Low</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="priority-due-date">Deadline</label>
+                            <input type="date" id="priority-due-date">
+                        </div>
+                        <div class="form-group assignment-description-field">
+                            <label for="priority-description">Description</label>
+                            <textarea id="priority-description" rows="3" maxlength="2000" placeholder="Add details about this goal..."></textarea>
+                        </div>
+                    </div>
+                    <button type="submit" id="save-priority-button" class="primary-button">Save Priority</button>
+                </form>
+
+                <div id="priorities-list" class="priorities-list">
+                    <div class="empty-state"><span>★</span><p>Your priorities will appear here.</p></div>
                 </div>
             </section>
 
