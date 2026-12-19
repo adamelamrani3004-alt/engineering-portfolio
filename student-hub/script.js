@@ -183,7 +183,9 @@ function updateStatistics() {
     }
 
     if (examsCount) {
-        examsCount.textContent = studentData.exams.length;
+        examsCount.textContent = (studentData.exams || []).filter(
+            exam => new Date(exam.exam_date) >= new Date()
+        ).length;
     }
 
     if (studyHours) {
@@ -503,6 +505,180 @@ async function deleteTimetableEntry(entryId) {
 }
 
 // ==========================================
+// ==========================================
+// EXAMS
+// ==========================================
+
+function populateExamCourses() {
+    const select = document.getElementById("exam-course");
+    if (!select) return;
+    const selected = select.value;
+    select.innerHTML = '<option value="">General / No course</option>' +
+        studentData.courses.map(course =>
+            `<option value="${escapeHTML(course.id)}">${escapeHTML(course.name)}</option>`
+        ).join("");
+    if (selected) select.value = selected;
+}
+
+async function loadExams() {
+    const client = getSupabaseClient();
+    const container = document.getElementById("exams-list");
+    if (!client || !container) return;
+    try {
+        const user = await getCurrentUser();
+        const { data, error } = await client.from("exams").select("*")
+            .eq("user_id", user.id).order("exam_date", { ascending: true });
+        if (error) throw error;
+        studentData.exams = data || [];
+        renderExams();
+        updateStatistics();
+    } catch (error) {
+        console.error("Error loading exams:", error);
+        container.innerHTML = `<div class="empty-state"><p>Unable to load your exams.</p><span>${escapeHTML(error.message)}</span></div>`;
+    }
+}
+
+function renderExams() {
+    const container = document.getElementById("exams-list");
+    const count = document.getElementById("exam-list-count");
+    if (!container) return;
+    const exams = [...(studentData.exams || [])].sort(
+        (a, b) => new Date(a.exam_date) - new Date(b.exam_date)
+    );
+    if (count) count.textContent = exams.length;
+    if (!exams.length) {
+        container.innerHTML = `<div class="empty-state"><span>◷</span><p>No exams scheduled yet.</p><span>Add your exam dates to keep your semester organized.</span></div>`;
+        return;
+    }
+    const now = new Date();
+    container.innerHTML = exams.map(exam => {
+        const past = new Date(exam.exam_date) < now;
+        return `
+            <article class="exam-card ${past ? "is-past" : ""}">
+                <div class="exam-card-main">
+                    <div class="exam-card-title">
+                        <h3>${escapeHTML(exam.title)}</h3>
+                        <span class="exam-status ${past ? "past" : "upcoming"}">${past ? "Past" : "Upcoming"}</span>
+                    </div>
+                    <p class="exam-course">${escapeHTML(getCourseName(exam.course_id))} · ${escapeHTML(exam.exam_type || "Exam")}</p>
+                    <p class="exam-date">◷ ${escapeHTML(formatDateTime(exam.exam_date))}</p>
+                    ${exam.location ? `<p class="exam-detail">Location: ${escapeHTML(exam.location)}</p>` : ""}
+                    ${exam.notes ? `<p class="exam-notes">${escapeHTML(exam.notes)}</p>` : ""}
+                </div>
+                <div class="exam-card-actions">
+                    <button type="button" class="secondary-button edit-exam" data-id="${escapeHTML(exam.id)}">Edit</button>
+                    <button type="button" class="secondary-button delete-exam" data-id="${escapeHTML(exam.id)}">Delete</button>
+                </div>
+            </article>`;
+    }).join("");
+}
+
+function initializeExamForm() {
+    const form = document.getElementById("exam-form");
+    const add = document.getElementById("add-exam-button");
+    const cancel = document.getElementById("cancel-exam-button");
+    const list = document.getElementById("exams-list");
+    if (!form) return;
+    populateExamCourses();
+    if (add) add.addEventListener("click", () => {
+        form.reset();
+        document.getElementById("exam-id").value = "";
+        document.getElementById("exam-form-title").textContent = "Add an Exam";
+        form.hidden = false;
+        form.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+    if (cancel) cancel.addEventListener("click", () => {
+        form.reset();
+        form.hidden = true;
+        document.getElementById("exam-id").value = "";
+    });
+    form.addEventListener("submit", saveExam);
+    if (list) list.addEventListener("click", async event => {
+        const edit = event.target.closest(".edit-exam");
+        const remove = event.target.closest(".delete-exam");
+        if (edit) editExam(edit.dataset.id);
+        if (remove) await deleteExam(remove.dataset.id);
+    });
+}
+
+async function saveExam(event) {
+    event.preventDefault();
+    const client = getSupabaseClient();
+    const form = document.getElementById("exam-form");
+    const message = document.getElementById("exam-message");
+    const button = document.getElementById("save-exam-button");
+    if (!client) return;
+    const title = document.getElementById("exam-title").value.trim();
+    const dateValue = document.getElementById("exam-date").value;
+    if (!title || !dateValue) {
+        showMessage(message, "Please enter an exam title and date.", "error");
+        return;
+    }
+    const id = document.getElementById("exam-id").value;
+    const exam = {
+        title,
+        course_id: document.getElementById("exam-course").value || null,
+        exam_type: document.getElementById("exam-type").value || "Final Exam",
+        exam_date: new Date(dateValue).toISOString(),
+        location: document.getElementById("exam-location").value.trim() || null,
+        notes: document.getElementById("exam-notes").value.trim() || null
+    };
+    if (button) { button.disabled = true; button.textContent = "Saving..."; }
+    try {
+        const user = await getCurrentUser();
+        const query = id
+            ? client.from("exams").update(exam).eq("id", id).eq("user_id", user.id)
+            : client.from("exams").insert({ ...exam, user_id: user.id });
+        const { error } = await query;
+        if (error) throw error;
+        showMessage(message, "Exam saved successfully.");
+        form.reset();
+        form.hidden = true;
+        document.getElementById("exam-id").value = "";
+        await loadExams();
+    } catch (error) {
+        console.error("Error saving exam:", error);
+        showMessage(message, error.message || "Unable to save this exam.", "error");
+    } finally {
+        if (button) { button.disabled = false; button.textContent = "Save Exam"; }
+    }
+}
+
+function editExam(id) {
+    const exam = (studentData.exams || []).find(item => String(item.id) === String(id));
+    if (!exam) return;
+    document.getElementById("exam-id").value = exam.id;
+    document.getElementById("exam-title").value = exam.title || "";
+    document.getElementById("exam-course").value = exam.course_id || "";
+    document.getElementById("exam-type").value = exam.exam_type || "Final Exam";
+    document.getElementById("exam-location").value = exam.location || "";
+    document.getElementById("exam-notes").value = exam.notes || "";
+    const input = document.getElementById("exam-date");
+    input.value = exam.exam_date
+        ? new Date(new Date(exam.exam_date).getTime() -
+            new Date(exam.exam_date).getTimezoneOffset() * 60000).toISOString().slice(0, 16)
+        : "";
+    document.getElementById("exam-form-title").textContent = "Edit Exam";
+    const form = document.getElementById("exam-form");
+    form.hidden = false;
+    form.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+async function deleteExam(id) {
+    if (!confirm("Delete this exam?")) return;
+    try {
+        const user = await getCurrentUser();
+        const { error } = await getSupabaseClient().from("exams")
+            .delete().eq("id", id).eq("user_id", user.id);
+        if (error) throw error;
+        await loadExams();
+        showMessage(document.getElementById("exam-message"), "Exam deleted.");
+    } catch (error) {
+        console.error("Error deleting exam:", error);
+        showMessage(document.getElementById("exam-message"), error.message, "error");
+    }
+}
+
 // UPCOMING ASSIGNMENTS
 // ==========================================
 
@@ -1609,6 +1785,7 @@ async function initializeDashboard() {
     initializeCourseForm();
     initializeAssignmentForm();
     initializeTimetableForm();
+    initializeExamForm();
 
     initializeNotificationSettings();
 
@@ -1618,11 +1795,13 @@ async function initializeDashboard() {
         loadCourses(),
         loadAssignments(),
         loadTimetable(),
+        loadExams(),
         loadNotificationSettings()
     ]);
 
     populateAssignmentCourses();
     populateTimetableCourses();
+    populateExamCourses();
     updateStatistics();
 }
 
