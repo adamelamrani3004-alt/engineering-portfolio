@@ -5,11 +5,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Student Hub | University Student Dashboard</title>
+    <title>Student Hub | Your Academic Workspace</title>
 
     <meta
         name="description"
-        content="Student Hub helps university students organize courses, assignments, schedules, exams and study sessions."
+        content="Manage university courses, assignments, exams, projects and academic performance with Student Hub."
     >
 
     <meta name="theme-color" content="#101820">
@@ -27,12 +27,9 @@
             SUPABASE_KEY
         );
 
-        // Hide the dashboard until authentication is checked.
         document.documentElement.style.visibility = "hidden";
 
         async function protectDashboard() {
-
-            // Wait until the HTML document is ready.
             if (document.readyState === "loading") {
                 await new Promise(resolve => {
                     document.addEventListener(
@@ -62,7 +59,6 @@
                     user.email?.split("@")[0] ||
                     "Student";
 
-                // Display the signed-in student's name.
                 const nameElement =
                     document.querySelector(".profile-name");
 
@@ -78,12 +74,10 @@
                         profileName.charAt(0).toUpperCase();
                 }
 
-                // Display the dashboard.
                 document.documentElement.style.visibility = "visible";
 
             } catch (error) {
                 console.error("Authentication error:", error);
-
                 window.location.replace("login.html");
             }
         }
@@ -108,12 +102,19 @@
 
             <nav class="navigation" aria-label="Main navigation">
 
-                <p class="nav-label">WORKSPACE</p>
+                <p class="nav-label">OVERVIEW</p>
 
                 <a href="#dashboard" class="nav-link active">
                     <span>⌂</span>
                     Dashboard
                 </a>
+
+                <a href="#analytics" class="nav-link">
+                    <span>▥</span>
+                    Analytics
+                </a>
+
+                <p class="nav-label">ACADEMIC</p>
 
                 <a href="#courses" class="nav-link">
                     <span>▤</span>
@@ -135,11 +136,16 @@
                     Exams
                 </a>
 
-                <p class="nav-label">STUDY TOOLS</p>
-
                 <a href="#grades" class="nav-link">
-                    <span>▥</span>
+                    <span>▧</span>
                     Grade Calculator
+                </a>
+
+                <p class="nav-label">PRODUCTIVITY</p>
+
+                <a href="#study-planner" class="nav-link">
+                    <span>◫</span>
+                    Study Planner
                 </a>
 
                 <a href="#pomodoro" class="nav-link">
@@ -150,6 +156,20 @@
                 <a href="#notes" class="nav-link">
                     <span>▧</span>
                     Notes
+                </a>
+
+                <p class="nav-label">WORKSPACE</p>
+
+                <a href="#projects" class="nav-link">
+                    <span>◇</span>
+                    My Projects
+                </a>
+
+                <p class="nav-label">INTELLIGENCE</p>
+
+                <a href="#ai-assistant" class="nav-link">
+                    <span>✦</span>
+                    AI Assistant
                 </a>
 
             </nav>
@@ -195,7 +215,7 @@
             </header>
 
 
-            <!-- Welcome Section -->
+            <!-- Welcome -->
             <section class="welcome-section">
 
                 <div>
@@ -216,7 +236,7 @@
             </section>
 
 
-            <!-- Overview Cards -->
+            <!-- Academic Overview -->
             <section class="overview-section">
 
                 <div class="section-heading">
@@ -255,10 +275,9 @@
             </section>
 
 
-            <!-- Dashboard Grid -->
+            <!-- Dashboard Panels -->
             <div class="dashboard-grid">
 
-                <!-- Today's Schedule -->
                 <section class="dashboard-panel" id="timetable">
 
                     <div class="panel-heading">
@@ -278,7 +297,6 @@
                 </section>
 
 
-                <!-- Upcoming Assignments -->
                 <section class="dashboard-panel" id="assignments">
 
                     <div class="panel-heading">
@@ -300,7 +318,7 @@
             </div>
 
 
-            <!-- Quick Tools -->
+            <!-- Quick Access -->
             <section class="quick-tools-section">
 
                 <div class="section-heading">
@@ -328,10 +346,10 @@
                         <p>Improve your study focus.</p>
                     </a>
 
-                    <a href="#notes" class="tool-card">
-                        <span>▧</span>
-                        <h3>My Notes</h3>
-                        <p>Organize your course notes.</p>
+                    <a href="#projects" class="tool-card">
+                        <span>◇</span>
+                        <h3>My Projects</h3>
+                        <p>Organize your ideas and projects.</p>
                     </a>
 
                 </div>
@@ -339,12 +357,120 @@
             </section>
 
 
-            <!-- Future Sections -->
+            <!-- My Courses -->
             <section id="courses" class="placeholder-section">
-                <h2>My Courses</h2>
-                <p>Your course management area will appear here.</p>
+
+                <div class="section-heading">
+                    <h2>My Courses</h2>
+                    <p>Manage your university courses and modules.</p>
+                </div>
+
+                <div class="course-toolbar">
+
+                    <div>
+                        <p class="course-total">
+                            <span id="course-list-count">0</span> courses
+                        </p>
+                    </div>
+
+                    <button
+                        type="button"
+                        id="add-course-button"
+                        class="primary-button"
+                    >
+                        + Add Course
+                    </button>
+
+                </div>
+
+                <div id="course-message" class="form-message" role="status"></div>
+
+                <form id="course-form" class="course-form" hidden>
+
+                    <input type="hidden" id="course-id">
+
+                    <div class="form-heading">
+                        <h3 id="course-form-title">Add a Course</h3>
+
+                        <button
+                            type="button"
+                            id="cancel-course-button"
+                            class="secondary-button"
+                        >
+                            Cancel
+                        </button>
+                    </div>
+
+                    <div class="form-grid">
+
+                        <div class="form-group">
+                            <label for="course-name">Course Name *</label>
+                            <input
+                                type="text"
+                                id="course-name"
+                                placeholder="e.g. Mathematics"
+                                maxlength="120"
+                                required
+                            >
+                        </div>
+
+                        <div class="form-group">
+                            <label for="course-code">Course Code</label>
+                            <input
+                                type="text"
+                                id="course-code"
+                                placeholder="e.g. MATH101"
+                                maxlength="30"
+                            >
+                        </div>
+
+                        <div class="form-group">
+                            <label for="course-instructor">Instructor</label>
+                            <input
+                                type="text"
+                                id="course-instructor"
+                                placeholder="Professor's name"
+                                maxlength="120"
+                            >
+                        </div>
+
+                        <div class="form-group">
+                            <label for="course-credits">Credits</label>
+                            <input
+                                type="number"
+                                id="course-credits"
+                                min="0"
+                                max="100"
+                                step="0.5"
+                                placeholder="e.g. 3"
+                            >
+                        </div>
+
+                    </div>
+
+                    <button
+                        type="submit"
+                        id="save-course-button"
+                        class="primary-button"
+                    >
+                        Save Course
+                    </button>
+
+                </form>
+
+                <div id="courses-list" class="courses-grid">
+
+                    <div class="empty-state">
+                        <span>▤</span>
+                        <p>Your courses will appear here.</p>
+                    </div>
+
+                </div>
+
             </section>
 
+
+            <!-- Future Features -->
             <section id="exams" class="placeholder-section">
                 <h2>Exams</h2>
                 <p>Your exam planner will appear here.</p>
@@ -355,6 +481,11 @@
                 <p>Your grade calculator will appear here.</p>
             </section>
 
+            <section id="study-planner" class="placeholder-section">
+                <h2>Study Planner</h2>
+                <p>Your personalized study planning area will appear here.</p>
+            </section>
+
             <section id="pomodoro" class="placeholder-section">
                 <h2>Pomodoro</h2>
                 <p>Your study timer will appear here.</p>
@@ -363,6 +494,24 @@
             <section id="notes" class="placeholder-section">
                 <h2>Notes</h2>
                 <p>Your note-taking area will appear here.</p>
+            </section>
+
+            <section id="projects" class="placeholder-section">
+                <h2>My Projects</h2>
+                <p>Organize your ideas, projects and personal achievements.</p>
+            </section>
+
+            <section id="analytics" class="placeholder-section">
+                <h2>Analytics & Performance</h2>
+                <p>Visualize your academic progress and achievements.</p>
+            </section>
+
+            <section id="ai-assistant" class="placeholder-section">
+                <h2>AI Academic Assistant</h2>
+                <p>
+                    Your intelligent study assistant will analyze your
+                    academic activity and provide personalized advice.
+                </p>
             </section>
 
 
