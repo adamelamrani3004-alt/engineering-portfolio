@@ -1,4 +1,3 @@
-```javascript
 // =========================
 // Student Hub - Main Script
 // =========================
@@ -166,12 +165,12 @@ function displayTodaySchedule() {
 
     if (!scheduleContainer) return;
 
-    scheduleContainer.innerHTML = `
+    scheduleContainer.innerHTML = 
         <div class="empty-state">
             <p>No classes scheduled for today.</p>
             <span>Your timetable will appear here.</span>
         </div>
-    `;
+    ;
 }
 
 // =========================
@@ -191,17 +190,17 @@ function displayUpcomingAssignments() {
         .slice(0, 5);
 
     if (upcomingAssignments.length === 0) {
-        assignmentsContainer.innerHTML = `
+        assignmentsContainer.innerHTML = 
             <div class="empty-state">
                 <p>No upcoming assignments.</p>
                 <span>You're all caught up!</span>
             </div>
-        `;
+        ;
 
         return;
     }
 
-    assignmentsContainer.innerHTML = upcomingAssignments.map(assignment => `
+    assignmentsContainer.innerHTML = upcomingAssignments.map(assignment => 
         <div class="assignment-item">
             <div>
                 <h4>${escapeHTML(assignment.title)}</h4>
@@ -212,7 +211,7 @@ function displayUpcomingAssignments() {
                 ${formatDate(assignment.dueDate)}
             </div>
         </div>
-    `).join("");
+    ).join("");
 }
 
 // =========================
@@ -545,7 +544,7 @@ async function loadNotificationHistory() {
 
         const { data, error } = await client
             .from("notification_logs")
-            .select(`
+            .select(
                 event_type,
                 channel,
                 scheduled_for,
@@ -553,7 +552,7 @@ async function loadNotificationHistory() {
                 status,
                 error_message,
                 created_at
-            `)
+            )
             .eq("user_id", user.id)
             .order("created_at", { ascending: false })
             .limit(10);
@@ -567,11 +566,11 @@ async function loadNotificationHistory() {
     } catch (error) {
         console.error("Error loading notification history:", error);
 
-        elements.history.innerHTML = `
+        elements.history.innerHTML = 
             <div class="empty-state">
                 <p>Unable to load notification history.</p>
             </div>
-        `;
+        ;
     }
 }
 
@@ -585,13 +584,13 @@ function displayNotificationHistory(logs) {
     if (!elements.history) return;
 
     if (logs.length === 0) {
-        elements.history.innerHTML = `
+        elements.history.innerHTML = 
             <div class="empty-state">
                 <span>🔔</span>
                 <p>No notification activity yet.</p>
                 <span>Your notification history will appear here.</span>
             </div>
-        `;
+        ;
 
         return;
     }
@@ -614,7 +613,7 @@ function displayNotificationHistory(logs) {
 
         const statusLabel = statusLabels[status] || escapeHTML(status);
 
-        return `
+        return 
             <div class="notification-option">
                 <div class="notification-option-info">
                     <span class="notification-icon">🔔</span>
@@ -626,7 +625,7 @@ function displayNotificationHistory(logs) {
                     </div>
                 </div>
             </div>
-        `;
+        ;
     }).join("");
 }
 
@@ -726,4 +725,3 @@ document.addEventListener(
     "DOMContentLoaded",
     initializeDashboard
 );
-```
