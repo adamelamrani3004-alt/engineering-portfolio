@@ -710,9 +710,6 @@ async function loadGrades() {
         if (error) throw error;
         gradeEntries = data || [];
         renderGrades();
-    renderNotes();
-    renderProjects();
-    renderAnalytics();
     } catch (error) {
         console.error("Error loading grades:", error);
         showMessage(document.getElementById("grade-message"), error.message, "error");
