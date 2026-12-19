@@ -632,8 +632,59 @@
 
             <!-- Exams -->
             <section id="exams" class="placeholder-section">
-                <h2>Exams</h2>
-                <p>Your exam planner will appear here.</p>
+                <div class="section-heading">
+                    <h2>Exams</h2>
+                    <p>Keep important exam dates, locations and revision details organized.</p>
+                </div>
+                <div class="exam-toolbar">
+                    <p><span id="exam-list-count">0</span> exams</p>
+                    <button type="button" id="add-exam-button" class="primary-button">+ Add Exam</button>
+                </div>
+                <div id="exam-message" class="form-message" role="status"></div>
+                <form id="exam-form" class="course-form" hidden>
+                    <input type="hidden" id="exam-id">
+                    <div class="form-heading">
+                        <h3 id="exam-form-title">Add an Exam</h3>
+                        <button type="button" id="cancel-exam-button" class="secondary-button">Cancel</button>
+                    </div>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="exam-title">Exam title *</label>
+                            <input type="text" id="exam-title" maxlength="160" placeholder="e.g. Linear Algebra Final" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="exam-course">Course</label>
+                            <select id="exam-course"><option value="">General / No course</option></select>
+                        </div>
+                        <div class="form-group">
+                            <label for="exam-type">Exam type</label>
+                            <select id="exam-type">
+                                <option value="Final Exam">Final Exam</option>
+                                <option value="Midterm">Midterm</option>
+                                <option value="Quiz">Quiz</option>
+                                <option value="Practical">Practical</option>
+                                <option value="Oral">Oral</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="exam-date">Date and time *</label>
+                            <input type="datetime-local" id="exam-date" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="exam-location">Location</label>
+                            <input type="text" id="exam-location" maxlength="160" placeholder="e.g. Room B12">
+                        </div>
+                        <div class="form-group exam-notes-field">
+                            <label for="exam-notes">Notes</label>
+                            <textarea id="exam-notes" rows="3" maxlength="2000" placeholder="Chapters to revise, materials to bring..."></textarea>
+                        </div>
+                    </div>
+                    <button type="submit" id="save-exam-button" class="primary-button">Save Exam</button>
+                </form>
+                <div id="exams-list" class="exams-list">
+                    <div class="empty-state"><span>◷</span><p>Your exams will appear here.</p></div>
+                </div>
             </section>
 
             <!-- Grades -->
