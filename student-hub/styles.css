@@ -1717,3 +1717,97 @@ select:focus-visible {
     .exam-card-actions { justify-content: flex-start; }
     .exam-toolbar { align-items: flex-start; flex-direction: column; }
 }
+
+
+/* =========================
+   Grade Calculator
+========================= */
+.grade-summary-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 15px;
+    margin: 20px 0;
+}
+.grade-summary-grid .overview-card { min-width: 0; }
+.grade-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    margin: 20px 0;
+}
+.grade-toolbar p { color: var(--text-muted); font-size: .9rem; }
+.grade-toolbar span { color: var(--text); font-weight: 700; }
+.grade-form-hint, .grade-warning {
+    color: var(--text-muted);
+    font-size: .8rem;
+    margin: -5px 0 18px;
+}
+.grades-list { display: grid; gap: 16px; }
+.grade-course-card {
+    padding: 20px;
+    background: var(--background-light);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+}
+.grade-course-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 15px;
+}
+.grade-course-heading h3 { font-size: 1rem; }
+.grade-course-heading p, .grade-average span {
+    display: block;
+    margin-top: 5px;
+    color: var(--text-muted);
+    font-size: .78rem;
+}
+.grade-average { text-align: right; }
+.grade-average strong { color: var(--primary); font-size: 1.35rem; }
+.grade-progress {
+    height: 7px;
+    margin: 16px 0;
+    overflow: hidden;
+    background: var(--border);
+    border-radius: 20px;
+}
+.grade-progress span {
+    display: block;
+    height: 100%;
+    background: var(--primary);
+    border-radius: inherit;
+}
+.grade-warning { margin: 0 0 12px; }
+.grade-entry-list { display: grid; gap: 8px; }
+.grade-entry {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    background: var(--card-background);
+    border-radius: 8px;
+}
+.grade-entry > div:first-child { min-width: 0; }
+.grade-entry strong, .grade-entry span { display: block; }
+.grade-entry strong { font-size: .85rem; overflow-wrap: anywhere; }
+.grade-entry span { color: var(--text-muted); font-size: .75rem; margin-top: 4px; }
+.grade-entry-result {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--primary);
+    font-size: .85rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+.grade-entry-result button { padding: 6px 9px; font-size: .7rem; }
+@media (max-width: 650px) {
+    .grade-summary-grid { grid-template-columns: 1fr; }
+    .grade-toolbar { align-items: flex-start; flex-direction: column; }
+    .grade-course-heading { flex-direction: column; }
+    .grade-average { text-align: left; }
+    .grade-entry { align-items: flex-start; flex-direction: column; }
+    .grade-entry-result { width: 100%; justify-content: space-between; }
+}
