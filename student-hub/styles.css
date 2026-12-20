@@ -2942,3 +2942,25 @@ select:focus-visible {
 @media (prefers-reduced-motion: reduce) {
     .today-class-progress span { transition: none; }
 }
+
+/* Dashboard priority urgency and quick completion */
+.dashboard-priority-item { align-items: center; }
+.dashboard-priority-item.overdue {
+    border-color: rgba(248, 113, 113, .5);
+    background: rgba(248, 113, 113, .055);
+}
+.dashboard-priority-content { min-width: 0; flex: 1; }
+.dashboard-priority-item .dashboard-priority-deadline { display: block; margin-top: 5px; }
+.dashboard-priority-item .dashboard-priority-deadline.overdue { color: #ef6464; font-weight: 700; }
+.dashboard-priority-item .dashboard-priority-deadline.due-today { color: #d69e32; font-weight: 700; }
+.dashboard-priority-complete {
+    display: grid; place-items: center; width: 30px; height: 30px; flex: 0 0 30px;
+    padding: 0; border: 1px solid var(--border); border-radius: 8px;
+    background: var(--card-background); color: var(--primary); cursor: pointer; font-weight: 700;
+}
+.dashboard-priority-complete:hover, .dashboard-priority-complete:focus-visible {
+    border-color: var(--primary);
+    background: color-mix(in srgb, var(--primary) 12%, var(--card-background));
+}
+.dashboard-priority-complete:disabled { opacity: .55; cursor: wait; }
+.dashboard-priority-more { align-self: flex-start; margin: 2px 0 4px 19px; color: var(--primary); font-size: .78rem; font-weight: 600; }
