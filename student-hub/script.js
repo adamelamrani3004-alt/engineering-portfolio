@@ -2333,6 +2333,7 @@ function initializeNotificationSettings() {
 
 let calendarDate = new Date();
 let calendarEventsCache = [];
+let selectedCalendarDate = "";
 function calendarDateKey(value) {
     if (!value) return "";
     // Date-only values must stay on the same calendar day; timestamps use local time.
@@ -2429,6 +2430,75 @@ async function loadCalendarEvents() {
 
     return events.sort((a, b) => a.start_date.localeCompare(b.start_date) || String(a.time_label || "").localeCompare(String(b.time_label || "")));
 }
+function getCalendarCategory(item) {
+    if (item.source === "timetable") return "class";
+    if (item.source === "exam") return "exam";
+    if (item.source === "assignment") return "assignment";
+    if (item.source === "study_session") return "study";
+    const allowed = ["personal", "study", "deadline", "other", "class", "exam", "assignment"];
+    return allowed.includes(String(item.event_type || "").toLowerCase())
+        ? String(item.event_type || "").toLowerCase()
+        : "other";
+}
+
+function getCalendarCategoryLabel(category) {
+    return ({
+        class: "Classes",
+        exam: "Exams",
+        assignment: "Assignments",
+        study: "Study",
+        personal: "Personal",
+        deadline: "Deadlines",
+        other: "Other"
+    })[category] || "Other";
+}
+
+function renderCalendarDayDetails(dateKey) {
+    if (!dateKey) return "";
+    const events = calendarEventsCache.filter(item => item.start_date === dateKey);
+    const date = new Date(dateKey + "T00:00:00");
+    const heading = date.toLocaleDateString("en-US", {
+        weekday: "long", month: "long", day: "numeric", year: "numeric"
+    });
+    if (!events.length) {
+        return '<section class="calendar-day-details" aria-live="polite">' +
+            '<div class="calendar-details-heading"><h3>' + escapeHTML(heading) + '</h3>' +
+            '<span>0 activities</span></div><p class="calendar-no-activities">Nothing scheduled for this day.</p></section>';
+    }
+
+    const groups = new Map();
+    events.forEach(item => {
+        const category = getCalendarCategory(item);
+        if (!groups.has(category)) groups.set(category, []);
+        groups.get(category).push(item);
+    });
+
+    const groupOrder = ["class", "exam", "assignment", "study", "personal", "deadline", "other"];
+    const content = groupOrder.filter(category => groups.has(category)).map(category => {
+        const items = groups.get(category);
+        return '<section class="calendar-detail-group">' +
+            '<h4><span class="calendar-type-dot calendar-type-' + category + '"></span>' +
+            escapeHTML(getCalendarCategoryLabel(category)) + ' <span class="calendar-group-count">' + items.length + '</span></h4>' +
+            items.map(item => {
+                const actions = item.read_only ? "" :
+                    '<div class="calendar-detail-actions">' +
+                    '<button type="button" data-calendar-action="edit" data-id="' + escapeHTML(item.id) + '">Edit</button>' +
+                    '<button type="button" data-calendar-action="delete" data-id="' + escapeHTML(item.id) + '">Delete</button></div>';
+                return '<article class="calendar-detail-item">' +
+                    '<div class="calendar-detail-item-main">' +
+                    '<strong>' + escapeHTML(item.title || "Untitled activity") + '</strong>' +
+                    (item.time_label ? '<span class="calendar-detail-time">' + escapeHTML(item.time_label) + '</span>' : '') +
+                    (item.description ? '<p>' + escapeHTML(item.description) + '</p>' : '') +
+                    '</div>' + actions + '</article>';
+            }).join("") + '</section>';
+    }).join("");
+
+    return '<section class="calendar-day-details" aria-live="polite">' +
+        '<div class="calendar-details-heading"><h3>' + escapeHTML(heading) + '</h3>' +
+        '<span>' + events.length + (events.length === 1 ? ' activity' : ' activities') + '</span></div>' +
+        '<div class="calendar-details-groups">' + content + '</div></section>';
+}
+
 async function renderCalendar() {
     const container = document.getElementById("calendar-container");
     const heading = document.getElementById("calendar-month");
@@ -2457,20 +2527,37 @@ async function renderCalendar() {
         const date = [year, String(month + 1).padStart(2, "0"), String(day).padStart(2, "0")].join("-");
         const today = new Date().toDateString() === new Date(year, month, day).toDateString();
         const events = calendarEventsCache.filter(item => item.start_date === date);
-        output += '<div class="calendar-day ' + (today ? "today" : "") + '">' +
+        const counts = new Map();
+        events.forEach(item => {
+            const category = getCalendarCategory(item);
+            counts.set(category, (counts.get(category) || 0) + 1);
+        });
+        const summary = ["class", "exam", "assignment", "study", "personal", "deadline", "other"]
+            .filter(category => counts.has(category))
+            .map(category => '<span class="calendar-day-type calendar-type-' + category + '">' +
+                '<span class="calendar-type-dot"></span>' +
+                escapeHTML(getCalendarCategoryLabel(category)) +
+                '<strong>' + counts.get(category) + '</strong></span>').join("");
+        const selected = selectedCalendarDate === date;
+        output += '<div class="calendar-day ' + (today ? "today " : "") + (selected ? "selected" : "") +
+            (events.length ? " has-events" : "") + '" data-calendar-date="' + date +
+            '" role="button" tabindex="0" aria-pressed="' + selected + '" aria-label="' +
+            date + ', ' + events.length + (events.length === 1 ? ' activity' : ' activities') + '. Select to view details.">' +
             '<span class="calendar-day-number">' + day + '</span>' +
-            events.map(item => {
-                const label = (item.time_label ? '<strong>' + escapeHTML(item.time_label) + '</strong> ' : "") + escapeHTML(item.title);
-                const category = escapeHTML(item.event_type || "event");
-                const details = item.description ? '<small>' + escapeHTML(item.description) + '</small>' : "";
-                const actions = item.read_only ? "" :
-                    '<button type="button" data-calendar-action="edit" data-id="' + escapeHTML(item.id) + '">Edit</button>' +
-                    '<button type="button" data-calendar-action="delete" data-id="' + escapeHTML(item.id) + '">×</button>';
-                return '<div class="calendar-event-item calendar-event-' + category + '" title="' + escapeHTML(item.description || item.title) + '">' +
-                    '<span class="calendar-event-label"><small>' + category + '</small>' + label + details + '</span>' + actions + '</div>';
-            }).join("") + '</div>';
+            (events.length ? '<div class="calendar-day-activity-count">' + events.length +
+                (events.length === 1 ? ' activity' : ' activities') + '</div>' : '<span class="calendar-day-empty-label">No activities</span>') +
+            '<div class="calendar-day-types">' + summary + '</div></div>';
     }
-    container.innerHTML = output + '</div>';
+
+    output += '</div>';
+    if (selectedCalendarDate && selectedCalendarDate.slice(0, 7) ===
+        [year, String(month + 1).padStart(2, "0")].join("-")) {
+        output += renderCalendarDayDetails(selectedCalendarDate);
+    } else {
+        selectedCalendarDate = "";
+        output += '<p class="calendar-select-hint">Select any day to see its full schedule.</p>';
+    }
+    container.innerHTML = output;
 }
 function resetCalendarEventForm() {
     const form=document.getElementById("calendar-event-form"); if(!form)return;
@@ -2491,6 +2578,12 @@ async function saveCalendarEvent(event) {
     finally { button.disabled=false; }
 }
 async function handleCalendarEventAction(event) {
+    const day = event.target.closest("[data-calendar-date]");
+    if (day && !event.target.closest("[data-calendar-action]")) {
+        selectedCalendarDate = day.dataset.calendarDate;
+        await renderCalendar();
+        return;
+    }
     const button=event.target.closest("[data-calendar-action]"); if(!button)return;
     const item=calendarEventsCache.find(row=>String(row.id)===button.dataset.id); if(!item || item.read_only)return;
     try {
@@ -2584,6 +2677,14 @@ function initializeCalendar() {
     document.getElementById("cancel-calendar-event")?.addEventListener("click",resetCalendarEventForm);
     document.getElementById("calendar-event-form")?.addEventListener("submit",saveCalendarEvent);
     document.getElementById("calendar-container")?.addEventListener("click",handleCalendarEventAction);
+    document.getElementById("calendar-container")?.addEventListener("keydown", event => {
+        const day = event.target.closest("[data-calendar-date]");
+        if (day && (event.key === "Enter" || event.key === " ")) {
+            event.preventDefault();
+            selectedCalendarDate = day.dataset.calendarDate;
+            renderCalendar();
+        }
+    });
     document.getElementById("export-calendar")?.addEventListener("click",exportCalendarEvents);
     document.getElementById("google-calendar-connect")?.addEventListener("click",()=>connectCalendarProvider("google"));
     document.getElementById("outlook-calendar-connect")?.addEventListener("click",()=>connectCalendarProvider("outlook"));
