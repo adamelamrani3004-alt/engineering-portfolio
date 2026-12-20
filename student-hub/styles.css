@@ -2831,3 +2831,41 @@ select:focus-visible {
         font-size: .75rem;
     }
 }
+
+
+/* Separate overdue work from upcoming dashboard deadlines */
+.dashboard-overdue-section {
+    margin: 18px 0 22px;
+    padding: 16px;
+    border: 1px solid rgba(220, 38, 38, .28);
+    border-radius: 12px;
+    background: rgba(220, 38, 38, .045);
+}
+.dashboard-overdue-section[hidden] {
+    display: none !important;
+}
+.dashboard-subsection-heading {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+.dashboard-subsection-heading h3 {
+    margin: 0;
+    font-size: .92rem;
+}
+.dashboard-subsection-heading > span {
+    color: #dc2626;
+    font-size: .78rem;
+    font-weight: 600;
+}
+.upcoming-subsection-heading {
+    margin-top: 18px;
+}
+.dashboard-overdue-section .dashboard-assignment-item {
+    border-color: rgba(220, 38, 38, .2);
+}
+.dashboard-overdue-section .dashboard-assignment-item:last-child {
+    margin-bottom: 0;
+}
