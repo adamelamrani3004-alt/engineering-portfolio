@@ -165,6 +165,11 @@
                     <span>▦</span>
                     Timetable
                 </a>
+                
+                <a href="#academic-settings" class="nav-link">
+                    <span>▣</span>
+                    Academic Periods
+                </a>
 
                 <a href="#exams" class="nav-link">
                     <span>◷</span>
@@ -1377,7 +1382,41 @@
                 <p>Student Hub — Your academic workspace.</p>
             </footer>
 
-        </main>
+        
+            <!-- Academic Period Settings -->
+            <section id="academic-settings" class="academic-settings-page">
+                <div class="section-heading">
+                    <h2>Academic Periods</h2>
+                    <p>Set the dates of your academic year so your recurring classes appear only during the periods when they take place.</p>
+                </div>
+                <div class="academic-period-card">
+                    <div class="academic-period-intro">
+                        <span class="academic-period-icon">▣</span>
+                        <div>
+                            <h3>How is your academic year organized?</h3>
+                            <p>Choose your academic structure. Student Hub will create the right number of periods for you.</p>
+                        </div>
+                    </div>
+                    <form id="academic-period-form">
+                        <label class="academic-period-type-label" for="academic-period-type">Academic structure</label>
+                        <select id="academic-period-type" name="period_type">
+                            <option value="semester">Two semesters</option>
+                            <option value="trimester">Three trimesters</option>
+                            <option value="annual">One annual period</option>
+                        </select>
+                        <div id="academic-period-fields" class="academic-period-fields"></div>
+                        <p class="academic-period-hint">Periods must have valid dates and cannot overlap.</p>
+                        <button type="submit" id="save-academic-periods" class="primary-button">Save Academic Periods</button>
+                        <p id="academic-period-message" class="form-message" aria-live="polite"></p>
+                    </form>
+                </div>
+                <div class="academic-period-current">
+                    <h3>Your configured periods</h3>
+                    <p id="academic-period-summary" class="muted-copy">Loading your academic periods...</p>
+                </div>
+            </section>
+
+</main>
 
     </div>
 
