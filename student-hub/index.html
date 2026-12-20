@@ -507,6 +507,24 @@
                         </div>
 
                         <div class="form-group">
+                            <label for="course-subject">Subject / Category</label>
+                            <input
+                                type="text"
+                                id="course-subject"
+                                placeholder="e.g. Mathematics"
+                                maxlength="120"
+                            >
+                        </div>
+
+                        <div class="form-group">
+                            <label for="course-period">Academic Period *</label>
+                            <select id="course-period" required>
+                                <option value="">Configure your academic periods first</option>
+                            </select>
+                            <small id="course-period-help" class="form-help">Choose when this course is taught.</small>
+                        </div>
+
+                        <div class="form-group">
                             <label for="course-code">Course Code</label>
                             <input
                                 type="text"
