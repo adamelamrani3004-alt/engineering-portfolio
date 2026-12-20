@@ -2598,3 +2598,22 @@ select:focus-visible {
     width: 100%;
     min-width: 0;
 }
+
+
+/* Timetable validation: highlight and focus the field that needs attention */
+.timetable-field-invalid {
+    border-color: #ef4444 !important;
+    outline: 2px solid rgba(239, 68, 68, .28) !important;
+    outline-offset: 2px;
+    background-color: rgba(239, 68, 68, .06) !important;
+    animation: timetable-invalid-pulse 700ms ease-out 1;
+}
+
+@keyframes timetable-invalid-pulse {
+    0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, .42); }
+    100% { box-shadow: 0 0 0 8px rgba(239, 68, 68, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .timetable-field-invalid { animation: none; }
+}
