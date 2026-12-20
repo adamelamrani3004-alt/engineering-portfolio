@@ -2264,3 +2264,12 @@ select:focus-visible {
     }
 }
 
+
+
+/* External calendar connection cards */
+.calendar-providers { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:16px; margin-top:18px; }
+.calendar-provider-card { display:flex; flex-wrap:wrap; align-items:center; gap:10px; padding:16px; border:1px solid var(--border-color); border-radius:12px; background:var(--card-background); }
+.calendar-provider-card > div { flex:1 1 100%; display:flex; justify-content:space-between; gap:10px; align-items:center; }
+.calendar-provider-card .provider-status { font-size:.82rem; opacity:.75; }
+.calendar-provider-card.is-connected { border-color:var(--success-color,#35a875); }
+.calendar-provider-card button { flex:1; }
