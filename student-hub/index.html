@@ -673,6 +673,7 @@
                                 <label class="timetable-day-option"><input type="checkbox" name="timetable-days" value="Saturday"><span>Saturday</span></label>
                                 <label class="timetable-day-option"><input type="checkbox" name="timetable-days" value="Sunday"><span>Sunday</span></label>
                             </div>
+                            <div id="timetable-day-schedules" class="timetable-day-schedules"></div>
                         </div>
                         <div class="form-group" id="timetable-edit-day-group" hidden>
                             <label for="timetable-day">Day *</label>
@@ -690,13 +691,11 @@
                             <label for="timetable-room">Classroom</label>
                             <input type="text" id="timetable-room" maxlength="80" placeholder="e.g. Room B12">
                         </div>
-                        <div class="form-group">
+                        <div class="form-group" id="timetable-edit-times-group" hidden>
                             <label for="timetable-start-time">Start time *</label>
-                            <input type="time" id="timetable-start-time" required>
-                        </div>
-                        <div class="form-group">
+                            <input type="time" id="timetable-start-time">
                             <label for="timetable-end-time">End time *</label>
-                            <input type="time" id="timetable-end-time" required>
+                            <input type="time" id="timetable-end-time">
                         </div>
                     </div>
 
