@@ -2633,3 +2633,16 @@ select:focus-visible {
 @media (prefers-reduced-motion: reduce) {
     .timetable-field-invalid { animation: none; }
 }
+
+
+.timetable-day-error {
+    margin: 10px 0 0;
+    color: #ef4444;
+    font-size: 0.9rem;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+.timetable-day-error[hidden] {
+    display: none !important;
+}
