@@ -1,3 +1,380 @@
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
+const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const APP_RETURN_URL =
+  Deno.env.get("CALENDAR_APP_RETURN_URL") ??
+  "https://adamelamrani3004-alt.github.io/engineering-portfolio/student-hub/";
+const GOOGLE_CLIENT_ID = Deno.env.get("GOOGLE_CLIENT_ID") ?? "";
+const GOOGLE_CLIENT_SECRET = Deno.env.get("GOOGLE_CLIENT_SECRET") ?? "";
+const MICROSOFT_CLIENT_ID = Deno.env.get("MICROSOFT_CLIENT_ID") ?? "";
+const MICROSOFT_CLIENT_SECRET = Deno.env.get("MICROSOFT_CLIENT_SECRET") ?? "";
+const MICROSOFT_TENANT = Deno.env.get("MICROSOFT_TENANT") ?? "common";
+const TOKEN_ENCRYPTION_KEY = Deno.env.get("CALENDAR_TOKEN_ENCRYPTION_KEY") ?? "";
+
+const REDIRECT_URI = `${SUPABASE_URL}/functions/v1/calendar-integration`;
+const ALLOWED_ORIGINS = new Set([
+  "https://adamelamrani3004-alt.github.io",
+  "http://localhost:5500",
+  "http://127.0.0.1:5500",
+]);
+
+const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
+  auth: { persistSession: false, autoRefreshToken: false },
+});
+
+const corsHeaders = {
+  "Access-Control-Allow-Headers": "authorization, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Vary": "Origin",
+};
+
+function json(data: unknown, status = 200, origin = "") {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      ...corsHeaders,
+      ...(origin && ALLOWED_ORIGINS.has(origin) ? { "Access-Control-Allow-Origin": origin } : {}),
+      "Content-Type": "application/json",
+      "Cache-Control": "no-store",
+    },
+  });
+}
+
+function htmlPage(title: string, message: string, success: boolean) {
+  const color = success ? "#15803d" : "#b91c1c";
+  return new Response(
+    `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><body style="font:16px system-ui;max-width:560px;margin:12vh auto;padding:24px;color:#172033"><h1>${title}</h1><p style="color:${color}">${message}</p><p>You can close this window and return to Student Hub.</p><script>setTimeout(()=>location.replace(${JSON.stringify(APP_RETURN_URL)}+"?calendar_connection=${success ? "success" : "error"}"),1200)</script></body></html>`,
+    { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } },
+  );
+}
+
+function base64Url(bytes: Uint8Array) {
+  let binary = "";
+  bytes.forEach((byte) => binary += String.fromCharCode(byte));
+  return btoa(binary).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
+}
+
+function randomState() {
+  return base64Url(crypto.getRandomValues(new Uint8Array(32)));
+}
+
+async function sha256(value: string) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return Array.from(new Uint8Array(digest)).map((byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+function bytesToBase64(bytes: Uint8Array) {
+  let binary = "";
+  bytes.forEach((byte) => binary += String.fromCharCode(byte));
+  return btoa(binary);
+}
+
+function base64ToBytes(value: string) {
+  return Uint8Array.from(atob(value), (character) => character.charCodeAt(0));
+}
+
+async function encryptionKey() {
+  if (!TOKEN_ENCRYPTION_KEY) throw new Error("Calendar token encryption is not configured.");
+  const raw = base64ToBytes(TOKEN_ENCRYPTION_KEY);
+  if (raw.length !== 32) throw new Error("CALENDAR_TOKEN_ENCRYPTION_KEY must be a base64-encoded 32-byte key.");
+  return await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt"]);
+}
+
+async function encryptToken(token: string) {
+  const key = await encryptionKey();
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ciphertext = await crypto.subtle.encrypt(
+    { name: "AES-GCM", iv },
+    key,
+    new TextEncoder().encode(token),
+  );
+  return `v1.${bytesToBase64(iv)}.${bytesToBase64(new Uint8Array(ciphertext))}`;
+}
+
+function providerConfig(provider: string) {
+  if (provider === "google") {
+    if (!GOOGLE_CLIENT_ID || !GOOGLE_CLIENT_SECRET) {
+      throw new Error("Google Calendar credentials are not configured on the server.");
+    }
+    return {
+      authorizationEndpoint: "https://accounts.google.com/o/oauth2/v2/auth",
+      tokenEndpoint: "https://oauth2.googleapis.com/token",
+      clientId: GOOGLE_CLIENT_ID,
+      clientSecret: GOOGLE_CLIENT_SECRET,
+      scopes: [
+        "openid",
+        "email",
+        "profile",
+        "https://www.googleapis.com/auth/calendar.events",
+      ],
+    };
+  }
+
+  if (provider === "outlook") {
+    if (!MICROSOFT_CLIENT_ID || !MICROSOFT_CLIENT_SECRET) {
+      throw new Error("Microsoft Calendar credentials are not configured on the server.");
+    }
+    return {
+      authorizationEndpoint: `https://login.microsoftonline.com/${encodeURIComponent(MICROSOFT_TENANT)}/oauth2/v2.0/authorize`,
+      tokenEndpoint: `https://login.microsoftonline.com/${encodeURIComponent(MICROSOFT_TENANT)}/oauth2/v2.0/token`,
+      clientId: MICROSOFT_CLIENT_ID,
+      clientSecret: MICROSOFT_CLIENT_SECRET,
+      scopes: ["openid", "profile", "email", "offline_access", "User.Read", "Calendars.ReadWrite"],
+    };
+  }
+
+  throw new Error("Unsupported calendar provider.");
+}
+
+async function authenticate(request: Request) {
+  const authorization = request.headers.get("Authorization") ?? "";
+  const match = authorization.match(/^Bearer\s+(.+)$/i);
+  if (!match) throw new Error("Please sign in to Student Hub.");
+  const { data, error } = await admin.auth.getUser(match[1]);
+  if (error || !data.user) throw new Error("Your session is invalid or has expired. Please sign in again.");
+  return data.user;
+}
+
+async function createAuthorizationUrl(userId: string, provider: string) {
+  const config = providerConfig(provider);
+  const state = randomState();
+  const stateHash = await sha256(state);
+  const { error } = await admin.from("calendar_oauth_states").insert({
+    state_hash: stateHash,
+    user_id: userId,
+    provider,
+    redirect_uri: REDIRECT_URI,
+    expires_at: new Date(Date.now() + 10 * 60 * 1000).toISOString(),
+  });
+  if (error) throw error;
+
+  const url = new URL(config.authorizationEndpoint);
+  url.search = new URLSearchParams({
+    client_id: config.clientId,
+    redirect_uri: REDIRECT_URI,
+    response_type: "code",
+    scope: config.scopes.join(" "),
+    state,
+  }).toString();
+
+  if (provider === "google") {
+    url.searchParams.set("access_type", "offline");
+    url.searchParams.set("prompt", "consent");
+    url.searchParams.set("include_granted_scopes", "true");
+  } else {
+    url.searchParams.set("response_mode", "query");
+  }
+  return url.toString();
+}
+
+async function exchangeAuthorizationCode(provider: string, code: string) {
+  const config = providerConfig(provider);
+  const body = new URLSearchParams({
+    client_id: config.clientId,
+    client_secret: config.clientSecret,
+    code,
+    redirect_uri: REDIRECT_URI,
+    grant_type: "authorization_code",
+    scope: config.scopes.join(" "),
+  });
+  const response = await fetch(config.tokenEndpoint, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body,
+  });
+  const tokens = await response.json();
+  if (!response.ok || !tokens.access_token) {
+    console.error("Calendar OAuth token exchange failed:", provider, response.status);
+    throw new Error("The calendar provider could not complete authorization. Please try connecting again.");
+  }
+  return tokens;
+}
+
+async function getProviderProfile(provider: string, accessToken: string) {
+  const endpoint = provider === "google"
+    ? "https://www.googleapis.com/oauth2/v2/userinfo"
+    : "https://graph.microsoft.com/v1.0/me?$select=id,displayName,mail,userPrincipalName";
+  const response = await fetch(endpoint, { headers: { Authorization: `Bearer ${accessToken}` } });
+  if (!response.ok) return { id: null, email: null };
+  const profile = await response.json();
+  return {
+    id: profile.id ?? null,
+    email: profile.email ?? profile.mail ?? profile.userPrincipalName ?? null,
+  };
+}
+
+async function handleOAuthCallback(url: URL) {
+  const state = url.searchParams.get("state") ?? "";
+  const code = url.searchParams.get("code") ?? "";
+  const providerError = url.searchParams.get("error");
+  if (providerError) return htmlPage("Calendar connection cancelled", "The provider did not grant access. You can try again from Student Hub.", false);
+  if (!state || !code) return htmlPage("Calendar connection failed", "The authorization response was incomplete. Please try again.", false);
+
+  const stateHash = await sha256(state);
+  const { data: stateRow, error: stateError } = await admin
+    .from("calendar_oauth_states")
+    .select("*")
+    .eq("state_hash", stateHash)
+    .maybeSingle();
+  if (stateError || !stateRow || new Date(stateRow.expires_at).getTime() < Date.now()) {
+    return htmlPage("Calendar connection expired", "The authorization request expired or was already used. Please connect again.", false);
+  }
+
+  await admin.from("calendar_oauth_states").delete().eq("state_hash", stateHash);
+  try {
+    const tokens = await exchangeAuthorizationCode(stateRow.provider, code);
+    const profile = await getProviderProfile(stateRow.provider, tokens.access_token);
+    const { data: previous } = await admin
+      .from("calendar_provider_connections")
+      .select("refresh_token_ciphertext")
+      .eq("user_id", stateRow.user_id)
+      .eq("provider", stateRow.provider)
+      .maybeSingle();
+
+    const refreshToken = tokens.refresh_token
+      ? await encryptToken(tokens.refresh_token)
+      : previous?.refresh_token_ciphertext ?? null;
+
+    const { error } = await admin.from("calendar_provider_connections").upsert({
+      user_id: stateRow.user_id,
+      provider: stateRow.provider,
+      provider_account_id: profile.id,
+      provider_email: profile.email,
+      access_token_ciphertext: await encryptToken(tokens.access_token),
+      refresh_token_ciphertext: refreshToken,
+      token_expires_at: new Date(Date.now() + Number(tokens.expires_in ?? 3600) * 1000).toISOString(),
+      granted_scopes: String(tokens.scope ?? "").split(" ").filter(Boolean),
+      updated_at: new Date().toISOString(),
+    }, { onConflict: "user_id,provider" });
+    if (error) throw error;
+
+    await admin.from("calendar_provider_sync_state").upsert({
+      user_id: stateRow.user_id,
+      provider: stateRow.provider,
+      updated_at: new Date().toISOString(),
+    }, { onConflict: "user_id,provider" });
+
+    return htmlPage("Calendar connected", `${stateRow.provider === "google" ? "Google Calendar" : "Outlook Calendar"} is now connected to Student Hub.`, true);
+  } catch (error) {
+    console.error("Calendar OAuth callback failed:", error);
+    return htmlPage("Calendar connection failed", "Student Hub could not securely save the connection. Please try again.", false);
+  }
+}
+
+async function handleStatus(userId: string, origin: string) {
+  const { data, error } = await admin
+    .from("calendar_provider_connections")
+    .select("provider,provider_email,connected_at")
+    .eq("user_id", userId);
+  if (error) throw error;
+
+  const providers = {
+    google: { connected: false, email: null as string | null, connected_at: null as string | null },
+    outlook: { connected: false, email: null as string | null, connected_at: null as string | null },
+  };
+  for (const row of data ?? []) {
+    if (row.provider === "google" || row.provider === "outlook") {
+      providers[row.provider] = {
+        connected: true,
+        email: row.provider_email,
+        connected_at: row.connected_at,
+      };
+    }
+  }
+  return json({ providers }, 200, origin);
+}
+
+
+const VALID_SYNC_MODES = ["two_way", "student_to_external", "external_to_student"] as const;
+type SyncMode = typeof VALID_SYNC_MODES[number];
+type CalendarProvider = "google" | "outlook";
+
+async function handleGetPreferences(userId: string, origin: string) {
+  const { data, error } = await admin
+    .from("calendar_sync_preferences")
+    .select("provider,sync_mode")
+    .eq("user_id", userId);
+  if (error) throw error;
+
+  const preferences: Record<CalendarProvider, SyncMode> = {
+    google: "two_way",
+    outlook: "two_way",
+  };
+
+  for (const row of data ?? []) {
+    if (
+      (row.provider === "google" || row.provider === "outlook") &&
+      VALID_SYNC_MODES.includes(row.sync_mode as SyncMode)
+    ) {
+      preferences[row.provider] = row.sync_mode as SyncMode;
+    }
+  }
+
+  return json({ preferences }, 200, origin);
+}
+
+async function handleSavePreference(
+  userId: string,
+  provider: string,
+  syncMode: string,
+  origin: string,
+) {
+  if (provider !== "google" && provider !== "outlook") {
+    return json({ error: "Choose Google Calendar or Outlook." }, 400, origin);
+  }
+  if (!VALID_SYNC_MODES.includes(syncMode as SyncMode)) {
+    return json({ error: "Choose a valid calendar synchronization mode." }, 400, origin);
+  }
+
+  const { error } = await admin
+    .from("calendar_sync_preferences")
+    .upsert(
+      {
+        user_id: userId,
+        provider,
+        sync_mode: syncMode,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "user_id,provider" },
+    );
+  if (error) throw error;
+
+  return json({ saved: true, provider, sync_mode: syncMode }, 200, origin);
+}
+
+Deno.serve(async (request) => {
+  const origin = request.headers.get("Origin") ?? "";
+  if (request.method === "OPTIONS") {
+    return new Response("ok", {
+      headers: {
+        ...corsHeaders,
+        ...(ALLOWED_ORIGINS.has(origin) ? { "Access-Control-Allow-Origin": origin } : {}),
+      },
+    });
+  }
+
+  const url = new URL(request.url);
+  if (request.method === "GET" && (url.searchParams.has("code") || url.searchParams.has("error"))) {
+    try {
+      return await handleOAuthCallback(url);
+    } catch (error) {
+      console.error("Calendar callback handler error:", error);
+      return htmlPage("Calendar connection failed", "An unexpected error occurred. Please try again from Student Hub.", false);
+    }
+  }
+
+  if (request.method !== "POST") return json({ error: "Method not allowed." }, 405, origin);
+  if (!ALLOWED_ORIGINS.has(origin)) return json({ error: "This origin is not allowed." }, 403);
+
+  try {
+    const user = await authenticate(request);
+    const body = await request.json();
+    const action = String(body.action ?? "");
+    const provider = String(body.provider ?? "");
+
+    if (action === "status") return await handleStatus(user.id, origin);
+
     if (action === "get_preferences") {
       return await handleGetPreferences(user.id, origin);
     }
