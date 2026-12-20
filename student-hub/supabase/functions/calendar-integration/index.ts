@@ -238,7 +238,7 @@ async function syncProvider(userId: string, provider: string) {
       await db.from("calendar_event_integrations").update({ local_updated_at: syncedLocalUpdatedAt, external_updated_at: remote.updated, is_deleted: false, updated_at: new Date().toISOString() }).eq("id", mapping.id);
     } else {
       const duplicate = (localEvents || []).find((event: any) =>
-        !event.deleted_at && event.title === remote.title && event.start_date === remote.date &&
+        !event.deleted_at && !byLocal.has(event.id) && event.title === remote.title && event.start_date === remote.date &&
         (event.description || null) === (remote.description || null)
       );
       let localId = duplicate?.id;
