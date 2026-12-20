@@ -497,6 +497,8 @@ function initializeTimetableForm() {
             form.reset();
             document.getElementById("timetable-entry-id").value = "";
             document.getElementById("timetable-form-title").textContent = "Add a Class";
+            document.getElementById("timetable-days-group").hidden = false;
+            document.getElementById("timetable-edit-day-group").hidden = true;
             form.hidden = false;
             form.scrollIntoView({ behavior: "smooth", block: "start" });
         });
@@ -506,6 +508,8 @@ function initializeTimetableForm() {
         cancelButton.addEventListener("click", () => {
             form.reset();
             form.hidden = true;
+            document.getElementById("timetable-days-group").hidden = false;
+            document.getElementById("timetable-edit-day-group").hidden = true;
         });
     }
 
@@ -529,13 +533,15 @@ async function saveTimetableEntry(event) {
     const message = document.getElementById("timetable-message");
     const button = document.getElementById("save-timetable-button");
     const title = document.getElementById("timetable-title").value.trim();
-    const day = document.getElementById("timetable-day").value;
+    const entryId = document.getElementById("timetable-entry-id").value;
     const start = document.getElementById("timetable-start-time").value;
     const end = document.getElementById("timetable-end-time").value;
-    const entryId = document.getElementById("timetable-entry-id").value;
+    const selectedDays = entryId
+        ? [document.getElementById("timetable-day").value]
+        : Array.from(document.querySelectorAll('input[name="timetable-days"]:checked')).map(input => input.value);
 
-    if (!title || !day || !start || !end) {
-        showMessage(message, "Please complete all required fields.", "error");
+    if (!title || selectedDays.length === 0 || !start || !end) {
+        showMessage(message, "Please complete all required fields and select at least one day.", "error");
         return;
     }
     if (end <= start) {
@@ -543,10 +549,9 @@ async function saveTimetableEntry(event) {
         return;
     }
 
-    const entry = {
+    const commonEntry = {
         title,
         course_id: document.getElementById("timetable-course").value || null,
-        day_of_week: day,
         start_time: start,
         end_time: end,
         room: document.getElementById("timetable-room").value.trim() || null
@@ -562,22 +567,32 @@ async function saveTimetableEntry(event) {
         let query;
 
         if (entryId) {
-            query = client.from("timetable_entries").update(entry)
-                .eq("id", entryId).eq("user_id", user.id);
+            query = client.from("timetable_entries").update({
+                ...commonEntry,
+                day_of_week: selectedDays[0]
+            }).eq("id", entryId).eq("user_id", user.id);
         } else {
-            query = client.from("timetable_entries").insert({
-                ...entry,
+            const entries = selectedDays.map(day => ({
+                ...commonEntry,
+                day_of_week: day,
                 user_id: user.id
-            });
+            }));
+            query = client.from("timetable_entries").insert(entries);
         }
 
         const { error } = await query;
         if (error) throw error;
 
-        showMessage(message, "Class saved successfully.");
+        showMessage(message, entryId
+            ? "Class updated successfully."
+            : selectedDays.length === 1
+                ? "Class saved successfully."
+                : "Class saved for " + selectedDays.length + " days.");
         form.reset();
         form.hidden = true;
         document.getElementById("timetable-entry-id").value = "";
+        document.getElementById("timetable-days-group").hidden = false;
+        document.getElementById("timetable-edit-day-group").hidden = true;
         await loadTimetable();
     } catch (error) {
         console.error("Error saving timetable class:", error);
@@ -594,6 +609,8 @@ function editTimetableEntry(entryId) {
     const entry = (studentData.timetable || []).find(item => String(item.id) === String(entryId));
     if (!entry) return;
 
+    const form = document.getElementById("timetable-form");
+    form.reset();
     document.getElementById("timetable-entry-id").value = entry.id;
     document.getElementById("timetable-title").value = entry.title || "";
     document.getElementById("timetable-course").value = entry.course_id || "";
@@ -601,9 +618,10 @@ function editTimetableEntry(entryId) {
     document.getElementById("timetable-room").value = entry.room || "";
     document.getElementById("timetable-start-time").value = String(entry.start_time || "").slice(0, 5);
     document.getElementById("timetable-end-time").value = String(entry.end_time || "").slice(0, 5);
+    document.getElementById("timetable-days-group").hidden = true;
+    document.getElementById("timetable-edit-day-group").hidden = false;
 
     document.getElementById("timetable-form-title").textContent = "Edit Class";
-    const form = document.getElementById("timetable-form");
     form.hidden = false;
     form.scrollIntoView({ behavior: "smooth", block: "start" });
 }
