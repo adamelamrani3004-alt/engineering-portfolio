@@ -2510,3 +2510,51 @@ select:focus-visible {
 .academic-period-hint { margin: 4px 0 16px; color: var(--text-muted); font-size: .78rem; }
 .academic-period-current p { margin-top: 10px; line-height: 1.6; }
 @media (max-width: 600px) { .academic-period-card, .academic-period-current { padding: 17px; } .academic-period-dates { grid-template-columns: 1fr; } }
+
+
+/* Multi-day class selection */
+.form-field-label {
+    color: var(--text-muted);
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.form-help {
+    color: var(--text-muted);
+    font-size: 0.76rem;
+}
+
+.timetable-day-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 9px;
+}
+
+.timetable-day-option {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 9px 12px;
+    background: var(--background);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    cursor: pointer;
+    font-size: 0.82rem;
+}
+
+.timetable-day-option input {
+    width: auto;
+    margin: 0;
+    accent-color: var(--primary);
+}
+
+.timetable-day-option:has(input:checked) {
+    border-color: var(--primary);
+    background: var(--background-light);
+}
+
+#timetable-edit-day-group[hidden],
+#timetable-days-group[hidden] {
+    display: none !important;
+}
