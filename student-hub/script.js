@@ -3481,10 +3481,17 @@ async function syncCalendarProvider(provider) {
     const button=document.querySelector('[data-sync-provider="'+provider+'"]');
     if(button) {button.disabled=true;button.textContent="Syncing…";}
     try {
-        const result=await callCalendarIntegration("sync",provider,getCalendarSyncMode(provider));
-        const processed=Number(result.imported||0)+Number(result.updated||0)+Number(result.deleted||0);
-        const summary=result.message||(`Sync complete: ${Number(result.imported||0)} imported, ${Number(result.updated||0)} updated, ${Number(result.deleted||0)} removed.`);
-        showMessage(document.getElementById("calendar-message"),(provider==="google"?"Google":"Outlook")+" "+summary);
+        const mode=getCalendarSyncMode(provider);
+        let messages=[];
+        if(mode!=="student_to_external") {
+            const imported=await callCalendarIntegration("sync",provider,mode);
+            messages.push(imported.message||"Google Calendar import completed.");
+        }
+        if(mode!=="external_to_student") {
+            const exported=await callCalendarIntegration("export",provider,mode);
+            messages.push(exported.message||"Google Calendar export completed.");
+        }
+        showMessage(document.getElementById("calendar-message"),messages.join(" "));
         await renderCalendar();
         await refreshCalendarProviderStatus();
     } catch(error) {
