@@ -1740,8 +1740,54 @@ async function deleteTodoTask(id) {
 // UPCOMING ASSIGNMENTS
 // ==========================================
 
+function renderDashboardAssignmentItem(assignment, now, todayKey, forceOverdue = false) {
+    const dueDate = assignment.due_date ? new Date(assignment.due_date) : null;
+    const validDueDate = dueDate && !Number.isNaN(dueDate.getTime());
+    const dueKey = validDueDate
+        ? [
+            dueDate.getFullYear(),
+            String(dueDate.getMonth() + 1).padStart(2, "0"),
+            String(dueDate.getDate()).padStart(2, "0")
+        ].join("-")
+        : "";
+    let statusClass = "no-deadline";
+    let statusLabel = "No deadline";
+
+    if (forceOverdue || (validDueDate && dueDate < now)) {
+        statusClass = "overdue";
+        statusLabel = "Overdue";
+    } else if (validDueDate) {
+        if (dueKey === todayKey) {
+            statusClass = "due-today";
+            statusLabel = "Due today";
+        } else {
+            const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            const dueStart = new Date(dueDate.getFullYear(), dueDate.getMonth(), dueDate.getDate());
+            const daysRemaining = Math.round((dueStart - todayStart) / 86400000);
+            statusClass = "upcoming";
+            statusLabel = daysRemaining === 1 ? "Tomorrow" : "In " + daysRemaining + " days";
+        }
+    }
+
+    return `
+        <a class="dashboard-assignment-item ${statusClass}" href="#assignments">
+            <span class="dashboard-assignment-indicator" aria-hidden="true"></span>
+            <span class="dashboard-assignment-main">
+                <strong>${escapeHTML(assignment.title)}</strong>
+                <span>${escapeHTML(getCourseName(assignment.course_id))}</span>
+            </span>
+            <span class="dashboard-assignment-deadline">
+                <strong>${escapeHTML(statusLabel)}</strong>
+                <span>${validDueDate ? escapeHTML(formatDate(dueDate)) : "Set a due date"}</span>
+            </span>
+        </a>
+    `;
+}
+
 function displayUpcomingAssignments() {
     const container = document.getElementById("upcoming-assignments");
+    const overdueContainer = document.getElementById("overdue-assignments");
+    const overdueSection = document.getElementById("overdue-assignments-section");
     const summary = document.getElementById("upcoming-assignments-summary");
     if (!container) return;
 
@@ -1761,74 +1807,43 @@ function displayUpcomingAssignments() {
             return new Date(a.due_date) - new Date(b.due_date);
         });
 
-    const overdueCount = pending.filter(assignment =>
+    const overdue = pending.filter(assignment =>
         assignment.due_date && new Date(assignment.due_date) < now
-    ).length;
+    );
+    const upcoming = pending.filter(assignment =>
+        !assignment.due_date || new Date(assignment.due_date) >= now
+    ).slice(0, 5);
 
     if (summary) {
         summary.textContent = pending.length
-            ? overdueCount
-                ? pending.length + " pending · " + overdueCount + " overdue"
+            ? overdue.length
+                ? pending.length + " pending · " + overdue.length + " overdue"
                 : pending.length + " pending assignment" + (pending.length === 1 ? "" : "s")
             : "You're all caught up";
-        summary.classList.toggle("is-overdue", overdueCount > 0);
+        summary.classList.toggle("is-overdue", overdue.length > 0);
     }
 
-    const upcoming = pending.slice(0, 5);
+    if (overdueSection) overdueSection.hidden = overdue.length === 0;
+    if (overdueContainer) {
+        overdueContainer.innerHTML = overdue.length
+            ? overdue.map(assignment => renderDashboardAssignmentItem(assignment, now, todayKey, true)).join("")
+            : "";
+    }
 
     if (!upcoming.length) {
         container.innerHTML = `
             <div class="empty-state">
                 <span>✓</span>
-                <p>No pending assignments.</p>
-                <span>You're all caught up!</span>
+                <p>No upcoming assignments.</p>
+                <span>${overdue.length ? "Your overdue assignments are listed separately above." : "You're all caught up!"}</span>
             </div>
         `;
         return;
     }
 
-    container.innerHTML = upcoming.map(assignment => {
-        const dueDate = assignment.due_date ? new Date(assignment.due_date) : null;
-        const dueKey = dueDate && !Number.isNaN(dueDate.getTime())
-            ? [
-                dueDate.getFullYear(),
-                String(dueDate.getMonth() + 1).padStart(2, "0"),
-                String(dueDate.getDate()).padStart(2, "0")
-            ].join("-")
-            : "";
-        let statusClass = "no-deadline";
-        let statusLabel = "No deadline";
-
-        if (dueDate && !Number.isNaN(dueDate.getTime())) {
-            if (dueDate < now) {
-                statusClass = "overdue";
-                statusLabel = "Overdue";
-            } else if (dueKey === todayKey) {
-                statusClass = "due-today";
-                statusLabel = "Due today";
-            } else {
-                const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-                const dueStart = new Date(dueDate.getFullYear(), dueDate.getMonth(), dueDate.getDate());
-                const daysRemaining = Math.round((dueStart - todayStart) / 86400000);
-                statusClass = "upcoming";
-                statusLabel = daysRemaining === 1 ? "Tomorrow" : "In " + daysRemaining + " days";
-            }
-        }
-
-        return `
-            <a class="dashboard-assignment-item ${statusClass}" href="#assignments">
-                <span class="dashboard-assignment-indicator" aria-hidden="true"></span>
-                <span class="dashboard-assignment-main">
-                    <strong>${escapeHTML(assignment.title)}</strong>
-                    <span>${escapeHTML(getCourseName(assignment.course_id))}</span>
-                </span>
-                <span class="dashboard-assignment-deadline">
-                    <strong>${escapeHTML(statusLabel)}</strong>
-                    <span>${dueDate && !Number.isNaN(dueDate.getTime()) ? escapeHTML(formatDate(dueDate)) : "Set a due date"}</span>
-                </span>
-            </a>
-        `;
-    }).join("");
+    container.innerHTML = upcoming.map(assignment =>
+        renderDashboardAssignmentItem(assignment, now, todayKey)
+    ).join("");
 }
 
 // ==========================================
