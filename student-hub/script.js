@@ -2493,6 +2493,14 @@ async function loadCalendarEvents() {
         const date = new Date(year, month, day);
         const dateKey = [year, String(month + 1).padStart(2, "0"), String(day).padStart(2, "0")].join("-");
         const weekday = weekdayNames[date.getDay()];
+        const isInsideAcademicPeriod = academicPeriods.length === 0 ||
+            academicPeriods.some(period =>
+                dateKey >= period.start_date && dateKey <= period.end_date
+            );
+
+        // Recurring timetable classes are generated only during configured academic periods.
+        if (!isInsideAcademicPeriod) continue;
+
         (studentData.timetable || []).filter(entry => entry.day_of_week === weekday).forEach(entry => {
             events.push({
                 id: "timetable:" + entry.id + ":" + dateKey,
