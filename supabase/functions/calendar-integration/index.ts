@@ -454,6 +454,122 @@ async function handleGoogleImport(userId: string, origin: string) {
   }, 200, origin);
 }
 
+
+async function handleGoogleExport(userId: string, origin: string) {
+  const accessToken = await getGoogleAccessToken(userId);
+  const { data: events, error: eventsError } = await admin
+    .from("calendar_events")
+    .select("id,title,description,location,all_day,start_date,end_date,starts_at,ends_at,updated_at")
+    .eq("user_id", userId)
+    .is("deleted_at", null);
+  if (eventsError) throw eventsError;
+
+  const { data: maps, error: mapsError } = await admin
+    .from("calendar_event_sync_map")
+    .select("calendar_event_id,external_event_id")
+    .eq("user_id", userId)
+    .eq("provider", "google");
+  if (mapsError) throw mapsError;
+
+  const mapByLocalId = new Map((maps ?? []).map((row: any) => [row.calendar_event_id, row]));
+  let created = 0;
+  let updated = 0;
+  let skipped = 0;
+
+  const addDays = (date: string, days: number) => {
+    const value = new Date(date + "T00:00:00Z");
+    value.setUTCDate(value.getUTCDate() + days);
+    return value.toISOString().slice(0, 10);
+  };
+
+  for (const event of events ?? []) {
+    const title = String(event.title ?? "").trim();
+    if (!title) { skipped++; continue; }
+
+    const resource: Record<string, unknown> = {
+      summary: title,
+      description: event.description ?? undefined,
+      location: event.location ?? undefined,
+    };
+
+    if (event.all_day) {
+      if (!event.start_date) { skipped++; continue; }
+      resource.start = { date: event.start_date };
+      resource.end = { date: addDays(event.end_date || event.start_date, 1) };
+    } else {
+      if (!event.starts_at || !event.ends_at) { skipped++; continue; }
+      resource.start = { dateTime: new Date(event.starts_at).toISOString() };
+      resource.end = { dateTime: new Date(event.ends_at).toISOString() };
+    }
+
+    const existing: any = mapByLocalId.get(event.id);
+    let response: Response;
+    if (existing?.external_event_id) {
+      response = await fetch(
+        "https://www.googleapis.com/calendar/v3/calendars/primary/events/" + encodeURIComponent(existing.external_event_id),
+        {
+          method: "PATCH",
+          headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
+          body: JSON.stringify(resource),
+        },
+      );
+      if (response.status === 404) {
+        response = await fetch("https://www.googleapis.com/calendar/v3/calendars/primary/events", {
+          method: "POST",
+          headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
+          body: JSON.stringify(resource),
+        });
+      } else if (response.ok) {
+        updated++;
+      }
+    } else {
+      response = await fetch("https://www.googleapis.com/calendar/v3/calendars/primary/events", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
+        body: JSON.stringify(resource),
+      });
+    }
+
+    const googleEvent = await response.json();
+    if (!response.ok || !googleEvent.id) {
+      console.error("Google Calendar event write failed:", response.status, googleEvent?.error?.message);
+      throw new Error("Student Hub could not export an event to Google Calendar. Please try again.");
+    }
+
+    if (!existing?.external_event_id || googleEvent.id !== existing.external_event_id) created++;
+    const { error: mapError } = await admin.from("calendar_event_sync_map").upsert({
+      user_id: userId,
+      provider: "google",
+      calendar_event_id: event.id,
+      external_event_id: googleEvent.id,
+      external_etag: googleEvent.etag ?? null,
+      external_updated_at: googleEvent.updated ?? null,
+      last_synced_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    }, { onConflict: "user_id,provider,calendar_event_id" });
+    if (mapError) throw mapError;
+  }
+
+  const { error: stateError } = await admin.from("calendar_provider_sync_state").upsert({
+    user_id: userId,
+    provider: "google",
+    last_successful_sync_at: new Date().toISOString(),
+    last_sync_error: null,
+    updated_at: new Date().toISOString(),
+  }, { onConflict: "user_id,provider" });
+  if (stateError) throw stateError;
+
+  return json({
+    success: true,
+    provider: "google",
+    direction: "student_hub_to_google",
+    created,
+    updated,
+    skipped,
+    message: `Google Calendar export completed: ${created} created, ${updated} updated.`,
+  }, 200, origin);
+}
+
 async function handleGetPreferences(userId: string, origin: string) {
   const { data, error } = await admin
     .from("calendar_sync_preferences")
@@ -563,6 +679,11 @@ Deno.serve(async (request) => {
     if (action === "sync") {
       if (provider !== "google") return json({ error: "Google Calendar import is being implemented first. Outlook synchronization is not available yet." }, 501, origin);
       return await handleGoogleImport(user.id, origin);
+    }
+
+    if (action === "export") {
+      if (provider !== "google") return json({ error: "Outlook export is not available yet." }, 501, origin);
+      return await handleGoogleExport(user.id, origin);
     }
 
     return json({ error: "Unsupported calendar integration action." }, 400, origin);
