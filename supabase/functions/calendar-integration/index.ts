@@ -1,34 +1,33 @@
-import { createClient } from "npm:@supabase/supabase-js@2";
+    if (action === "get_preferences") {
+      return await handleGetPreferences(user.id, origin);
+    }
 
-const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
-const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-const APP_RETURN_URL =
-  Deno.env.get("CALENDAR_APP_RETURN_URL") ??
-  "https://adamelamrani3004-alt.github.io/engineering-portfolio/student-hub/";
-const GOOGLE_CLIENT_ID = Deno.env.get("GOOGLE_CLIENT_ID") ?? "";
-const GOOGLE_CLIENT_SECRET = Deno.env.get("GOOGLE_CLIENT_SECRET") ?? "";
-const MICROSOFT_CLIENT_ID = Deno.env.get("MICROSOFT_CLIENT_ID") ?? "";
-const MICROSOFT_CLIENT_SECRET = Deno.env.get("MICROSOFT_CLIENT_SECRET") ?? "";
-const MICROSOFT_TENANT = Deno.env.get("MICROSOFT_TENANT") ?? "common";
-const TOKEN_ENCRYPTION_KEY = Deno.env.get("CALENDAR_TOKEN_ENCRYPTION_KEY") ?? "";
+    if (action === "save_preference") {
+      return await handleSavePreference(
+        user.id,
+        provider,
+        String(body.sync_mode ?? ""),
+        origin,
+      );
+    }
 
-const REDIRECT_URI = `${SUPABASE_URL}/functions/v1/calendar-integration`;
-const ALLOWED_ORIGINS = new Set([
-  "https://adamelamrani3004-alt.github.io",
-  "http://localhost:5500",
-  "http://127.0.0.1:5500",
-]);
+    if (action === "connect") {
+      if (!["google", "outlook"].includes(provider)) {
+        return json({ error: "Choose Google Calendar or Outlook." }, 400, origin);
+      }
+      const authorization_url = await createAuthorizationUrl(user.id, provider);
+      return json({ authorization_url }, 200, origin);
+    }
 
-const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
-  auth: { persistSession: false, autoRefreshToken: false },
+    if (action === "sync") {
+      return json({ error: "The synchronization engine is the next implementation step. Your connection is safely stored." }, 501, origin);
+    }
+
+    return json({ error: "Unsupported calendar integration action." }, 400, origin);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Calendar integration failed.";
+    const status = message.includes("sign in") || message.includes("session") ? 401 : 400;
+    console.error("Calendar integration request failed:", message);
+    return json({ error: message }, status, origin);
+  }
 });
-
-const corsHeaders = {
-  "Access-Control-Allow-Headers": "authorization, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Vary": "Origin",
-};
-
-function json(data: unknown, status = 200, origin = "") {
-  return new Response(JSON.stringify(data), {
-    status,
