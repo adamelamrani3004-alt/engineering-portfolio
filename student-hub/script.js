@@ -2913,13 +2913,87 @@ function initializePomodoro() {
 let userNotes = [], userProjects = [], noteSearchTerm = "";
 function populateFeatureCourseSelects(){["note-course","project-course"].forEach(id=>{const el=document.getElementById(id);if(!el)return;const value=el.value;el.innerHTML='<option value="">Personal / no course</option>'+studentData.courses.map(c=>'<option value="'+escapeHTML(c.id)+'">'+escapeHTML(c.name)+'</option>').join("");el.value=value;});}
 async function loadNotes(){try{const u=await getCurrentUser();const {data,error}=await getSupabaseClient().from("notes").select("*").eq("user_id",u.id).order("updated_at",{ascending:false});if(error)throw error;userNotes=data||[];renderNotes();}catch(e){showMessage(document.getElementById("notes-message"),"Could not load notes: "+e.message,"error");}}
-function renderNotes(){const el=document.getElementById("notes-list");if(!el)return;const rows=userNotes.filter(n=>[n.title,n.content,n.category].join(" ").toLowerCase().includes(noteSearchTerm));el.innerHTML=rows.length?rows.map(n=>'<article class="note-card"><div class="note-card-heading"><span class="note-category">'+escapeHTML(n.category||"Note")+'</span><span class="note-date">'+formatDate(n.updated_at||n.created_at)+'</span></div><h3>'+escapeHTML(n.title)+'</h3><p class="note-content">'+escapeHTML(n.content)+'</p><div class="note-actions"><button class="secondary-button" data-note-action="edit" data-id="'+escapeHTML(n.id)+'">Edit</button><button class="danger-button" data-note-action="delete" data-id="'+escapeHTML(n.id)+'">Delete</button></div></article>').join(""):'<div class="empty-state"><p>'+ (userNotes.length?"No matching notes.":"Your notes will appear here.")+'</p></div>';}
+function renderNotes() {
+    const container = document.getElementById("notes-list");
+    if (!container) return;
+
+    const courseNames = new Map(
+        studentData.courses.map(course => [String(course.id), course.name])
+    );
+    const rows = userNotes.filter(note => {
+        const courseName = courseNames.get(String(note.course_id)) || "";
+        return [note.title, note.content, note.category, courseName]
+            .join(" ").toLowerCase().includes(noteSearchTerm);
+    });
+
+    container.innerHTML = rows.length ? rows.map(note => {
+        const courseName = note.course_id
+            ? (courseNames.get(String(note.course_id)) || "Course")
+            : "Personal note";
+
+        return `
+            <article class="note-card">
+                <div class="note-card-heading">
+                    <span class="note-category">${escapeHTML(note.category || "Note")}</span>
+                    <span class="note-date">${escapeHTML(formatDate(note.updated_at || note.created_at))}</span>
+                </div>
+                <h3>${escapeHTML(note.title)}</h3>
+                <p class="note-course">${escapeHTML(courseName)}</p>
+                <p class="note-content">${escapeHTML(note.content)}</p>
+                <div class="note-actions">
+                    <button type="button" class="secondary-button" data-note-action="edit" data-id="${escapeHTML(note.id)}">Edit</button>
+                    <button type="button" class="danger-button" data-note-action="delete" data-id="${escapeHTML(note.id)}">Delete</button>
+                </div>
+            </article>
+        `;
+    }).join("") : `
+        <div class="empty-state">
+            <p>${userNotes.length ? "No matching notes." : "Your notes will appear here."}</p>
+        </div>
+    `;
+}
 function resetNoteForm(){const f=document.getElementById("note-form");if(!f)return;f.reset();document.getElementById("note-id").value="";document.getElementById("note-form-title").textContent="New Note";document.getElementById("save-note-button").textContent="Save Note";f.hidden=true;}
 async function saveNote(e){e.preventDefault();const b=document.getElementById("save-note-button");b.disabled=true;try{const u=await getCurrentUser(),id=document.getElementById("note-id").value;const p={user_id:u.id,course_id:document.getElementById("note-course").value||null,title:document.getElementById("note-title").value.trim(),category:document.getElementById("note-category").value,content:document.getElementById("note-content").value.trim(),updated_at:new Date().toISOString()};if(!p.title||!p.content)throw Error("Enter a title and some note content.");const q=id?getSupabaseClient().from("notes").update(p).eq("id",id).eq("user_id",u.id):getSupabaseClient().from("notes").insert(p);const {error}=await q;if(error)throw error;resetNoteForm();showMessage(document.getElementById("notes-message"),id?"Note updated.":"Note saved.");await loadNotes();}catch(e){showMessage(document.getElementById("notes-message"),e.message,"error");}finally{b.disabled=false;}}
 async function handleNoteAction(e){const b=e.target.closest("[data-note-action]");if(!b)return;const n=userNotes.find(x=>String(x.id)===b.dataset.id);if(!n)return;if(b.dataset.noteAction==="edit"){document.getElementById("note-id").value=n.id;document.getElementById("note-title").value=n.title||"";document.getElementById("note-course").value=n.course_id||"";document.getElementById("note-category").value=n.category||"Lecture";document.getElementById("note-content").value=n.content||"";document.getElementById("note-form-title").textContent="Edit Note";document.getElementById("save-note-button").textContent="Update Note";document.getElementById("note-form").hidden=false;return;}if(!confirm("Delete this note?"))return;try{const u=await getCurrentUser();const {error}=await getSupabaseClient().from("notes").delete().eq("id",n.id).eq("user_id",u.id);if(error)throw error;await loadNotes();showMessage(document.getElementById("notes-message"),"Note deleted.");}catch(e){showMessage(document.getElementById("notes-message"),e.message,"error");}}
 function initializeNotes(){document.getElementById("add-note-button")?.addEventListener("click",()=>{resetNoteForm();document.getElementById("note-form").hidden=false;});document.getElementById("cancel-note-button")?.addEventListener("click",resetNoteForm);document.getElementById("note-form")?.addEventListener("submit",saveNote);document.getElementById("notes-list")?.addEventListener("click",handleNoteAction);document.getElementById("notes-search")?.addEventListener("input",e=>{noteSearchTerm=e.target.value.trim().toLowerCase();renderNotes();});}
 async function loadProjects(){try{const u=await getCurrentUser();const {data,error}=await getSupabaseClient().from("projects").select("*").eq("user_id",u.id).order("created_at",{ascending:false});if(error)throw error;userProjects=data||[];renderProjects();renderAnalytics();}catch(e){showMessage(document.getElementById("project-message"),"Could not load projects: "+e.message,"error");}}
-function renderProjects(){const el=document.getElementById("projects-list");if(!el)return;document.getElementById("project-count").textContent=userProjects.length;el.innerHTML=userProjects.length?userProjects.map(p=>{const progress=Math.max(0,Math.min(100,Number(p.progress||0)));return '<article class="project-card"><div class="project-card-top"><span class="project-status '+escapeHTML(p.status)+'">'+escapeHTML((p.status||"planned").replace("_"," "))+'</span><span class="project-priority">'+escapeHTML(p.priority||"medium")+' priority</span></div><h3>'+escapeHTML(p.title)+'</h3><p class="project-description">'+escapeHTML(p.description||"No description added.")+'</p><p class="project-meta">'+(p.due_date?"Target "+formatDate(p.due_date):"No target date")+'</p><div class="project-progress-label"><span>Progress</span><strong>'+progress+'%</strong></div><div class="project-progress-track"><span style="width:'+progress+'%"></span></div><div class="project-actions"><button class="secondary-button" data-project-action="edit" data-id="'+escapeHTML(p.id)+'">Edit</button><button class="danger-button" data-project-action="delete" data-id="'+escapeHTML(p.id)+'">Delete</button></div></article>';}).join(""):'<div class="empty-state"><p>Your projects will appear here.</p></div>'; }
+function renderProjects() {
+    const container = document.getElementById("projects-list");
+    if (!container) return;
+
+    const count = document.getElementById("project-count");
+    if (count) count.textContent = userProjects.length;
+
+    const courseNames = new Map(
+        studentData.courses.map(course => [String(course.id), course.name])
+    );
+
+    container.innerHTML = userProjects.length ? userProjects.map(project => {
+        const progress = Math.max(0, Math.min(100, Number(project.progress || 0)));
+        const courseName = project.course_id
+            ? (courseNames.get(String(project.course_id)) || "Course")
+            : "Personal project";
+
+        return `
+            <article class="project-card">
+                <div class="project-card-top">
+                    <span class="project-status ${escapeHTML(project.status || "planned")}">${escapeHTML((project.status || "planned").replace("_", " "))}</span>
+                    <span class="project-priority">${escapeHTML(project.priority || "medium")} priority</span>
+                </div>
+                <h3>${escapeHTML(project.title)}</h3>
+                <p class="project-meta">${escapeHTML(courseName)}</p>
+                <p class="project-description">${escapeHTML(project.description || "No description added.")}</p>
+                <p class="project-meta">${project.due_date ? "Target " + escapeHTML(formatDate(project.due_date)) : "No target date"}</p>
+                <div class="project-progress-label"><span>Progress</span><strong>${progress}%</strong></div>
+                <div class="project-progress-track"><span style="width:${progress}%"></span></div>
+                <div class="project-actions">
+                    <button type="button" class="secondary-button" data-project-action="edit" data-id="${escapeHTML(project.id)}">Edit</button>
+                    <button type="button" class="danger-button" data-project-action="delete" data-id="${escapeHTML(project.id)}">Delete</button>
+                </div>
+            </article>
+        `;
+    }).join("") : '<div class="empty-state"><p>Your projects will appear here.</p></div>';
+}
 function resetProjectForm(){const f=document.getElementById("project-form");f.reset();document.getElementById("project-id").value="";document.getElementById("project-progress").value=0;document.getElementById("project-form-title").textContent="New Project";document.getElementById("save-project-button").textContent="Save Project";f.hidden=true;}
 async function saveProject(e){e.preventDefault();const b=document.getElementById("save-project-button");b.disabled=true;try{const u=await getCurrentUser(),id=document.getElementById("project-id").value,progress=Number(document.getElementById("project-progress").value),status=document.getElementById("project-status").value;if(!Number.isInteger(progress)||progress<0||progress>100)throw Error("Progress must be between 0 and 100.");const p={user_id:u.id,course_id:document.getElementById("project-course").value||null,title:document.getElementById("project-title").value.trim(),description:document.getElementById("project-description").value.trim()||null,status,priority:document.getElementById("project-priority").value,progress:status==="completed"?100:progress,due_date:document.getElementById("project-due-date").value||null,updated_at:new Date().toISOString()};if(!p.title)throw Error("Enter a project title.");const q=id?getSupabaseClient().from("projects").update(p).eq("id",id).eq("user_id",u.id):getSupabaseClient().from("projects").insert(p);const {error}=await q;if(error)throw error;resetProjectForm();await loadProjects();showMessage(document.getElementById("project-message"),id?"Project updated.":"Project created.");}catch(e){showMessage(document.getElementById("project-message"),e.message,"error");}finally{b.disabled=false;}}
 async function handleProjectAction(e){const b=e.target.closest("[data-project-action]");if(!b)return;const p=userProjects.find(x=>String(x.id)===b.dataset.id);if(!p)return;if(b.dataset.projectAction==="edit"){for(const [id,value] of [["project-id",p.id],["project-title",p.title],["project-course",p.course_id||""],["project-status",p.status||"planned"],["project-priority",p.priority||"medium"],["project-progress",p.progress||0],["project-due-date",p.due_date||""],["project-description",p.description||""]])document.getElementById(id).value=value;document.getElementById("project-form-title").textContent="Edit Project";document.getElementById("save-project-button").textContent="Update Project";document.getElementById("project-form").hidden=false;return;}if(!confirm("Delete this project?"))return;try{const u=await getCurrentUser();const {error}=await getSupabaseClient().from("projects").delete().eq("id",p.id).eq("user_id",u.id);if(error)throw error;await loadProjects();}catch(e){showMessage(document.getElementById("project-message"),e.message,"error");}}
