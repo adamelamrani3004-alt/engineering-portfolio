@@ -505,22 +505,37 @@ async function handleGoogleExport(userId: string, origin: string) {
     const existing: any = mapByLocalId.get(event.id);
     let response: Response;
     if (existing?.external_event_id) {
-      response = await fetch(
+      const existingResponse = await fetch(
         "https://www.googleapis.com/calendar/v3/calendars/primary/events/" + encodeURIComponent(existing.external_event_id),
-        {
-          method: "PATCH",
-          headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
-          body: JSON.stringify(resource),
-        },
+        { headers: { Authorization: `Bearer ${accessToken}` } },
       );
-      if (response.status === 404) {
+
+      if (existingResponse.ok) {
+        const existingGoogleEvent = await existingResponse.json();
+        if (existingGoogleEvent.eventType && existingGoogleEvent.eventType !== "default") {
+          // Google special events (for example birthdays) are read-only through this sync.
+          skipped++;
+          continue;
+        }
+
+        response = await fetch(
+          "https://www.googleapis.com/calendar/v3/calendars/primary/events/" + encodeURIComponent(existing.external_event_id),
+          {
+            method: "PATCH",
+            headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
+            body: JSON.stringify(resource),
+          },
+        );
+        if (response.ok) updated++;
+      } else if (existingResponse.status === 404) {
         response = await fetch("https://www.googleapis.com/calendar/v3/calendars/primary/events", {
           method: "POST",
           headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
           body: JSON.stringify(resource),
         });
-      } else if (response.ok) {
-        updated++;
+      } else {
+        console.error("Google Calendar event lookup failed:", existingResponse.status);
+        throw new Error("Google Calendar could not check an existing event before updating it.");
       }
     } else {
       response = await fetch("https://www.googleapis.com/calendar/v3/calendars/primary/events", {
