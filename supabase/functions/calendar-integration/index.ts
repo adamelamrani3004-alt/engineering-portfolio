@@ -78,7 +78,15 @@ async function encryptionKey() {
   if (!TOKEN_ENCRYPTION_KEY) throw new Error("Calendar token encryption is not configured.");
   const raw = base64ToBytes(TOKEN_ENCRYPTION_KEY);
   if (raw.length !== 32) throw new Error("CALENDAR_TOKEN_ENCRYPTION_KEY must be a base64-encoded 32-byte key.");
-  return await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt"]);
+  return await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt", "decrypt"]);
+}
+
+async function decryptToken(value: string) {
+  const parts = value.split(".");
+  if (parts.length !== 3 || parts[0] !== "v1") throw new Error("Stored calendar token format is invalid. Please reconnect Google Calendar.");
+  const key = await encryptionKey();
+  const plaintext = await crypto.subtle.decrypt({ name: "AES-GCM", iv: base64ToBytes(parts[1]) }, key, base64ToBytes(parts[2]));
+  return new TextDecoder().decode(plaintext);
 }
 
 async function encryptToken(token: string) {
@@ -290,6 +298,162 @@ const VALID_SYNC_MODES = ["two_way", "student_to_external", "external_to_student
 type SyncMode = typeof VALID_SYNC_MODES[number];
 type CalendarProvider = "google" | "outlook";
 
+async function getGoogleAccessToken(userId: string) {
+  const { data: connection, error } = await admin.from("calendar_provider_connections")
+    .select("access_token_ciphertext,refresh_token_ciphertext,token_expires_at")
+    .eq("user_id", userId).eq("provider", "google").maybeSingle();
+  if (error) throw error;
+  if (!connection) throw new Error("Connect Google Calendar before synchronizing.");
+
+  const expiry = connection.token_expires_at ? new Date(connection.token_expires_at).getTime() : 0;
+  if (connection.access_token_ciphertext && expiry > Date.now() + 60_000) {
+    return await decryptToken(connection.access_token_ciphertext);
+  }
+  if (!connection.refresh_token_ciphertext) throw new Error("Your Google authorization has expired. Reconnect Google Calendar to continue.");
+
+  const refreshToken = await decryptToken(connection.refresh_token_ciphertext);
+  const response = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      client_id: GOOGLE_CLIENT_ID,
+      client_secret: GOOGLE_CLIENT_SECRET,
+      refresh_token: refreshToken,
+      grant_type: "refresh_token",
+    }),
+  });
+  const tokens = await response.json();
+  if (!response.ok || !tokens.access_token) {
+    console.error("Google token refresh failed:", response.status);
+    throw new Error("Google Calendar authorization expired. Reconnect Google Calendar and try again.");
+  }
+
+  const { error: updateError } = await admin.from("calendar_provider_connections").update({
+    access_token_ciphertext: await encryptToken(tokens.access_token),
+    token_expires_at: new Date(Date.now() + Number(tokens.expires_in ?? 3600) * 1000).toISOString(),
+    updated_at: new Date().toISOString(),
+  }).eq("user_id", userId).eq("provider", "google");
+  if (updateError) throw updateError;
+  return tokens.access_token as string;
+}
+
+function googleEventToLocal(event: any) {
+  const title = String(event.summary ?? "Untitled event").trim().slice(0, 250) || "Untitled event";
+  const description = typeof event.description === "string" ? event.description : null;
+  const location = typeof event.location === "string" ? event.location : null;
+
+  if (event.start?.date && event.end?.date) {
+    const endDate = new Date(`${event.end.date}T00:00:00Z`);
+    endDate.setUTCDate(endDate.getUTCDate() - 1);
+    return {
+      title, description, location, event_type: "personal", all_day: true,
+      start_date: event.start.date, end_date: endDate.toISOString().slice(0, 10),
+      starts_at: null, ends_at: null, reminder_enabled: true,
+    };
+  }
+  if (event.start?.dateTime && event.end?.dateTime) {
+    const start = new Date(event.start.dateTime);
+    const end = new Date(event.end.dateTime);
+    if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end <= start) return null;
+    return {
+      title, description, location, event_type: "personal", all_day: false,
+      start_date: null, end_date: null,
+      starts_at: start.toISOString(), ends_at: end.toISOString(), reminder_enabled: true,
+    };
+  }
+  return null;
+}
+
+async function handleGoogleImport(userId: string, origin: string) {
+  const accessToken = await getGoogleAccessToken(userId);
+  const now = new Date();
+  const timeMin = new Date(now.getTime() - 365 * 86400000).toISOString();
+  const timeMax = new Date(now.getTime() + 730 * 86400000).toISOString();
+
+  const { data: maps, error: mapError } = await admin.from("calendar_event_sync_map")
+    .select("calendar_event_id,external_event_id")
+    .eq("user_id", userId).eq("provider", "google");
+  if (mapError) throw mapError;
+  const existingMaps = new Map((maps ?? []).map((map: any) => [map.external_event_id, map]));
+
+  let pageToken = "";
+  let imported = 0;
+  let updated = 0;
+  let deleted = 0;
+  let skipped = 0;
+  do {
+    const apiUrl = new URL("https://www.googleapis.com/calendar/v3/calendars/primary/events");
+    apiUrl.searchParams.set("singleEvents", "true");
+    apiUrl.searchParams.set("showDeleted", "true");
+    apiUrl.searchParams.set("orderBy", "startTime");
+    apiUrl.searchParams.set("timeMin", timeMin);
+    apiUrl.searchParams.set("timeMax", timeMax);
+    apiUrl.searchParams.set("maxResults", "2500");
+    if (pageToken) apiUrl.searchParams.set("pageToken", pageToken);
+
+    const response = await fetch(apiUrl, { headers: { Authorization: `Bearer ${accessToken}` } });
+    const payload = await response.json();
+    if (!response.ok) {
+      console.error("Google Calendar events.list failed:", response.status, payload?.error?.message);
+      throw new Error("Google Calendar could not return your events. Please try again.");
+    }
+
+    for (const event of payload.items ?? []) {
+      if (!event.id) { skipped++; continue; }
+      const existing: any = existingMaps.get(event.id);
+      if (event.status === "cancelled") {
+        if (existing) {
+          const { error } = await admin.from("calendar_events").update({
+            deleted_at: new Date().toISOString(), updated_at: new Date().toISOString(),
+          }).eq("id", existing.calendar_event_id).eq("user_id", userId).is("deleted_at", null);
+          if (error) throw error;
+          deleted++;
+        }
+        continue;
+      }
+
+      const localEvent = googleEventToLocal(event);
+      if (!localEvent) { skipped++; continue; }
+      let localId = existing?.calendar_event_id ?? null;
+      if (localId) {
+        const { error } = await admin.from("calendar_events").update({
+          ...localEvent, updated_at: new Date().toISOString(), deleted_at: null,
+        }).eq("id", localId).eq("user_id", userId);
+        if (error) throw error;
+        updated++;
+      } else {
+        const { data: inserted, error } = await admin.from("calendar_events")
+          .insert({ ...localEvent, user_id: userId }).select("id").single();
+        if (error) throw error;
+        localId = inserted.id;
+        imported++;
+      }
+
+      const { error: upsertError } = await admin.from("calendar_event_sync_map").upsert({
+        user_id: userId, provider: "google", calendar_event_id: localId,
+        external_event_id: event.id, external_etag: event.etag ?? null,
+        external_updated_at: event.updated ?? null,
+        last_synced_at: new Date().toISOString(), updated_at: new Date().toISOString(),
+      }, { onConflict: "user_id,provider,external_event_id" });
+      if (upsertError) throw upsertError;
+    }
+    pageToken = payload.nextPageToken ?? "";
+  } while (pageToken);
+
+  const { error: stateError } = await admin.from("calendar_provider_sync_state").upsert({
+    user_id: userId, provider: "google",
+    last_successful_sync_at: new Date().toISOString(),
+    last_sync_error: null, updated_at: new Date().toISOString(),
+  }, { onConflict: "user_id,provider" });
+  if (stateError) throw stateError;
+
+  return json({
+    success: true, provider: "google", direction: "google_to_student_hub",
+    imported, updated, deleted, skipped,
+    message: `Google Calendar import completed: ${imported} imported, ${updated} updated, ${deleted} removed.`,
+  }, 200, origin);
+}
+
 async function handleGetPreferences(userId: string, origin: string) {
   const { data, error } = await admin
     .from("calendar_sync_preferences")
@@ -397,7 +561,8 @@ Deno.serve(async (request) => {
     }
 
     if (action === "sync") {
-      return json({ error: "The synchronization engine is the next implementation step. Your connection is safely stored." }, 501, origin);
+      if (provider !== "google") return json({ error: "Google Calendar import is being implemented first. Outlook synchronization is not available yet." }, 501, origin);
+      return await handleGoogleImport(user.id, origin);
     }
 
     return json({ error: "Unsupported calendar integration action." }, 400, origin);
