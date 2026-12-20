@@ -3005,14 +3005,41 @@ async function loadCalendarEvents() {
     const month = calendarDate.getMonth();
     const first = new Date(year, month, 1);
     const last = new Date(year, month + 1, 0);
+    const nextMonth = new Date(year, month + 1, 1);
     const firstDate = [year, String(month + 1).padStart(2, "0"), "01"].join("-");
     const lastDate = [year, String(month + 1).padStart(2, "0"), String(last.getDate()).padStart(2, "0")].join("-");
+    const monthStart = first.toISOString();
+    const nextMonthStart = nextMonth.toISOString();
+
+    // Fetch both all-day events (start_date) and timed events (starts_at)
+    // within the visible month. The date/time columns are mutually exclusive
+    // by the calendar_events database constraint.
     const { data, error } = await client.from("calendar_events").select("*")
-        .eq("user_id", user.id).is("deleted_at", null)
-        .gte("start_date", firstDate).lte("start_date", lastDate).order("start_date");
+        .eq("user_id", user.id)
+        .is("deleted_at", null)
+        .or("and(start_date.gte." + firstDate + ",start_date.lte." + lastDate + "),and(starts_at.gte." + monthStart + ",starts_at.lt." + nextMonthStart + ")");
     if (error) throw error;
 
-    const events = (data || []).map(item => ({ ...item, source: "personal", read_only: false }));
+    const events = (data || []).map(item => {
+        if (item.all_day) {
+            return { ...item, source: "personal", read_only: false, can_edit: true };
+        }
+
+        const start = item.starts_at ? new Date(item.starts_at) : null;
+        const end = item.ends_at ? new Date(item.ends_at) : null;
+        const validStart = start && !Number.isNaN(start.getTime());
+        const validEnd = end && !Number.isNaN(end.getTime());
+        return {
+            ...item,
+            start_date: validStart ? calendarDateKey(start) : "",
+            source: "personal",
+            read_only: false,
+            can_edit: false,
+            time_label: validStart ? start.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "",
+            end_time_label: validEnd ? end.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "",
+            sort_time: validStart ? String(start.getHours()).padStart(2, "0") + ":" + String(start.getMinutes()).padStart(2, "0") : ""
+        };
+    }).filter(item => item.start_date >= firstDate && item.start_date <= lastDate);
     const courseTitle = courseId => getCourseName(courseId);
     const timeLabel = value => value ? formatTime(value) : "";
 
@@ -3108,7 +3135,11 @@ async function loadCalendarEvents() {
         });
     });
 
-    return events.sort((a, b) => a.start_date.localeCompare(b.start_date) || String(a.time_label || "").localeCompare(String(b.time_label || "")));
+    return events.sort((a, b) =>
+        String(a.start_date || "").localeCompare(String(b.start_date || "")) ||
+        String(a.sort_time || "").localeCompare(String(b.sort_time || "")) ||
+        String(a.title || "").localeCompare(String(b.title || ""))
+    );
 }
 function getCalendarCategory(item) {
     if (item.source === "timetable") return "class";
@@ -3156,7 +3187,7 @@ function renderCalendarDayDetails(dateKey) {
         const category = getCalendarCategory(item);
         const actions = item.read_only ? "" :
             '<div class="calendar-detail-actions">' +
-            '<button type="button" data-calendar-action="edit" data-id="' + escapeHTML(item.id) + '">Edit</button>' +
+            (item.can_edit === false ? "" : '<button type="button" data-calendar-action="edit" data-id="' + escapeHTML(item.id) + '">Edit</button>') +
             '<button type="button" data-calendar-action="delete" data-id="' + escapeHTML(item.id) + '">Delete</button></div>';
         const timeRange = item.time_label
             ? '<span class="calendar-detail-time">' + escapeHTML(item.time_label) +
