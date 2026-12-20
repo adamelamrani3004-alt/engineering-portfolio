@@ -395,7 +395,10 @@ select:focus-visible {
 
 .overview-card {
     min-width: 0;
+    display: block;
     padding: 20px;
+    color: inherit;
+    text-decoration: none;
 
     background: var(--card-background);
     border: 1px solid var(--border);
@@ -403,12 +406,30 @@ select:focus-visible {
 
     transition:
         transform var(--transition),
-        border-color var(--transition);
+        border-color var(--transition),
+        box-shadow var(--transition);
 }
 
 .overview-card:hover {
     transform: translateY(-3px);
     border-color: var(--primary);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+}
+.overview-card:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 3px;
+}
+.overview-card-detail {
+    display: block;
+    margin-top: 7px;
+    color: var(--text-muted);
+    font-size: .72rem;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+.overview-card-detail.is-overdue {
+    color: #f87171;
+    font-weight: 700;
 }
 
 .card-icon {
