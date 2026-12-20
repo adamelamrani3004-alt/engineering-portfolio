@@ -170,42 +170,95 @@ function updateStatistics() {
     const assignmentsCount = document.getElementById("assignments-count");
     const examsCount = document.getElementById("exams-count");
     const studyHours = document.getElementById("study-hours");
+    const coursesDetail = document.getElementById("courses-detail");
+    const assignmentsDetail = document.getElementById("assignments-detail");
+    const examsDetail = document.getElementById("exams-detail");
+    const studyHoursDetail = document.getElementById("study-hours-detail");
 
-    if (coursesCount) {
-        coursesCount.textContent = studentData.courses.length;
+    const today = new Date();
+    const todayKey = [
+        today.getFullYear(),
+        String(today.getMonth() + 1).padStart(2, "0"),
+        String(today.getDate()).padStart(2, "0")
+    ].join("-");
+    const currentPeriod = academicPeriods.find(period =>
+        todayKey >= period.start_date && todayKey <= period.end_date
+    );
+
+    const activeCourses = (studentData.courses || []).filter(course => {
+        if (!course.academic_period_id) return true;
+        if (!currentPeriod) return true;
+        return String(course.academic_period_id) === String(currentPeriod.id);
+    });
+
+    if (coursesCount) coursesCount.textContent = activeCourses.length;
+    if (coursesDetail) {
+        coursesDetail.textContent = currentPeriod
+            ? "In " + currentPeriod.period_name
+            : "All courses · no active period";
     }
 
-    if (assignmentsCount) {
-        const pending = studentData.assignments.filter(
-            assignment => assignment.completed !== true
-        );
+    const pendingAssignments = (studentData.assignments || []).filter(
+        assignment => assignment.completed !== true
+    );
+    const overdueAssignments = pendingAssignments.filter(assignment =>
+        assignment.due_date && assignment.due_date < todayKey
+    );
 
-        assignmentsCount.textContent = pending.length;
+    if (assignmentsCount) assignmentsCount.textContent = pendingAssignments.length;
+    if (assignmentsDetail) {
+        assignmentsDetail.textContent = overdueAssignments.length
+            ? overdueAssignments.length + " overdue"
+            : "No overdue assignments";
+        assignmentsDetail.classList.toggle("is-overdue", overdueAssignments.length > 0);
     }
 
-    if (examsCount) {
-        examsCount.textContent = (studentData.exams || []).filter(
-            exam => new Date(exam.exam_date) >= new Date()
-        ).length;
+    const upcomingExams = (studentData.exams || [])
+        .map(exam => ({ ...exam, dateKey: calendarDateKey(exam.exam_date) }))
+        .filter(exam => exam.dateKey && exam.dateKey >= todayKey)
+        .sort((a, b) => a.dateKey.localeCompare(b.dateKey));
+
+    if (examsCount) examsCount.textContent = upcomingExams.length;
+    if (examsDetail) {
+        if (!upcomingExams.length) {
+            examsDetail.textContent = "No upcoming exams";
+        } else {
+            const nextExam = upcomingExams[0];
+            const daysRemaining = Math.round(
+                (new Date(nextExam.dateKey + "T00:00:00") - new Date(todayKey + "T00:00:00")) / 86400000
+            );
+            const timing = daysRemaining === 0 ? "Today" : daysRemaining === 1 ? "Tomorrow" : "In " + daysRemaining + " days";
+            examsDetail.textContent = (nextExam.title || "Next exam") + " · " + timing;
+        }
     }
 
+    const completedSessions = (studySessions || []).filter(session => {
+        if (session.is_completed !== true) return false;
+        if (!currentPeriod) return true;
+        return session.study_date >= currentPeriod.start_date &&
+            session.study_date <= currentPeriod.end_date;
+    });
+
+    const totalMinutes = completedSessions.reduce((total, session) => {
+        const storedDuration = Number(session.duration_minutes);
+        if (Number.isFinite(storedDuration) && storedDuration > 0) return total + storedDuration;
+        if (!session.start_time || !session.end_time) return total;
+        const [startHour, startMinute] = session.start_time.split(":").map(Number);
+        const [endHour, endMinute] = session.end_time.split(":").map(Number);
+        const duration = endHour * 60 + endMinute - startHour * 60 - startMinute;
+        return total + (duration > 0 ? duration : 0);
+    }, 0);
+
+    const hours = totalMinutes / 60;
     if (studyHours) {
-        const totalMinutes = studentData.studySessions.reduce(
-            (total, session) => {
-                return total + (
-                    Number(
-                        session.duration_minutes || session.duration
-                    ) || 0
-                );
-            },
-            0
-        );
-
-        const hours = totalMinutes / 60;
-
         studyHours.textContent = Number.isInteger(hours)
             ? hours + "h"
             : hours.toFixed(1) + "h";
+    }
+    if (studyHoursDetail) {
+        studyHoursDetail.textContent = currentPeriod
+            ? "Completed in " + currentPeriod.period_name
+            : "Total completed study time";
     }
 }
 
