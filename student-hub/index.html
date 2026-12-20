@@ -1339,29 +1339,18 @@
                     </p>
 
                     <div class="calendar-providers">
-
-                        <button
-                            type="button"
-                            id="google-calendar-connect"
-                            class="secondary-button"
-                        >
-                            Connect Google Calendar
-                        </button>
-
-                        <button
-                            type="button"
-                            id="outlook-calendar-connect"
-                            class="secondary-button"
-                        >
-                            Connect Outlook Calendar
-                        </button>
-
+                        <div class="calendar-provider-card" data-calendar-provider="google">
+                            <div><strong>Google Calendar</strong><span class="provider-status">Checking status…</span></div>
+                            <button type="button" id="google-calendar-connect" class="secondary-button">Connect Google</button>
+                            <button type="button" data-sync-provider="google" class="secondary-button">Sync now</button>
+                        </div>
+                        <div class="calendar-provider-card" data-calendar-provider="outlook">
+                            <div><strong>Outlook Calendar</strong><span class="provider-status">Checking status…</span></div>
+                            <button type="button" id="outlook-calendar-connect" class="secondary-button">Connect Outlook</button>
+                            <button type="button" data-sync-provider="outlook" class="secondary-button">Sync now</button>
+                        </div>
                     </div>
-
-                    <p class="channel-status">
-                        Calendar connections will be enabled after
-                        secure provider authorization is configured.
-                    </p>
+                    <p id="calendar-connection-status" class="channel-status">Each provider connects separately. Sync runs while Student Hub is open.</p>
 
                 </div>
 
