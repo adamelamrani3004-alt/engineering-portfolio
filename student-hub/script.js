@@ -1433,25 +1433,52 @@ function renderPriorities() {
 
 function renderDashboardPriorities() {
     const container = document.getElementById("dashboard-priorities");
+    const summary = document.getElementById("dashboard-priorities-summary");
     if (!container) return;
-    const highItems = priorityItems
-        .filter(item => item.priority_level === "High" && item.is_completed !== true)
-        .sort((a, b) => String(a.due_date || "9999-12-31").localeCompare(String(b.due_date || "9999-12-31")))
-        .slice(0, 4);
 
-    if (!highItems.length) {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const activeHighItems = priorityItems
+        .filter(item => item.priority_level === "High" && item.is_completed !== true)
+        .map(item => {
+            const due = item.due_date ? new Date(item.due_date + "T00:00:00") : null;
+            return { ...item, _overdue: Boolean(due && due < today), _dueToday: Boolean(due && due.getTime() === today.getTime()) };
+        })
+        .sort((a, b) => {
+            if (a._overdue !== b._overdue) return a._overdue ? -1 : 1;
+            if (Boolean(a.due_date) !== Boolean(b.due_date)) return a.due_date ? -1 : 1;
+            return String(a.due_date || "9999-12-31").localeCompare(String(b.due_date || "9999-12-31"));
+        });
+
+    const overdueCount = activeHighItems.filter(item => item._overdue).length;
+    if (summary) {
+        summary.textContent = activeHighItems.length
+            ? activeHighItems.length + " active high " + (activeHighItems.length === 1 ? "priority" : "priorities") +
+                (overdueCount ? " · " + overdueCount + " overdue" : "")
+            : "No active high priorities.";
+    }
+
+    if (!activeHighItems.length) {
         container.innerHTML = '<div class="empty-state"><span>★</span><p>No pending high priorities.</p><span>High-priority goals will appear here.</span></div>';
         return;
     }
 
-    container.innerHTML = highItems.map(item => `
-        <div class="dashboard-priority-item">
-            <span class="dashboard-priority-dot"></span>
-            <div>
-                <strong>${escapeHTML(item.title)}</strong>
-                <span>${item.due_date ? "Due " + escapeHTML(formatDate(item.due_date)) : "No deadline"}</span>
-            </div>
-        </div>`).join("");
+    container.innerHTML = activeHighItems.slice(0, 5).map(item => {
+        const dueLabel = item._overdue
+            ? "Overdue · Due " + formatDate(item.due_date)
+            : item._dueToday ? "Due today" : item.due_date ? "Due " + formatDate(item.due_date) : "No deadline";
+        const statusClass = item._overdue ? "overdue" : item._dueToday ? "due-today" : "";
+        return '<article class="dashboard-priority-item ' + statusClass + '">' +
+            '<span class="dashboard-priority-dot" aria-hidden="true"></span>' +
+            '<div class="dashboard-priority-content"><strong>' + escapeHTML(item.title) + '</strong>' +
+            '<span class="dashboard-priority-deadline ' + statusClass + '">' + escapeHTML(dueLabel) + '</span></div>' +
+            '<button type="button" class="dashboard-priority-complete toggle-priority" data-id="' + escapeHTML(item.id) +
+            '" aria-label="Mark ' + escapeHTML(item.title) + ' as completed" title="Mark as completed">✓</button></article>';
+    }).join("");
+
+    if (activeHighItems.length > 5) {
+        container.insertAdjacentHTML("beforeend", '<a class="dashboard-priority-more" href="#priorities">View all ' + activeHighItems.length + ' high priorities</a>');
+    }
 }
 
 function initializePriorityForm() {
@@ -1459,6 +1486,7 @@ function initializePriorityForm() {
     const add = document.getElementById("add-priority-button");
     const cancel = document.getElementById("cancel-priority-button");
     const list = document.getElementById("priorities-list");
+    const dashboardList = document.getElementById("dashboard-priorities");
     if (!form) return;
 
     if (add) add.addEventListener("click", () => {
@@ -1484,6 +1512,14 @@ function initializePriorityForm() {
         if (edit) editPriority(edit.dataset.id);
         if (remove) await deletePriority(remove.dataset.id);
         if (toggle) await togglePriority(toggle.dataset.id);
+    });
+
+    if (dashboardList) dashboardList.addEventListener("click", async event => {
+        const toggle = event.target.closest(".dashboard-priority-complete");
+        if (toggle) {
+            toggle.disabled = true;
+            await togglePriority(toggle.dataset.id);
+        }
     });
 }
 
