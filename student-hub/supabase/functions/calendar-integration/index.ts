@@ -230,19 +230,31 @@ async function syncProvider(userId: string, provider: string) {
     if (!remote.date) continue;
     if (mapping?.calendar_event_id) {
       const local = localEvents?.find((e: any) => e.id === mapping.calendar_event_id);
+      let syncedLocalUpdatedAt = local?.updated_at || null;
       if (local && !local.deleted_at && remote.updated && (!local.updated_at || new Date(remote.updated) > new Date(local.updated_at))) {
-        await db.from("calendar_events").update({ title: remote.title, start_date: remote.date, description: remote.description, updated_at: new Date().toISOString() }).eq("id", local.id);
+        syncedLocalUpdatedAt = new Date().toISOString();
+        await db.from("calendar_events").update({ title: remote.title, start_date: remote.date, description: remote.description, updated_at: syncedLocalUpdatedAt }).eq("id", local.id);
       }
-      await db.from("calendar_event_integrations").update({ external_updated_at: remote.updated, is_deleted: false, updated_at: new Date().toISOString() }).eq("id", mapping.id);
+      await db.from("calendar_event_integrations").update({ local_updated_at: syncedLocalUpdatedAt, external_updated_at: remote.updated, is_deleted: false, updated_at: new Date().toISOString() }).eq("id", mapping.id);
     } else {
-      const { data: inserted, error } = await db.from("calendar_events").insert({
-        user_id: userId, title: remote.title, start_date: remote.date, event_type: "personal",
-        description: remote.description, updated_at: new Date().toISOString(),
-      }).select("id").single();
-      if (error) throw error;
+      const duplicate = (localEvents || []).find((event: any) =>
+        !event.deleted_at && event.title === remote.title && event.start_date === remote.date &&
+        (event.description || null) === (remote.description || null)
+      );
+      let localId = duplicate?.id;
+      let localUpdatedAt = duplicate?.updated_at;
+      if (!localId) {
+        const { data: inserted, error } = await db.from("calendar_events").insert({
+          user_id: userId, title: remote.title, start_date: remote.date, event_type: "personal",
+          description: remote.description, updated_at: new Date().toISOString(),
+        }).select("id,updated_at").single();
+        if (error) throw error;
+        localId = inserted.id;
+        localUpdatedAt = inserted.updated_at;
+      }
       const { error: linkError } = await db.from("calendar_event_integrations").insert({
-        user_id: userId, provider, calendar_event_id: inserted.id, external_event_id: remote.id,
-        external_updated_at: remote.updated, local_updated_at: inserted.updated_at,
+        user_id: userId, provider, calendar_event_id: localId, external_event_id: remote.id,
+        external_updated_at: remote.updated, local_updated_at: localUpdatedAt,
       });
       if (linkError) throw linkError;
     }
