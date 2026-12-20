@@ -2609,6 +2609,22 @@ select:focus-visible {
     animation: timetable-invalid-pulse 700ms ease-out 1;
 }
 
+/* Highlight the complete day card when any of its time fields is invalid. */
+.timetable-day-schedule.timetable-field-invalid {
+    border: 2px solid #ef4444 !important;
+    outline: 2px solid rgba(239, 68, 68, .28) !important;
+    outline-offset: 2px;
+    background: rgba(239, 68, 68, .12) !important;
+}
+
+.timetable-day-schedule.timetable-field-invalid h4 {
+    color: #ef4444 !important;
+}
+
+.timetable-day-schedule.timetable-field-invalid input {
+    border-color: #ef4444 !important;
+}
+
 @keyframes timetable-invalid-pulse {
     0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, .42); }
     100% { box-shadow: 0 0 0 8px rgba(239, 68, 68, 0); }
