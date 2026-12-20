@@ -2552,7 +2552,17 @@ async function renderCalendar() {
     output += '</div>';
     if (selectedCalendarDate && selectedCalendarDate.slice(0, 7) ===
         [year, String(month + 1).padStart(2, "0")].join("-")) {
-        output += renderCalendarDayDetails(selectedCalendarDate);
+        output += '<div class="calendar-modal-backdrop" data-calendar-modal-backdrop>' +
+            '<section class="calendar-day-modal" role="dialog" aria-modal="true" aria-labelledby="calendar-modal-title">' +
+            '<button type="button" class="calendar-modal-close" data-calendar-modal-close aria-label="Close daily schedule">×</button>' +
+            renderCalendarDayDetails(selectedCalendarDate).replace(
+                '<section class="calendar-day-details" aria-live="polite">',
+                '<section class="calendar-day-details" aria-live="polite">'
+            ).replace(
+                '<h3>' + escapeHTML(new Date(selectedCalendarDate + "T00:00:00").toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" })) + '</h3>',
+                '<h3 id="calendar-modal-title">' + escapeHTML(new Date(selectedCalendarDate + "T00:00:00").toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" })) + '</h3>'
+            ) +
+            '</section></div>';
     } else {
         selectedCalendarDate = "";
         output += '<p class="calendar-select-hint">Select any day to see its full schedule.</p>';
@@ -2578,6 +2588,12 @@ async function saveCalendarEvent(event) {
     finally { button.disabled=false; }
 }
 async function handleCalendarEventAction(event) {
+    if (event.target.closest("[data-calendar-modal-close]") ||
+        (event.target.matches("[data-calendar-modal-backdrop]"))) {
+        selectedCalendarDate = "";
+        await renderCalendar();
+        return;
+    }
     const day = event.target.closest("[data-calendar-date]");
     if (day && !event.target.closest("[data-calendar-action]")) {
         selectedCalendarDate = day.dataset.calendarDate;
@@ -2678,6 +2694,11 @@ function initializeCalendar() {
     document.getElementById("calendar-event-form")?.addEventListener("submit",saveCalendarEvent);
     document.getElementById("calendar-container")?.addEventListener("click",handleCalendarEventAction);
     document.getElementById("calendar-container")?.addEventListener("keydown", event => {
+        if (event.key === "Escape" && selectedCalendarDate) {
+            selectedCalendarDate = "";
+            renderCalendar();
+            return;
+        }
         const day = event.target.closest("[data-calendar-date]");
         if (day && (event.key === "Enter" || event.key === " ")) {
             event.preventDefault();
