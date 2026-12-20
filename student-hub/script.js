@@ -266,16 +266,27 @@ function updateStatistics() {
 // TODAY'S SCHEDULE
 // ==========================================
 
+let todayScheduleRefreshInterval = null;
+
 function displayTodaySchedule() {
     const container = document.getElementById("today-schedule");
+    const summary = document.getElementById("today-schedule-summary");
     if (!container) return;
 
-    const today = new Date().toLocaleDateString("en-US", { weekday: "long" });
+    const now = new Date();
+    const today = now.toLocaleDateString("en-US", { weekday: "long" });
+    const currentMinutes = now.getHours() * 60 + now.getMinutes();
     const classes = (studentData.timetable || [])
         .filter(entry => entry.day_of_week === today)
         .sort((a, b) => String(a.start_time).localeCompare(String(b.start_time)));
 
+    if (todayScheduleRefreshInterval) {
+        clearInterval(todayScheduleRefreshInterval);
+        todayScheduleRefreshInterval = null;
+    }
+
     if (classes.length === 0) {
+        if (summary) summary.textContent = "No classes scheduled for today.";
         container.innerHTML = `
             <div class="empty-state">
                 <span>▦</span>
@@ -286,19 +297,89 @@ function displayTodaySchedule() {
         return;
     }
 
-    container.innerHTML = classes.map(entry => `
-        <article class="today-class-item">
-            <div class="today-class-time">
-                <strong>${escapeHTML(formatTime(entry.start_time))}</strong>
-                <span>${escapeHTML(formatTime(entry.end_time))}</span>
-            </div>
-            <div class="today-class-details">
-                <h4>${escapeHTML(entry.title)}</h4>
-                <p>${escapeHTML(getCourseName(entry.course_id))}</p>
-                ${entry.room ? `<span>${escapeHTML(entry.room)}</span>` : ""}
-            </div>
-        </article>
-    `).join("");
+    const getMinutes = value => {
+        if (!value) return null;
+        const parts = String(value).slice(0, 5).split(":").map(Number);
+        if (parts.length !== 2 || parts.some(part => !Number.isFinite(part))) return null;
+        return parts[0] * 60 + parts[1];
+    };
+
+    const timedClasses = classes.map(entry => ({
+        entry,
+        start: getMinutes(entry.start_time),
+        end: getMinutes(entry.end_time)
+    }));
+    const activeIndex = timedClasses.findIndex(item =>
+        item.start !== null && item.end !== null &&
+        currentMinutes >= item.start && currentMinutes < item.end
+    );
+    const nextIndex = activeIndex === -1
+        ? timedClasses.findIndex(item => item.start !== null && item.start > currentMinutes)
+        : -1;
+
+    if (summary) {
+        const nextClass = activeIndex >= 0
+            ? timedClasses[activeIndex].entry
+            : nextIndex >= 0 ? timedClasses[nextIndex].entry : null;
+        summary.textContent = classes.length + " " + (classes.length === 1 ? "class" : "classes") +
+            (activeIndex >= 0
+                ? " · In progress: " + nextClass.title
+                : nextClass ? " · Next: " + nextClass.title : " · All classes finished");
+    }
+
+    container.innerHTML = timedClasses.map((item, index) => {
+        const { entry, start, end } = item;
+        let statusClass = "completed";
+        let statusLabel = "Completed";
+        let timingLabel = "Finished";
+
+        if (index === activeIndex) {
+            statusClass = "in-progress";
+            statusLabel = "In progress";
+            const remaining = Math.max(0, end - currentMinutes);
+            timingLabel = remaining <= 1 ? "Ends in less than 1 min" : "Ends in " + remaining + " min";
+        } else if (index === nextIndex) {
+            statusClass = "next";
+            statusLabel = "Next class";
+            const remaining = Math.max(0, start - currentMinutes);
+            timingLabel = remaining < 1 ? "Starting now" : remaining < 60
+                ? "Starts in " + remaining + " min"
+                : "Starts at " + escapeHTML(formatTime(entry.start_time));
+        } else if (start !== null && start > currentMinutes) {
+            statusClass = "later";
+            statusLabel = "Later today";
+            timingLabel = "At " + escapeHTML(formatTime(entry.start_time));
+        }
+
+        const progress = statusClass === "in-progress" && end > start
+            ? Math.min(100, Math.max(0, ((currentMinutes - start) / (end - start)) * 100))
+            : 0;
+
+        return `
+            <article class="today-class-item today-class-${statusClass}">
+                <div class="today-class-time">
+                    <strong>${escapeHTML(formatTime(entry.start_time))}</strong>
+                    <span>${escapeHTML(formatTime(entry.end_time))}</span>
+                </div>
+                <div class="today-class-details">
+                    <div class="today-class-title-row">
+                        <h4>${escapeHTML(entry.title)}</h4>
+                        <span class="today-class-status ${statusClass}">${statusLabel}</span>
+                    </div>
+                    <p>${escapeHTML(getCourseName(entry.course_id))}</p>
+                    ${entry.room ? `<span>${escapeHTML(entry.room)}</span>` : ""}
+                    ${statusClass === "in-progress" ? `
+                        <div class="today-class-progress" role="progressbar" aria-label="Class progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(progress)}">
+                            <span style="width: ${progress}%"></span>
+                        </div>
+                    ` : ""}
+                    <span class="today-class-timing">${timingLabel}</span>
+                </div>
+            </article>
+        `;
+    }).join("");
+
+    todayScheduleRefreshInterval = setInterval(displayTodaySchedule, 60000);
 }
 
 function formatTime(timeValue) {
