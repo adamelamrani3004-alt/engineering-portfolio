@@ -3174,7 +3174,7 @@ function renderCalendarDayDetails(dateKey) {
         ? '<section class="calendar-timeline"><h4>Schedule</h4>' +
             timedEvents.map(item =>
                 '<div class="calendar-timeline-row"><div class="calendar-timeline-time">' +
-                escapeHTML(item.time_label) + '</div><div class="calendar-timeline-track">' +
+                escapeHTML(item.time_label + (item.end_time_label ? ' – ' + item.end_time_label : '')) + '</div><div class="calendar-timeline-track">' +
                 renderItem(item) + '</div></div>'
             ).join("") + '</section>'
         : '';
