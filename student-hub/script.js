@@ -1478,6 +1478,40 @@ function displayUpcomingAssignments() {
 // COURSES
 // ==========================================
 
+function renderCoursePeriodOptions(selectedPeriodId = "") {
+    const select = document.getElementById("course-period");
+    const help = document.getElementById("course-period-help");
+    if (!select) return;
+
+    if (!academicPeriods.length) {
+        select.innerHTML = '<option value="">No academic periods configured</option>';
+        select.value = "";
+        select.disabled = true;
+        select.required = false;
+        if (help) help.textContent = "Set up your semesters, trimesters or annual period in Academic Periods first. You can still save this course without a period.";
+        return;
+    }
+
+    select.disabled = false;
+    select.required = true;
+    select.innerHTML = '<option value="">Select an academic period</option>' +
+        academicPeriods.map(period =>
+            '<option value="' + escapeHTML(period.id) + '">' +
+            escapeHTML(period.period_name) + ' (' +
+            escapeHTML(formatDate(period.start_date)) + ' – ' +
+            escapeHTML(formatDate(period.end_date)) + ')</option>'
+        ).join("");
+
+    if (selectedPeriodId) select.value = String(selectedPeriodId);
+    if (help) help.textContent = "Each course/module belongs to the period in which it is taught.";
+}
+
+function getAcademicPeriodName(periodId) {
+    if (!periodId) return "No period assigned";
+    const period = academicPeriods.find(item => String(item.id) === String(periodId));
+    return period ? period.period_name : "Period unavailable";
+}
+
 async function loadCourses() {
     const client = getSupabaseClient();
     const container = document.getElementById("courses-list");
@@ -1535,6 +1569,8 @@ function renderCourses() {
     container.innerHTML = studentData.courses.map(course => `
         <article class="overview-card course-card">
             <h3>${escapeHTML(course.name)}</h3>
+            <p><strong>Subject:</strong> ${escapeHTML(course.subject || "Not specified")}</p>
+            <p><strong>Academic period:</strong> ${escapeHTML(getAcademicPeriodName(course.academic_period_id))}</p>
             <p>${escapeHTML(course.code || "No course code")}</p>
             <p>${escapeHTML(course.instructor || "No instructor")}</p>
             <p>${escapeHTML(course.credits ?? 0)} credits</p>
@@ -1571,6 +1607,7 @@ function initializeCourseForm() {
     if (addButton) {
         addButton.addEventListener("click", () => {
             form.reset();
+            renderCoursePeriodOptions();
 
             document.getElementById("course-id").value = "";
 
@@ -1631,7 +1668,9 @@ async function saveCourse(event) {
         name,
         code: document.getElementById("course-code").value.trim() || null,
         instructor: document.getElementById("course-instructor").value.trim() || null,
-        credits: Number(document.getElementById("course-credits").value) || 0
+        credits: Number(document.getElementById("course-credits").value) || 0,
+        subject: document.getElementById("course-subject").value.trim() || null,
+        academic_period_id: document.getElementById("course-period").value || null
     };
 
     if (button) {
@@ -1691,6 +1730,8 @@ function editCourse(courseId) {
 
     document.getElementById("course-id").value = course.id;
     document.getElementById("course-name").value = course.name || "";
+    document.getElementById("course-subject").value = course.subject || "";
+    renderCoursePeriodOptions(course.academic_period_id || "");
     document.getElementById("course-code").value = course.code || "";
     document.getElementById("course-instructor").value = course.instructor || "";
     document.getElementById("course-credits").value = course.credits ?? "";
