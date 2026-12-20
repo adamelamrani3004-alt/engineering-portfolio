@@ -1533,10 +1533,16 @@ function renderDashboardTodos() {
     }
 
     container.innerHTML = pending.map(item =>
-        '<div class="dashboard-todo-item"><span class="dashboard-todo-dot"></span><div><strong>' +
-        escapeHTML(item.title) + '</strong><span>' +
-        (item.due_date ? "Due " + escapeHTML(formatDate(item.due_date)) : "No due date") +
-        '</span></div></div>'
+        '<div class="dashboard-todo-item">' +
+            '<span class="dashboard-todo-dot"></span>' +
+            '<div class="dashboard-todo-content"><strong>' +
+                escapeHTML(item.title) + '</strong><span>' +
+                (item.due_date ? "Due " + escapeHTML(formatDate(item.due_date)) : "No due date") +
+            '</span></div>' +
+            '<button type="button" class="dashboard-todo-complete" data-id="' +
+                escapeHTML(item.id) + '" aria-label="Mark ' + escapeHTML(item.title) +
+                ' as completed" title="Mark as completed">✓</button>' +
+        '</div>'
     ).join("");
 }
 
@@ -1545,6 +1551,7 @@ function initializeTodoForm() {
     const add = document.getElementById("add-todo-button");
     const cancel = document.getElementById("cancel-todo-button");
     const list = document.getElementById("todo-list-items");
+    const dashboardList = document.getElementById("dashboard-todos");
     const filters = document.querySelectorAll(".todo-filter");
     if (!form) return;
 
@@ -1581,6 +1588,13 @@ function initializeTodoForm() {
         if (edit) editTodoTask(edit.dataset.id);
         if (remove) await deleteTodoTask(remove.dataset.id);
         if (toggle) await toggleTodoTask(toggle.dataset.id);
+    });
+
+    if (dashboardList) dashboardList.addEventListener("click", async event => {
+        const complete = event.target.closest(".dashboard-todo-complete");
+        if (!complete) return;
+        complete.disabled = true;
+        await toggleTodoTask(complete.dataset.id);
     });
 }
 
