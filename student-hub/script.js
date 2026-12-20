@@ -3318,18 +3318,68 @@ function calendarIntegrationEndpoint() {
     return window.STUDENT_HUB_CALENDAR_FUNCTION_URL ||
         "https://chuurjchjbchblqchswl.supabase.co/functions/v1/calendar-integration";
 }
-async function callCalendarIntegration(action, provider) {
+async function callCalendarIntegration(action, provider, syncMode) {
     const client=getSupabaseClient(), {data:{session}}=await client.auth.getSession();
     if(!session?.access_token) throw new Error("Please sign in again.");
+    const payload={action,provider};
+    if(action==="sync" && provider) payload.sync_mode=syncMode||getCalendarSyncMode(provider);
     const response=await fetch(calendarIntegrationEndpoint(),{
         method:"POST",
         headers:{"Content-Type":"application/json","Authorization":"Bearer "+session.access_token},
-        body:JSON.stringify({action,provider})
+        body:JSON.stringify(payload)
     });
     const result=await response.json().catch(()=>({}));
     if(!response.ok) throw new Error(result.error||"Calendar integration request failed.");
     return result;
 }
+const CALENDAR_SYNC_MODES=["two_way","student_to_external","external_to_student"];
+const DEFAULT_CALENDAR_SYNC_MODE="two_way";
+let calendarPreferenceStorageKey="studentHubCalendarSyncModes:guest";
+const calendarSyncModes={google:DEFAULT_CALENDAR_SYNC_MODE,outlook:DEFAULT_CALENDAR_SYNC_MODE};
+
+function getCalendarSyncMode(provider) {
+    return CALENDAR_SYNC_MODES.includes(calendarSyncModes[provider])
+        ? calendarSyncModes[provider]
+        : DEFAULT_CALENDAR_SYNC_MODE;
+}
+
+async function initializeCalendarSyncPreferences() {
+    try {
+        const client=getSupabaseClient();
+        const {data:{session}}=await client.auth.getSession();
+        if(session?.user?.id) {
+            calendarPreferenceStorageKey="studentHubCalendarSyncModes:"+session.user.id;
+        }
+        const saved=JSON.parse(localStorage.getItem(calendarPreferenceStorageKey)||"{}");
+        ["google","outlook"].forEach(provider=>{
+            if(CALENDAR_SYNC_MODES.includes(saved[provider])) {
+                calendarSyncModes[provider]=saved[provider];
+            }
+            const select=document.querySelector('[data-sync-mode-provider="'+provider+'"]');
+            if(select) select.value=calendarSyncModes[provider];
+        });
+    } catch(error) {
+        console.warn("Could not load calendar synchronization preferences:",error);
+    }
+    document.querySelectorAll("[data-sync-mode-provider]").forEach(select=>{
+        select.addEventListener("change",()=>{
+            const provider=select.dataset.syncModeProvider;
+            if(!["google","outlook"].includes(provider) || !CALENDAR_SYNC_MODES.includes(select.value)) return;
+            calendarSyncModes[provider]=select.value;
+            try {
+                const saved={google:getCalendarSyncMode("google"),outlook:getCalendarSyncMode("outlook")};
+                localStorage.setItem(calendarPreferenceStorageKey,JSON.stringify(saved));
+                const message=document.getElementById("calendar-connection-status");
+                if(message) message.textContent=(provider==="google"?"Google Calendar":"Outlook Calendar")+" preference saved. This mode will be used by the synchronization service once it is configured.";
+            } catch(error) {
+                const message=document.getElementById("calendar-connection-status");
+                if(message) message.textContent="Your preference changed for this session, but this browser could not save it.";
+                console.warn("Could not save calendar synchronization preference:",error);
+            }
+        });
+    });
+}
+
 const calendarConnectedProviders={google:false,outlook:false};
 async function refreshCalendarProviderStatus() {
     const message=document.getElementById("calendar-connection-status");
@@ -3364,7 +3414,7 @@ async function syncCalendarProvider(provider) {
     const button=document.querySelector('[data-sync-provider="'+provider+'"]');
     if(button) {button.disabled=true;button.textContent="Syncing…";}
     try {
-        const result=await callCalendarIntegration("sync",provider);
+        const result=await callCalendarIntegration("sync",provider,getCalendarSyncMode(provider));
         showMessage(document.getElementById("calendar-message"),(provider==="google"?"Google":"Outlook")+" sync complete. "+(result.synced||0)+" events processed.");
         await renderCalendar();
         await refreshCalendarProviderStatus();
@@ -3375,6 +3425,7 @@ async function syncCalendarProvider(provider) {
     }
 }
 function initializeCalendar() {
+    initializeCalendarSyncPreferences();
     document.getElementById("previous-month")?.addEventListener("click",()=>{calendarDate.setMonth(calendarDate.getMonth()-1);renderCalendar();});
     document.getElementById("next-month")?.addEventListener("click",()=>{calendarDate.setMonth(calendarDate.getMonth()+1);renderCalendar();});
     document.getElementById("add-calendar-event")?.addEventListener("click",()=>{resetCalendarEventForm();const d=new Date();document.getElementById("calendar-event-date").value=[calendarDate.getFullYear(),String(calendarDate.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");document.getElementById("calendar-event-form").hidden=false;});
