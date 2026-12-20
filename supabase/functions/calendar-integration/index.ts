@@ -340,7 +340,7 @@ async function getGoogleAccessToken(userId: string) {
 function cleanCalendarDescription(value: unknown): string | null {
   if (typeof value !== "string" || !value.trim()) return null;
   return value
-    .replace(/<\\s*(br|\\/p|\\/div|\\/li)\\b[^>]*>/gi, "\\n")
+    .replace(/<\s*(br|\/p|\/div|\/li)\b[^>]*>/gi, "\n")
     .replace(/<[^>]*>/g, "")
     .replace(/&nbsp;/gi, " ")
     .replace(/&amp;/gi, "&")
@@ -348,10 +348,10 @@ function cleanCalendarDescription(value: unknown): string | null {
     .replace(/&gt;/gi, ">")
     .replace(/&quot;/gi, '"')
     .replace(/&#39;|&apos;/gi, "'")
-    .replace(/&#(\\d+);/g, (_match, code) => String.fromCodePoint(Number(code)))
-    .replace(/&#x([\\da-f]+);/gi, (_match, code) => String.fromCodePoint(parseInt(code, 16)))
-    .replace(/[ \\t]+\\n/g, "\\n")
-    .replace(/\\n{3,}/g, "\\n\\n")
+    .replace(/&#(\d+);/g, (_match, code) => String.fromCodePoint(Number(code)))
+    .replace(/&#x([\da-f]+);/gi, (_match, code) => String.fromCodePoint(parseInt(code, 16)))
+    .replace(/[ \t]+\n/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
     .trim() || null;
 }
 
