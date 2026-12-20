@@ -2869,3 +2869,76 @@ select:focus-visible {
 .dashboard-overdue-section .dashboard-assignment-item:last-child {
     margin-bottom: 0;
 }
+
+
+/* Dashboard live status for today's classes */
+.today-class-item.today-class-in-progress {
+    border-color: var(--primary);
+    background: var(--background-light);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--primary) 22%, transparent);
+}
+.today-class-item.today-class-next {
+    border-color: rgba(59, 130, 246, .45);
+}
+.today-class-title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.today-class-title-row h4 {
+    min-width: 0;
+}
+.today-class-status {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 8px;
+    border-radius: 20px;
+    font-size: .68rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+.today-class-status.in-progress {
+    color: var(--primary);
+    background: color-mix(in srgb, var(--primary) 13%, transparent);
+}
+.today-class-status.next {
+    color: #2563eb;
+    background: rgba(59, 130, 246, .12);
+}
+.today-class-status.later {
+    color: var(--text-muted);
+    background: var(--background-light);
+}
+.today-class-status.completed {
+    color: var(--text-muted);
+    background: rgba(148, 163, 184, .12);
+}
+.today-class-timing {
+    display: block;
+    margin-top: 7px;
+    color: var(--text-muted);
+    font-size: .74rem;
+    font-weight: 600;
+}
+.today-class-progress {
+    height: 5px;
+    margin-top: 10px;
+    overflow: hidden;
+    border-radius: 10px;
+    background: var(--border);
+}
+.today-class-progress span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--primary);
+    transition: width .3s ease;
+}
+.today-class-item.today-class-completed {
+    opacity: .72;
+}
+@media (prefers-reduced-motion: reduce) {
+    .today-class-progress span { transition: none; }
+}
