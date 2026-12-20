@@ -519,6 +519,7 @@ function renderTimetableDaySchedules() {
                         <input type="time" data-time="end" required value="${escapeHTML(values.end || "")}">
                     </label>
                 </div>
+                <p class="timetable-day-error" role="alert" hidden></p>
             </div>`;
     }).join("");
 }
@@ -576,6 +577,11 @@ function initializeTimetableForm() {
             if (dayRow) {
                 dayRow.classList.remove("timetable-field-invalid");
                 dayRow.removeAttribute("aria-invalid");
+                const inlineError = dayRow.querySelector(".timetable-day-error");
+                if (inlineError) {
+                    inlineError.textContent = "";
+                    inlineError.hidden = true;
+                }
             }
         }
     });
@@ -672,7 +678,15 @@ async function saveTimetableEntry(event) {
             return;
         }
         if (schedule.end <= schedule.start) {
-            showMessage(message, "For " + schedule.day + ", the end time must be later than the start time.", "error");
+            const errorText = "For " + schedule.day + ", the end time must be later than the start time.";
+            showMessage(message, errorText, "error");
+            if (dayRow) {
+                const inlineError = dayRow.querySelector(".timetable-day-error");
+                if (inlineError) {
+                    inlineError.textContent = errorText;
+                    inlineError.hidden = false;
+                }
+            }
             focusInvalidField(dayRow || endField, endField);
             return;
         }
