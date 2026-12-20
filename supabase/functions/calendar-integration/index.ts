@@ -337,9 +337,27 @@ async function getGoogleAccessToken(userId: string) {
   return tokens.access_token as string;
 }
 
+function cleanCalendarDescription(value: unknown): string | null {
+  if (typeof value !== "string" || !value.trim()) return null;
+  return value
+    .replace(/<\\s*(br|\\/p|\\/div|\\/li)\\b[^>]*>/gi, "\\n")
+    .replace(/<[^>]*>/g, "")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&#(\\d+);/g, (_match, code) => String.fromCodePoint(Number(code)))
+    .replace(/&#x([\\da-f]+);/gi, (_match, code) => String.fromCodePoint(parseInt(code, 16)))
+    .replace(/[ \\t]+\\n/g, "\\n")
+    .replace(/\\n{3,}/g, "\\n\\n")
+    .trim() || null;
+}
+
 function googleEventToLocal(event: any) {
   const title = String(event.summary ?? "Untitled event").trim().slice(0, 250) || "Untitled event";
-  const description = typeof event.description === "string" ? event.description : null;
+  const description = cleanCalendarDescription(event.description);
   const location = typeof event.location === "string" ? event.location : null;
 
   if (event.start?.date && event.end?.date) {
