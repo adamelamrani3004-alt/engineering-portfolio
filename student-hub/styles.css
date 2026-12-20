@@ -1953,12 +1953,45 @@ select:focus-visible {
 #dashboard-todos { display: flex; flex-direction: column; gap: 11px; }
 .dashboard-todo-item {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     gap: 11px;
     padding: 12px;
     background: var(--background-light);
     border: 1px solid var(--border);
     border-radius: 9px;
+}
+.dashboard-todo-content {
+    min-width: 0;
+    flex: 1;
+}
+.dashboard-todo-complete {
+    width: 30px;
+    height: 30px;
+    flex: 0 0 30px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--card-background);
+    color: var(--primary);
+    cursor: pointer;
+    font-size: 1rem;
+    font-weight: 800;
+    transition: background .2s ease, color .2s ease, border-color .2s ease;
+}
+.dashboard-todo-complete:hover:not(:disabled) {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #fff;
+}
+.dashboard-todo-complete:disabled {
+    opacity: .55;
+    cursor: wait;
+}
+.dashboard-todo-complete:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 3px;
 }
 .dashboard-todo-dot {
     width: 8px;
