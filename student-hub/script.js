@@ -3267,7 +3267,7 @@ async function saveCalendarEvent(event) {
     event.preventDefault(); const button=document.getElementById("save-calendar-event"); button.disabled=true;
     try {
         const user=await getCurrentUser(), id=document.getElementById("calendar-event-id").value;
-        const payload={user_id:user.id,title:document.getElementById("calendar-event-title").value.trim(),start_date:document.getElementById("calendar-event-date").value,event_type:document.getElementById("calendar-event-type").value,description:document.getElementById("calendar-event-description").value.trim()||null,updated_at:new Date().toISOString(),deleted_at:null};
+        const payload={user_id:user.id,title:document.getElementById("calendar-event-title").value.trim(),all_day:true,start_date:document.getElementById("calendar-event-date").value,end_date:null,starts_at:null,ends_at:null,event_type:document.getElementById("calendar-event-type").value,description:document.getElementById("calendar-event-description").value.trim()||null,updated_at:new Date().toISOString(),deleted_at:null};
         if(!payload.title||!payload.start_date)throw Error("Enter an event title and date.");
         const query=id?getSupabaseClient().from("calendar_events").update(payload).eq("id",id).eq("user_id",user.id):getSupabaseClient().from("calendar_events").insert(payload);
         const {error}=await query; if(error)throw error;
