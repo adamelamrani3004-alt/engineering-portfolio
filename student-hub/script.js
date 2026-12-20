@@ -473,8 +473,15 @@ function renderTimetable() {
                             ${entry.room ? `<span>Room: ${escapeHTML(entry.room)}</span>` : ""}
                         </div>
                         <div class="timetable-class-actions">
-                            <button type="button" class="secondary-button edit-timetable-entry" data-id="${escapeHTML(entry.id)}">Edit</button>
-                            <button type="button" class="secondary-button delete-timetable-entry" data-id="${escapeHTML(entry.id)}">Delete</button>
+                            ${entry.schedule_group_id ? `
+                                <button type="button" class="secondary-button edit-timetable-group" data-id="${escapeHTML(entry.id)}">Edit schedule</button>
+                                <button type="button" class="secondary-button edit-timetable-entry" data-id="${escapeHTML(entry.id)}">Edit day</button>
+                                <button type="button" class="secondary-button delete-timetable-entry" data-id="${escapeHTML(entry.id)}">Delete day</button>
+                                <button type="button" class="secondary-button delete-timetable-group" data-id="${escapeHTML(entry.id)}">Delete class</button>
+                            ` : `
+                                <button type="button" class="secondary-button edit-timetable-entry" data-id="${escapeHTML(entry.id)}">Edit</button>
+                                <button type="button" class="secondary-button delete-timetable-entry" data-id="${escapeHTML(entry.id)}">Delete</button>
+                            `}
                         </div>
                     </article>
                 `).join("") : '<p class="timetable-no-classes">No classes</p>'}
@@ -564,10 +571,14 @@ function initializeTimetableForm() {
 
     if (container) {
         container.addEventListener("click", async event => {
+            const editGroup = event.target.closest(".edit-timetable-group");
             const edit = event.target.closest(".edit-timetable-entry");
+            const removeGroup = event.target.closest(".delete-timetable-group");
             const remove = event.target.closest(".delete-timetable-entry");
-            if (edit) editTimetableEntry(edit.dataset.id);
-            if (remove) await deleteTimetableEntry(remove.dataset.id);
+            if (editGroup) editTimetableEntry(editGroup.dataset.id, true);
+            else if (edit) editTimetableEntry(edit.dataset.id, false);
+            if (removeGroup) await deleteTimetableEntry(removeGroup.dataset.id, true);
+            else if (remove) await deleteTimetableEntry(remove.dataset.id, false);
         });
     }
 }
@@ -581,8 +592,11 @@ async function saveTimetableEntry(event) {
     const button = document.getElementById("save-timetable-button");
     const title = document.getElementById("timetable-title").value.trim();
     const entryId = document.getElementById("timetable-entry-id").value;
+    const groupId = document.getElementById("timetable-schedule-group-id").value;
+    const editMode = document.getElementById("timetable-edit-mode").value;
     const room = document.getElementById("timetable-room").value.trim() || null;
-    const schedules = entryId
+    const editingWholeGroup = Boolean(entryId && groupId && editMode === "group");
+    const schedules = (entryId && !editingWholeGroup)
         ? [{
             day: document.getElementById("timetable-day").value,
             start: document.getElementById("timetable-start-time").value,
@@ -616,37 +630,76 @@ async function saveTimetableEntry(event) {
 
     try {
         const user = await getCurrentUser();
-        let query;
 
-        if (entryId) {
-            query = client.from("timetable_entries").update({
+        if (entryId && !editingWholeGroup) {
+            const { error } = await client.from("timetable_entries").update({
                 ...commonEntry,
                 day_of_week: schedules[0].day,
                 start_time: schedules[0].start,
                 end_time: schedules[0].end
             }).eq("id", entryId).eq("user_id", user.id);
+            if (error) throw error;
         } else {
-            const entries = schedules.map(item => ({
-                ...commonEntry,
-                day_of_week: item.day,
-                start_time: item.start,
-                end_time: item.end,
-                user_id: user.id
-            }));
-            query = client.from("timetable_entries").insert(entries);
+            const existingGroupEntries = editingWholeGroup
+                ? (studentData.timetable || []).filter(item => item.schedule_group_id === groupId)
+                : [];
+            const existingByDay = new Map(existingGroupEntries.map(item => [item.day_of_week, item]));
+            const selectedDays = new Set(schedules.map(item => item.day));
+
+            if (editingWholeGroup) {
+                const removedIds = existingGroupEntries
+                    .filter(item => !selectedDays.has(item.day_of_week))
+                    .map(item => item.id);
+
+                for (const schedule of schedules) {
+                    const existing = existingByDay.get(schedule.day);
+                    const row = {
+                        ...commonEntry,
+                        day_of_week: schedule.day,
+                        start_time: schedule.start,
+                        end_time: schedule.end,
+                        schedule_group_id: groupId,
+                        user_id: user.id
+                    };
+
+                    const result = existing
+                        ? await client.from("timetable_entries").update(row).eq("id", existing.id).eq("user_id", user.id)
+                        : await client.from("timetable_entries").insert(row);
+                    if (result.error) throw result.error;
+                }
+
+                if (removedIds.length) {
+                    const { error } = await client.from("timetable_entries")
+                        .delete().eq("user_id", user.id).in("id", removedIds);
+                    if (error) throw error;
+                }
+            } else {
+                const newGroupId = crypto.randomUUID();
+                const entries = schedules.map(item => ({
+                    ...commonEntry,
+                    day_of_week: item.day,
+                    start_time: item.start,
+                    end_time: item.end,
+                    schedule_group_id: newGroupId,
+                    user_id: user.id
+                }));
+                const { error } = await client.from("timetable_entries").insert(entries);
+                if (error) throw error;
+            }
         }
 
-        const { error } = await query;
-        if (error) throw error;
-
-        showMessage(message, entryId
-            ? "Class updated successfully."
-            : schedules.length === 1
-                ? "Class saved successfully."
-                : "Class saved with individual times for " + schedules.length + " days.");
+        showMessage(message, editingWholeGroup
+            ? "Recurring class schedule updated successfully."
+            : entryId
+                ? "Class updated successfully."
+                : schedules.length === 1
+                    ? "Class saved successfully."
+                    : "Class saved with individual times for " + schedules.length + " days.");
         form.reset();
         form.hidden = true;
         document.getElementById("timetable-entry-id").value = "";
+        document.getElementById("timetable-schedule-group-id").value = "";
+        document.getElementById("timetable-edit-mode").value = "";
         document.getElementById("timetable-days-group").hidden = false;
         document.getElementById("timetable-edit-day-group").hidden = true;
         document.getElementById("timetable-edit-times-group").hidden = true;
@@ -663,50 +716,84 @@ async function saveTimetableEntry(event) {
     }
 }
 
-function editTimetableEntry(entryId) {
+function editTimetableEntry(entryId, wholeSchedule = false) {
     const entry = (studentData.timetable || []).find(item => String(item.id) === String(entryId));
     if (!entry) return;
 
     const form = document.getElementById("timetable-form");
     form.reset();
+
+    const groupEntries = wholeSchedule && entry.schedule_group_id
+        ? (studentData.timetable || []).filter(item => item.schedule_group_id === entry.schedule_group_id)
+        : [entry];
+
     document.getElementById("timetable-entry-id").value = entry.id;
+    document.getElementById("timetable-schedule-group-id").value = wholeSchedule ? (entry.schedule_group_id || "") : "";
+    document.getElementById("timetable-edit-mode").value = wholeSchedule && entry.schedule_group_id ? "group" : "day";
     document.getElementById("timetable-title").value = entry.title || "";
     document.getElementById("timetable-course").value = entry.course_id || "";
-    document.getElementById("timetable-day").value = entry.day_of_week || "Monday";
     document.getElementById("timetable-room").value = entry.room || "";
-    document.getElementById("timetable-start-time").value = String(entry.start_time || "").slice(0, 5);
-    document.getElementById("timetable-end-time").value = String(entry.end_time || "").slice(0, 5);
-    document.getElementById("timetable-days-group").hidden = true;
-    document.getElementById("timetable-edit-day-group").hidden = false;
-    document.getElementById("timetable-edit-times-group").hidden = false;
 
-    document.getElementById("timetable-form-title").textContent = "Edit Class";
+    if (wholeSchedule && entry.schedule_group_id) {
+        document.getElementById("timetable-days-group").hidden = false;
+        document.getElementById("timetable-edit-day-group").hidden = true;
+        document.getElementById("timetable-edit-times-group").hidden = true;
+
+        const daySet = new Set(groupEntries.map(item => item.day_of_week));
+        document.querySelectorAll('input[name="timetable-days"]').forEach(input => {
+            input.checked = daySet.has(input.value);
+        });
+        renderTimetableDaySchedules();
+
+        groupEntries.forEach(item => {
+            const row = document.querySelector('.timetable-day-schedule[data-day="' + item.day_of_week + '"]');
+            if (!row) return;
+            row.querySelector('[data-time="start"]').value = String(item.start_time || "").slice(0, 5);
+            row.querySelector('[data-time="end"]').value = String(item.end_time || "").slice(0, 5);
+        });
+        document.getElementById("timetable-form-title").textContent = "Edit Recurring Class";
+    } else {
+        document.getElementById("timetable-day").value = entry.day_of_week || "Monday";
+        document.getElementById("timetable-start-time").value = String(entry.start_time || "").slice(0, 5);
+        document.getElementById("timetable-end-time").value = String(entry.end_time || "").slice(0, 5);
+        document.getElementById("timetable-days-group").hidden = true;
+        document.getElementById("timetable-edit-day-group").hidden = false;
+        document.getElementById("timetable-edit-times-group").hidden = false;
+        document.getElementById("timetable-form-title").textContent = "Edit Class";
+    }
+
     form.hidden = false;
     form.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
-async function deleteTimetableEntry(entryId) {
-    if (!confirm("Delete this class from your timetable?")) return;
+async function deleteTimetableEntry(entryId, wholeSchedule = false) {
+    const entry = (studentData.timetable || []).find(item => String(item.id) === String(entryId));
+    if (!entry) return;
+
+    const groupId = wholeSchedule ? entry.schedule_group_id : null;
+    const prompt = groupId
+        ? "Delete this entire recurring class from all scheduled days?"
+        : "Delete this class from your timetable?";
+    if (!confirm(prompt)) return;
 
     try {
         const user = await getCurrentUser();
-        const { error } = await getSupabaseClient()
-            .from("timetable_entries")
-            .delete()
-            .eq("id", entryId)
-            .eq("user_id", user.id);
-
+        let query = getSupabaseClient().from("timetable_entries").delete().eq("user_id", user.id);
+        query = groupId ? query.eq("schedule_group_id", groupId) : query.eq("id", entryId);
+        const { error } = await query;
         if (error) throw error;
 
         await loadTimetable();
-        showMessage(document.getElementById("timetable-message"), "Class deleted.");
+        showMessage(
+            document.getElementById("timetable-message"),
+            groupId ? "Recurring class deleted from all days." : "Class deleted."
+        );
     } catch (error) {
         console.error("Error deleting timetable class:", error);
         showMessage(document.getElementById("timetable-message"), error.message, "error");
     }
 }
 
-// ==========================================
 // ==========================================
 // EXAMS
 // ==========================================
