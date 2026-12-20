@@ -1,0 +1,2 @@
+[functions.calendar-integration]
+verify_jwt = false
