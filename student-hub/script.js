@@ -3482,7 +3482,9 @@ async function syncCalendarProvider(provider) {
     if(button) {button.disabled=true;button.textContent="Syncing…";}
     try {
         const result=await callCalendarIntegration("sync",provider,getCalendarSyncMode(provider));
-        showMessage(document.getElementById("calendar-message"),(provider==="google"?"Google":"Outlook")+" sync complete. "+(result.synced||0)+" events processed.");
+        const processed=Number(result.imported||0)+Number(result.updated||0)+Number(result.deleted||0);
+        const summary=result.message||(`Sync complete: ${Number(result.imported||0)} imported, ${Number(result.updated||0)} updated, ${Number(result.deleted||0)} removed.`);
+        showMessage(document.getElementById("calendar-message"),(provider==="google"?"Google":"Outlook")+" "+summary);
         await renderCalendar();
         await refreshCalendarProviderStatus();
     } catch(error) {
