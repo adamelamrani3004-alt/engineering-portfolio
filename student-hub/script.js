@@ -3013,7 +3013,146 @@ function renderAnalytics(){
 }
 function initializeStudyAssistant(){const out=document.getElementById("assistant-response");if(!out)return;document.getElementById("assistant-plan-button").addEventListener("click",()=>{const tasks=studentData.assignments.filter(x=>!x.completed).sort((a,b)=>new Date(a.due_date||"2999-01-01")-new Date(b.due_date||"2999-01-01")).slice(0,5);const pr=priorityItems.filter(x=>!x.is_completed).sort((a,b)=>({High:0,Medium:1,Low:2}[a.priority_level]??3)-({High:0,Medium:1,Low:2}[b.priority_level]??3)).slice(0,3);const all=[...tasks.map(x=>({t:x.title,d:x.due_date?"Due "+formatDate(x.due_date):"No deadline"})),...pr.map(x=>({t:x.title,d:(x.priority_level||"Medium")+" priority"}))];out.innerHTML=all.length?"<h3>Suggested priorities</h3><ol>"+all.map(x=>"<li><strong>"+escapeHTML(x.t)+"</strong><span>"+escapeHTML(x.d)+"</span></li>").join("")+"</ol><p>Start with the earliest deadline, then use focused work blocks and short breaks.</p>":"<p>No pending assignments or priorities. Add a task to build a plan.</p>";});document.getElementById("assistant-deadlines-button").addEventListener("click",()=>{const now=new Date(),list=[...studentData.assignments.filter(x=>!x.completed).map(x=>({t:x.title,d:x.due_date,k:"Assignment"})),...studentData.exams.map(x=>({t:x.title,d:x.exam_date,k:"Exam"}))].filter(x=>x.d&&new Date(x.d)>=now).sort((a,b)=>new Date(a.d)-new Date(b.d)).slice(0,8);out.innerHTML=list.length?"<h3>Upcoming deadlines</h3><ul>"+list.map(x=>"<li><strong>"+escapeHTML(x.k+": "+x.t)+"</strong><span>"+formatDateTime(x.d)+"</span></li>").join("")+"</ul>":"<p>No upcoming dated assignments or exams were found.</p>";});document.getElementById("assistant-grade-button").addEventListener("click",()=>{const list=studentData.courses.map(c=>({n:c.name,g:calculateCourseGrade(gradeEntries.filter(entry=>String(entry.course_id)===String(c.id)))?.average??null})).filter(x=>Number.isFinite(x.g)).sort((a,b)=>a.g-b.g);out.innerHTML=list.length?"<h3>Grade overview</h3><ul>"+list.map(x=>"<li><strong>"+escapeHTML(x.n)+": "+x.g.toFixed(2)+"%</strong><span>"+(x.g<50?"Review the topics where you lost marks.":x.g<70?"Try a few targeted revision sessions.":"Keep reinforcing the methods that are working.")+"</span></li>").join("")+"</ul>":"<p>Add grade entries to receive feedback.</p>";});}
 
+
+/* ==========================================
+   PAGE ROUTER — SIDEBAR SECTIONS
+========================================== */
+
+const studentHubPages = {
+    dashboard: { title: "Dashboard", section: null },
+    analytics: { title: "Analytics", section: "analytics" },
+    courses: { title: "My Courses", section: "courses" },
+    assignments: { title: "Assignments", section: "assignments-management" },
+    "timetable-management": { title: "Timetable", section: "timetable-management" },
+    exams: { title: "Exams", section: "exams" },
+    grades: { title: "Grade Calculator", section: "grades" },
+    priorities: { title: "Priorities", section: "priorities" },
+    "todo-list": { title: "To-Do List", section: "todo-list" },
+    "study-planner": { title: "Study Planner", section: "study-planner" },
+    pomodoro: { title: "Pomodoro", section: "pomodoro" },
+    notes: { title: "Notes", section: "notes" },
+    notifications: { title: "Notifications", section: "notifications" },
+    calendar: { title: "Calendar", section: "calendar" },
+    projects: { title: "My Projects", section: "projects" },
+    "ai-assistant": { title: "Study Assistant", section: "ai-assistant" }
+};
+
+function getStudentHubPageFromHash() {
+    const requested = window.location.hash.replace(/^#/, "");
+    return Object.prototype.hasOwnProperty.call(studentHubPages, requested)
+        ? requested
+        : "dashboard";
+}
+
+function renderStudentHubPage() {
+    const main = document.querySelector(".main-content");
+    if (!main) return;
+
+    const page = getStudentHubPageFromHash();
+    const pageInfo = studentHubPages[page];
+    const headerTitle = main.querySelector(".topbar h1");
+
+    if (headerTitle) headerTitle.textContent = pageInfo.title;
+
+    // The top bar remains visible. Every other direct child belongs
+    // to either the dashboard or one dedicated section page.
+    Array.from(main.children).forEach(element => {
+        if (element.classList.contains("topbar")) return;
+
+        let routePage = element.dataset.routePage;
+        if (!routePage) {
+            const id = element.id;
+            routePage = id && id !== "dashboard"
+                ? id
+                : "dashboard";
+
+            // Dashboard overview is made from several separate blocks.
+            if (["welcome-section", "overview-section"].includes(id)) {
+                routePage = "dashboard";
+            }
+            element.dataset.routePage = routePage;
+        }
+
+        const shouldShow = page === "dashboard"
+            ? routePage === "dashboard"
+            : routePage === pageInfo.section;
+
+        element.hidden = !shouldShow;
+        element.classList.toggle("route-page-active", shouldShow);
+    });
+
+    document.querySelectorAll(".navigation .nav-link").forEach(link => {
+        const linkPage = link.getAttribute("href").replace(/^#/, "");
+        const isActive = linkPage === page;
+        link.classList.toggle("active", isActive);
+
+        if (isActive) {
+            link.setAttribute("aria-current", "page");
+        } else {
+            link.removeAttribute("aria-current");
+        }
+    });
+
+    document.title = pageInfo.title + " | Student Hub";
+    window.scrollTo({ top: 0, behavior: "auto" });
+}
+
+function initializeStudentHubNavigation() {
+    const main = document.querySelector(".main-content");
+    if (!main) return;
+
+    // Give the dashboard blocks an explicit route instead of relying
+    // on the old section anchors.
+    const dashboardIds = new Set([
+        "welcome-section",
+        "overview-section"
+    ]);
+
+    Array.from(main.children).forEach(element => {
+        if (element.classList.contains("topbar")) return;
+
+        if (element.id === "dashboard-grid" ||
+            element.classList.contains("dashboard-grid") ||
+            element.classList.contains("quick-tools-section") ||
+            dashboardIds.has(element.id) ||
+            !element.id) {
+            element.dataset.routePage = "dashboard";
+        } else if (element.id === "dashboard-upcoming-assignments") {
+            element.dataset.routePage = "dashboard";
+        } else {
+            element.dataset.routePage = element.id;
+        }
+    });
+
+    // Route all internal hash links through the same page navigation.
+    document.querySelectorAll('a[href^="#"]').forEach(link => {
+        link.addEventListener("click", event => {
+            const target = link.getAttribute("href").slice(1);
+            const destination = target === "assignments-management" ||
+                target === "assignments"
+                ? "assignments"
+                : target;
+
+            if (!Object.prototype.hasOwnProperty.call(studentHubPages, destination)) {
+                return;
+            }
+
+            event.preventDefault();
+            if (window.location.hash === "#" + destination) {
+                renderStudentHubPage();
+            } else {
+                window.location.hash = destination;
+            }
+        });
+    });
+
+    window.addEventListener("hashchange", renderStudentHubPage);
+    renderStudentHubPage();
+}
+
+
 async function initializeDashboard() {
+    initializeStudentHubNavigation();
     initializeThemeToggle();
     displayCurrentDate();
 
