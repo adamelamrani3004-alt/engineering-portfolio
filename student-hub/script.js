@@ -23,6 +23,7 @@ const defaultNotificationPreferences = {
 };
 
 let studentData = loadData();
+let academicPeriods = [];
 
 // ==========================================
 // LOCAL STORAGE
@@ -255,6 +256,129 @@ function formatTime(timeValue) {
     return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 }
 
+
+
+// ==========================================
+// ACADEMIC PERIODS
+// ==========================================
+
+function getAcademicPeriodCount(type) {
+    return type === "semester" ? 2 : type === "trimester" ? 3 : 1;
+}
+
+function renderAcademicPeriodFields(type, existingPeriods = []) {
+    const container = document.getElementById("academic-period-fields");
+    if (!container) return;
+    const count = getAcademicPeriodCount(type);
+    container.innerHTML = Array.from({ length: count }, (_, index) => {
+        const number = index + 1;
+        const period = existingPeriods.find(item => Number(item.period_number) === number) || {};
+        const label = type === "semester" ? "Semester" : type === "trimester" ? "Trimester" : "Academic year";
+        return `<article class="academic-period-field">
+            <h3>${label} ${count > 1 ? number : ""}</h3>
+            <div class="academic-period-dates">
+                <label>Start date<input type="date" name="period-start-${number}" value="${escapeHTML(period.start_date || "")}" required></label>
+                <label>End date<input type="date" name="period-end-${number}" value="${escapeHTML(period.end_date || "")}" required></label>
+            </div>
+        </article>`;
+    }).join("");
+}
+
+function renderAcademicPeriods() {
+    const select = document.getElementById("academic-period-type");
+    const summary = document.getElementById("academic-period-summary");
+    if (!select) return;
+    const type = academicPeriods[0]?.period_type || select.value || "semester";
+    select.value = type;
+    renderAcademicPeriodFields(type, academicPeriods);
+    if (summary) {
+        summary.textContent = academicPeriods.length
+            ? academicPeriods.map(period => period.period_name + ": " + formatDate(period.start_date) + " – " + formatDate(period.end_date)).join(" · ")
+            : "Your academic periods have not been configured yet.";
+    }
+}
+
+async function loadAcademicPeriods() {
+    const client = getSupabaseClient();
+    if (!client) return;
+    try {
+        const user = await getCurrentUser();
+        const { data, error } = await client.from("academic_periods").select("*")
+            .eq("user_id", user.id).order("period_number", { ascending: true });
+        if (error) throw error;
+        academicPeriods = data || [];
+        renderAcademicPeriods();
+    } catch (error) {
+        console.error("Error loading academic periods:", error);
+        showMessage(document.getElementById("academic-period-message"), "Unable to load academic periods: " + error.message, "error");
+    }
+}
+
+async function saveAcademicPeriods(event) {
+    event.preventDefault();
+    const form = document.getElementById("academic-period-form");
+    const type = document.getElementById("academic-period-type").value;
+    const message = document.getElementById("academic-period-message");
+    const button = document.getElementById("save-academic-periods");
+    const count = getAcademicPeriodCount(type);
+    const periods = Array.from({ length: count }, (_, index) => {
+        const number = index + 1;
+        return {
+            period_type: type,
+            period_number: number,
+            period_name: type === "annual" ? "Academic Year" : (type === "semester" ? "Semester " : "Trimester ") + number,
+            start_date: form.elements["period-start-" + number].value,
+            end_date: form.elements["period-end-" + number].value
+        };
+    });
+
+    for (const period of periods) {
+        if (!period.start_date || !period.end_date || period.end_date < period.start_date) {
+            showMessage(message, "Please enter valid start and end dates for every period.", "error");
+            return;
+        }
+    }
+    const ordered = [...periods].sort((a, b) => a.start_date.localeCompare(b.start_date));
+    for (let i = 1; i < ordered.length; i++) {
+        if (ordered[i].start_date <= ordered[i - 1].end_date) {
+            showMessage(message, "Academic periods cannot overlap. Please adjust their dates.", "error");
+            return;
+        }
+    }
+
+    if (button) { button.disabled = true; button.textContent = "Saving..."; }
+    try {
+        const client = getSupabaseClient();
+        const user = await getCurrentUser();
+        const rows = periods.map(period => ({ ...period, user_id: user.id }));
+        const { error } = await client.from("academic_periods")
+            .upsert(rows, { onConflict: "user_id,period_number" });
+        if (error) throw error;
+
+        const keepNumbers = periods.map(period => period.period_number);
+        const { error: cleanupError } = await client.from("academic_periods")
+            .delete().eq("user_id", user.id)
+            .not("period_number", "in", "(" + keepNumbers.join(",") + ")");
+        if (cleanupError) throw cleanupError;
+
+        await loadAcademicPeriods();
+        showMessage(message, "Academic periods saved successfully.");
+        await renderCalendar();
+    } catch (error) {
+        console.error("Error saving academic periods:", error);
+        showMessage(message, error.message || "Unable to save academic periods.", "error");
+    } finally {
+        if (button) { button.disabled = false; button.textContent = "Save Academic Periods"; }
+    }
+}
+
+function initializeAcademicPeriods() {
+    const form = document.getElementById("academic-period-form");
+    const select = document.getElementById("academic-period-type");
+    if (!form || !select) return;
+    select.addEventListener("change", () => renderAcademicPeriodFields(select.value, []));
+    form.addEventListener("submit", saveAcademicPeriods);
+}
 
 // ==========================================
 // WEEKLY TIMETABLE
@@ -3336,6 +3460,7 @@ const studentHubPages = {
     notes: { title: "Notes", section: "notes" },
     notifications: { title: "Notifications", section: "notifications" },
     calendar: { title: "Calendar", section: "calendar" },
+    "academic-settings": { title: "Academic Periods", section: "academic-settings" },
     projects: { title: "My Projects", section: "projects" },
     "ai-assistant": { title: "Study Assistant", section: "ai-assistant" }
 };
@@ -3479,6 +3604,7 @@ async function initializeDashboard() {
     initializeStudyAssistant();
 
     initializeNotificationSettings();
+    initializeAcademicPeriods();
 
     initializeCalendar();
 
@@ -3493,7 +3619,8 @@ async function initializeDashboard() {
         loadStudySessions(),
         loadNotes(),
         loadProjects(),
-        loadNotificationSettings()
+        loadNotificationSettings(),
+        loadAcademicPeriods()
     ]);
 
     populateAssignmentCourses();
