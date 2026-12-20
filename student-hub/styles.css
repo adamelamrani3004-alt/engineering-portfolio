@@ -2638,3 +2638,64 @@ select:focus-visible {
 .timetable-day-error[hidden] {
     display: none !important;
 }
+
+
+/* Calendar daily agenda timeline */
+.calendar-timeline,
+.calendar-all-day {
+    margin-top: 18px;
+}
+.calendar-timeline > h4,
+.calendar-all-day > h4 {
+    margin: 0 0 12px;
+    color: var(--text-muted);
+    font-size: .78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+}
+.calendar-timeline-row {
+    display: grid;
+    grid-template-columns: 76px minmax(0, 1fr);
+    gap: 12px;
+    margin-bottom: 12px;
+}
+.calendar-timeline-time {
+    padding-top: 13px;
+    color: var(--text-muted);
+    font-size: .78rem;
+    font-weight: 700;
+    text-align: right;
+}
+.calendar-timeline-track {
+    min-width: 0;
+    padding-left: 12px;
+    border-left: 2px solid var(--border);
+}
+.calendar-timeline-item {
+    margin: 0;
+    padding: 12px 14px;
+    border: 1px solid var(--border);
+    border-left-width: 3px;
+    border-radius: 9px;
+    background: var(--background-light);
+}
+.calendar-type-border-class { border-left-color: #3b82f6; }
+.calendar-type-border-exam { border-left-color: #ef4444; }
+.calendar-type-border-assignment { border-left-color: #f59e0b; }
+.calendar-type-border-study { border-left-color: #8b5cf6; }
+.calendar-type-border-personal { border-left-color: #10b981; }
+.calendar-type-border-deadline { border-left-color: #f97316; }
+.calendar-type-border-other { border-left-color: var(--primary); }
+.calendar-timeline-item .calendar-detail-time { display: none; }
+.calendar-all-day .calendar-detail-item {
+    margin-top: 9px;
+    padding: 12px 14px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: var(--background-light);
+}
+@media (max-width: 480px) {
+    .calendar-timeline-row { grid-template-columns: 62px minmax(0, 1fr); gap: 8px; }
+    .calendar-timeline-track { padding-left: 8px; }
+}
