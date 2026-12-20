@@ -2555,7 +2555,8 @@ select:focus-visible {
 }
 
 #timetable-edit-day-group[hidden],
-#timetable-days-group[hidden] {
+#timetable-days-group[hidden],
+#timetable-edit-times-group[hidden] {
     display: none !important;
 }
 
