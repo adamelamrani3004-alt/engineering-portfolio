@@ -1,8 +1,3 @@
--- Student Hub: secure external calendar integration
--- Run this migration in the Supabase SQL Editor for the Student Hub project.
--- OAuth tokens are stored as application-encrypted ciphertext. The encryption
--- key must exist only as a Supabase Edge Function secret.
-
 CREATE TABLE IF NOT EXISTS public.calendar_sync_preferences (
     user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
     provider TEXT NOT NULL CHECK (provider IN ('google', 'outlook')),
@@ -66,8 +61,6 @@ CREATE TABLE IF NOT EXISTS public.calendar_provider_sync_state (
     PRIMARY KEY (user_id, provider)
 );
 
--- These tables are accessed only by the trusted Edge Function using the
--- service-role key. Browser clients must never read provider tokens or OAuth state.
 ALTER TABLE public.calendar_sync_preferences ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.calendar_oauth_states ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.calendar_provider_connections ENABLE ROW LEVEL SECURITY;
@@ -89,6 +82,3 @@ GRANT ALL ON TABLE
     public.calendar_event_sync_map,
     public.calendar_provider_sync_state
 TO service_role;
-
--- Remove expired, single-use OAuth state records periodically from the
--- integration function; no extension or paid scheduler is required.
