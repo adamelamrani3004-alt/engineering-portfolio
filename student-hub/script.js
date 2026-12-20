@@ -2421,6 +2421,7 @@ async function callCalendarIntegration(action, provider) {
     if(!response.ok) throw new Error(result.error||"Calendar integration request failed.");
     return result;
 }
+const calendarConnectedProviders={google:false,outlook:false};
 async function refreshCalendarProviderStatus() {
     const message=document.getElementById("calendar-connection-status");
     try {
@@ -2429,6 +2430,7 @@ async function refreshCalendarProviderStatus() {
             const row=document.querySelector('[data-calendar-provider="'+provider+'"]');
             const status=row?.querySelector(".provider-status");
             const connected=!!result.providers?.[provider]?.connected;
+            calendarConnectedProviders[provider]=connected;
             if(status) status.textContent=connected?"Connected":"Not connected";
             row?.classList.toggle("is-connected",connected);
         });
@@ -2480,7 +2482,7 @@ function initializeCalendar() {
     if(calendarError) {showMessage(document.getElementById("calendar-message"),"Calendar connection failed: "+calendarError,"error");history.replaceState({},document.title,window.location.pathname+window.location.hash);}
     renderCalendar();
     refreshCalendarProviderStatus();
-    window.setInterval(()=>{if(document.visibilityState==="visible")["google","outlook"].forEach(provider=>syncCalendarProvider(provider));},5*60*1000);
+    window.setInterval(()=>{if(document.visibilityState==="visible")["google","outlook"].filter(provider=>calendarConnectedProviders[provider]).forEach(provider=>syncCalendarProvider(provider));},5*60*1000);
 }
 
 // ==========================================
