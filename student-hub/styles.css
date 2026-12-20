@@ -2753,3 +2753,81 @@ select:focus-visible {
     .calendar-timeline-row { grid-template-columns: 62px minmax(0, 1fr); gap: 8px; }
     .calendar-timeline-track { padding-left: 8px; }
 }
+
+
+/* Dashboard upcoming assignment cards */
+.dashboard-assignment-item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 15px 16px;
+    margin-bottom: 10px;
+    border: 1px solid var(--border-color, #e5e7eb);
+    border-radius: 12px;
+    color: inherit;
+    text-decoration: none;
+    background: var(--card-background, #fff);
+    transition: border-color .2s ease, transform .2s ease, box-shadow .2s ease;
+}
+.dashboard-assignment-item:hover,
+.dashboard-assignment-item:focus-visible {
+    border-color: var(--primary-color, #6475e8);
+    transform: translateY(-1px);
+    box-shadow: 0 5px 16px rgba(0, 0, 0, .06);
+    outline: none;
+}
+.dashboard-assignment-indicator {
+    flex: 0 0 9px;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--primary-color, #6475e8);
+}
+.dashboard-assignment-main,
+.dashboard-assignment-deadline {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+}
+.dashboard-assignment-main {
+    flex: 1;
+}
+.dashboard-assignment-main strong {
+    overflow-wrap: anywhere;
+}
+.dashboard-assignment-main > span,
+.dashboard-assignment-deadline > span {
+    color: var(--text-muted, #777);
+    font-size: .85rem;
+}
+.dashboard-assignment-deadline {
+    align-items: flex-end;
+    text-align: right;
+    flex-shrink: 0;
+}
+.dashboard-assignment-item.overdue .dashboard-assignment-indicator {
+    background: #dc2626;
+}
+.dashboard-assignment-item.overdue .dashboard-assignment-deadline strong,
+#upcoming-assignments-summary.is-overdue {
+    color: #dc2626;
+}
+.dashboard-assignment-item.due-today .dashboard-assignment-indicator {
+    background: #d97706;
+}
+.dashboard-assignment-item.due-today .dashboard-assignment-deadline strong {
+    color: #b45309;
+}
+.dashboard-assignment-item.no-deadline .dashboard-assignment-indicator {
+    background: #9ca3af;
+}
+@media (max-width: 520px) {
+    .dashboard-assignment-item {
+        gap: 10px;
+        padding: 12px;
+    }
+    .dashboard-assignment-deadline > span {
+        font-size: .75rem;
+    }
+}
