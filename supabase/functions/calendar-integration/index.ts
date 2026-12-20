@@ -402,9 +402,13 @@ Deno.serve(async (request) => {
 
     return json({ error: "Unsupported calendar integration action." }, 400, origin);
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Calendar integration failed.";
+    const message = error instanceof Error
+      ? error.message
+      : error && typeof error === "object" && "message" in error
+      ? String(error.message)
+      : "Calendar integration failed.";
     const status = message.includes("sign in") || message.includes("session") ? 401 : 400;
-    console.error("Calendar integration request failed:", message);
+    console.error("Calendar integration request failed:", message, error);
     return json({ error: message }, status, origin);
   }
 });
