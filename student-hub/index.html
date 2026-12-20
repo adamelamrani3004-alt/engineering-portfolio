@@ -661,9 +661,22 @@
                             <label for="timetable-course">Course</label>
                             <select id="timetable-course"><option value="">General / No course</option></select>
                         </div>
-                        <div class="form-group">
+                        <div class="form-group timetable-days-group" id="timetable-days-group">
+                            <span class="form-field-label">Days of the week *</span>
+                            <p class="form-help">Select every day when this class takes place.</p>
+                            <div class="timetable-day-options">
+                                <label class="timetable-day-option"><input type="checkbox" name="timetable-days" value="Monday"><span>Monday</span></label>
+                                <label class="timetable-day-option"><input type="checkbox" name="timetable-days" value="Tuesday"><span>Tuesday</span></label>
+                                <label class="timetable-day-option"><input type="checkbox" name="timetable-days" value="Wednesday"><span>Wednesday</span></label>
+                                <label class="timetable-day-option"><input type="checkbox" name="timetable-days" value="Thursday"><span>Thursday</span></label>
+                                <label class="timetable-day-option"><input type="checkbox" name="timetable-days" value="Friday"><span>Friday</span></label>
+                                <label class="timetable-day-option"><input type="checkbox" name="timetable-days" value="Saturday"><span>Saturday</span></label>
+                                <label class="timetable-day-option"><input type="checkbox" name="timetable-days" value="Sunday"><span>Sunday</span></label>
+                            </div>
+                        </div>
+                        <div class="form-group" id="timetable-edit-day-group" hidden>
                             <label for="timetable-day">Day *</label>
-                            <select id="timetable-day" required>
+                            <select id="timetable-day">
                                 <option value="Monday">Monday</option>
                                 <option value="Tuesday">Tuesday</option>
                                 <option value="Wednesday">Wednesday</option>
