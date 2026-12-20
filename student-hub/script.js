@@ -2803,6 +2803,8 @@ async function loadCalendarEvents() {
                 source: "timetable",
                 read_only: true,
                 time_label: timeLabel(entry.start_time),
+                end_time_label: timeLabel(entry.end_time),
+                sort_time: String(entry.start_time || ""),
                 description: [courseTitle(entry.course_id), entry.room ? "Room: " + entry.room : ""].filter(Boolean).join(" · ")
             });
         });
@@ -2820,6 +2822,7 @@ async function loadCalendarEvents() {
             source: "exam",
             read_only: true,
             time_label: Number.isNaN(examDate.getTime()) ? "" : examDate.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+            sort_time: Number.isNaN(examDate.getTime()) ? "" : String(examDate.getHours()).padStart(2, "0") + ":" + String(examDate.getMinutes()).padStart(2, "0"),
             description: [courseTitle(exam.course_id), exam.exam_type || "Exam", exam.location || ""].filter(Boolean).join(" · ")
         });
     });
@@ -2849,7 +2852,9 @@ async function loadCalendarEvents() {
             source: "study_session",
             read_only: true,
             time_label: timeLabel(session.start_time),
-            description: [courseTitle(session.course_id), session.start_time && session.end_time ? timeLabel(session.start_time) + "–" + timeLabel(session.end_time) : "", session.is_completed ? "Completed" : "Planned"].filter(Boolean).join(" · ")
+            end_time_label: timeLabel(session.end_time),
+            sort_time: String(session.start_time || ""),
+            description: [courseTitle(session.course_id), session.is_completed ? "Completed" : "Planned"].filter(Boolean).join(" · ")
         });
     });
 
@@ -2885,43 +2890,51 @@ function renderCalendarDayDetails(dateKey) {
     const heading = date.toLocaleDateString("en-US", {
         weekday: "long", month: "long", day: "numeric", year: "numeric"
     });
+    const headingMarkup = '<div class="calendar-details-heading"><h3>' + escapeHTML(heading) + '</h3>' +
+        '<span>' + events.length + (events.length === 1 ? ' activity' : ' activities') + '</span></div>';
     if (!events.length) {
         return '<section class="calendar-day-details" aria-live="polite">' +
-            '<div class="calendar-details-heading"><h3>' + escapeHTML(heading) + '</h3>' +
-            '<span>0 activities</span></div><p class="calendar-no-activities">Nothing scheduled for this day.</p></section>';
+            headingMarkup + '<p class="calendar-no-activities">Nothing scheduled for this day.</p></section>';
     }
 
-    const groups = new Map();
-    events.forEach(item => {
+    const timedEvents = events.filter(item => item.time_label).sort((a, b) =>
+        String(a.sort_time || "").localeCompare(String(b.sort_time || "")) ||
+        String(a.title || "").localeCompare(String(b.title || ""))
+    );
+    const allDayEvents = events.filter(item => !item.time_label);
+    const renderItem = item => {
         const category = getCalendarCategory(item);
-        if (!groups.has(category)) groups.set(category, []);
-        groups.get(category).push(item);
-    });
+        const actions = item.read_only ? "" :
+            '<div class="calendar-detail-actions">' +
+            '<button type="button" data-calendar-action="edit" data-id="' + escapeHTML(item.id) + '">Edit</button>' +
+            '<button type="button" data-calendar-action="delete" data-id="' + escapeHTML(item.id) + '">Delete</button></div>';
+        const timeRange = item.time_label
+            ? '<span class="calendar-detail-time">' + escapeHTML(item.time_label) +
+                (item.end_time_label ? ' – ' + escapeHTML(item.end_time_label) : '') + '</span>'
+            : '';
+        return '<article class="calendar-detail-item calendar-timeline-item calendar-type-border-' + category + '">' +
+            '<div class="calendar-detail-item-main">' +
+            '<strong>' + escapeHTML(item.title || "Untitled activity") + '</strong>' +
+            timeRange +
+            (item.description ? '<p>' + escapeHTML(item.description) + '</p>' : '') +
+            '</div>' + actions + '</article>';
+    };
 
-    const groupOrder = ["class", "exam", "assignment", "study", "personal", "deadline", "other"];
-    const content = groupOrder.filter(category => groups.has(category)).map(category => {
-        const items = groups.get(category);
-        return '<section class="calendar-detail-group">' +
-            '<h4><span class="calendar-type-dot calendar-type-' + category + '"></span>' +
-            escapeHTML(getCalendarCategoryLabel(category)) + ' <span class="calendar-group-count">' + items.length + '</span></h4>' +
-            items.map(item => {
-                const actions = item.read_only ? "" :
-                    '<div class="calendar-detail-actions">' +
-                    '<button type="button" data-calendar-action="edit" data-id="' + escapeHTML(item.id) + '">Edit</button>' +
-                    '<button type="button" data-calendar-action="delete" data-id="' + escapeHTML(item.id) + '">Delete</button></div>';
-                return '<article class="calendar-detail-item">' +
-                    '<div class="calendar-detail-item-main">' +
-                    '<strong>' + escapeHTML(item.title || "Untitled activity") + '</strong>' +
-                    (item.time_label ? '<span class="calendar-detail-time">' + escapeHTML(item.time_label) + '</span>' : '') +
-                    (item.description ? '<p>' + escapeHTML(item.description) + '</p>' : '') +
-                    '</div>' + actions + '</article>';
-            }).join("") + '</section>';
-    }).join("");
+    const timeline = timedEvents.length
+        ? '<section class="calendar-timeline"><h4>Schedule</h4>' +
+            timedEvents.map(item =>
+                '<div class="calendar-timeline-row"><div class="calendar-timeline-time">' +
+                escapeHTML(item.time_label) + '</div><div class="calendar-timeline-track">' +
+                renderItem(item) + '</div></div>'
+            ).join("") + '</section>'
+        : '';
+    const allDay = allDayEvents.length
+        ? '<section class="calendar-all-day"><h4>All-day activities</h4>' +
+            allDayEvents.map(renderItem).join("") + '</section>'
+        : '';
 
     return '<section class="calendar-day-details" aria-live="polite">' +
-        '<div class="calendar-details-heading"><h3>' + escapeHTML(heading) + '</h3>' +
-        '<span>' + events.length + (events.length === 1 ? ' activity' : ' activities') + '</span></div>' +
-        '<div class="calendar-details-groups">' + content + '</div></section>';
+        headingMarkup + timeline + allDay + '</section>';
 }
 
 async function renderCalendar() {
