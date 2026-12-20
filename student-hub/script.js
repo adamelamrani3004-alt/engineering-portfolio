@@ -571,6 +571,12 @@ function initializeTimetableForm() {
         if (event.target.matches("#timetable-title, #timetable-start-time, #timetable-end-time, .timetable-day-schedule input")) {
             event.target.classList.remove("timetable-field-invalid");
             event.target.removeAttribute("aria-invalid");
+
+            const dayRow = event.target.closest(".timetable-day-schedule");
+            if (dayRow) {
+                dayRow.classList.remove("timetable-field-invalid");
+                dayRow.removeAttribute("aria-invalid");
+            }
         }
     });
 
@@ -620,12 +626,14 @@ async function saveTimetableEntry(event) {
         field.removeAttribute("aria-invalid");
     });
 
-    const focusInvalidField = field => {
-        if (!field) return;
-        field.classList.add("timetable-field-invalid");
-        field.setAttribute("aria-invalid", "true");
-        field.scrollIntoView({ behavior: "smooth", block: "center" });
-        window.setTimeout(() => field.focus({ preventScroll: true }), 250);
+    const focusInvalidField = (highlightTarget, focusTarget = highlightTarget) => {
+        if (!highlightTarget) return;
+        highlightTarget.classList.add("timetable-field-invalid");
+        highlightTarget.setAttribute("aria-invalid", "true");
+        highlightTarget.scrollIntoView({ behavior: "smooth", block: "center" });
+        if (focusTarget) {
+            window.setTimeout(() => focusTarget.focus({ preventScroll: true }), 250);
+        }
     };
 
     if (!title) {
@@ -655,17 +663,17 @@ async function saveTimetableEntry(event) {
 
         if (!schedule.start) {
             showMessage(message, "Please enter a start time for " + schedule.day + ".", "error");
-            focusInvalidField(startField);
+            focusInvalidField(dayRow || startField, startField);
             return;
         }
         if (!schedule.end) {
             showMessage(message, "Please enter an end time for " + schedule.day + ".", "error");
-            focusInvalidField(endField);
+            focusInvalidField(dayRow || endField, endField);
             return;
         }
         if (schedule.end <= schedule.start) {
             showMessage(message, "For " + schedule.day + ", the end time must be later than the start time.", "error");
-            focusInvalidField(endField);
+            focusInvalidField(dayRow || endField, endField);
             return;
         }
     }
