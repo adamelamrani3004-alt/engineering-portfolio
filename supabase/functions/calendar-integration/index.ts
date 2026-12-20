@@ -44,7 +44,7 @@ function json(data: unknown, status = 200, origin = "") {
 function htmlPage(title: string, message: string, success: boolean) {
   const color = success ? "#15803d" : "#b91c1c";
   return new Response(
-    `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><body style="font:16px system-ui;max-width:560px;margin:12vh auto;padding:24px;color:#172033"><h1>${title}</h1><p style="color:${color}">${message}</p><p>You can close this window and return to Student Hub.</p><script>setTimeout(()=>location.replace(${JSON.stringify(APP_RETURN_URL)}+`?calendar_connection=${success ? "success" : "error"}`),1200)</script></body></html>`,
+    `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><body style="font:16px system-ui;max-width:560px;margin:12vh auto;padding:24px;color:#172033"><h1>${title}</h1><p style="color:${color}">${message}</p><p>You can close this window and return to Student Hub.</p><script>setTimeout(()=>location.replace(${JSON.stringify(APP_RETURN_URL)}+"?calendar_connection=${success ? "success" : "error"}"),1200)</script></body></html>`,
     { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } },
   );
 }
