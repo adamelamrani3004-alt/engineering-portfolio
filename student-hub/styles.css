@@ -2408,3 +2408,85 @@ select:focus-visible {
     .calendar-day-details { padding: 14px; }
     .calendar-details-heading { align-items: flex-start; flex-direction: column; }
 }
+
+
+/* Calendar daily schedule modal */
+.calendar-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1200;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: rgba(5, 12, 18, .48);
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+    animation: calendar-modal-fade-in 160ms ease-out;
+}
+.calendar-day-modal {
+    position: relative;
+    width: min(620px, 100%);
+    max-height: min(78vh, 720px);
+    overflow-y: auto;
+    padding: 22px;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: var(--card-background);
+    box-shadow: 0 24px 80px rgba(0, 0, 0, .35);
+    animation: calendar-modal-rise 180ms ease-out;
+}
+.calendar-day-modal .calendar-day-details {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+}
+.calendar-day-modal .calendar-details-heading {
+    padding: 4px 42px 16px 0;
+}
+.calendar-modal-close {
+    position: absolute;
+    top: 15px;
+    right: 16px;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    background: var(--background-light);
+    color: var(--text);
+    font-size: 1.45rem;
+    line-height: 1;
+    cursor: pointer;
+}
+.calendar-modal-close:hover {
+    border-color: var(--primary);
+    color: var(--primary);
+}
+.calendar-day-modal .calendar-details-groups {
+    grid-template-columns: 1fr;
+    gap: 14px;
+}
+@keyframes calendar-modal-fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+@keyframes calendar-modal-rise {
+    from { opacity: 0; transform: translateY(8px) scale(.985); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@media (max-width: 600px) {
+    .calendar-modal-backdrop { padding: 12px; }
+    .calendar-day-modal {
+        max-height: 84vh;
+        padding: 17px;
+        border-radius: 13px;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .calendar-modal-backdrop,
+    .calendar-day-modal { animation: none; }
+}
