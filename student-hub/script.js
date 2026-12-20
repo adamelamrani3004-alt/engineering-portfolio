@@ -567,6 +567,13 @@ function initializeTimetableForm() {
         }
     });
 
+    form.addEventListener("input", event => {
+        if (event.target.matches("#timetable-title, #timetable-start-time, #timetable-end-time, .timetable-day-schedule input")) {
+            event.target.classList.remove("timetable-field-invalid");
+            event.target.removeAttribute("aria-invalid");
+        }
+    });
+
     form.addEventListener("submit", saveTimetableEntry);
 
     if (container) {
@@ -608,13 +615,59 @@ async function saveTimetableEntry(event) {
             end: row.querySelector('[data-time="end"]').value
         }));
 
-    if (!title || schedules.length === 0 || schedules.some(item => !item.start || !item.end)) {
-        showMessage(message, "Please complete the class details and enter a start and end time for every selected day.", "error");
+    form.querySelectorAll(".timetable-field-invalid").forEach(field => {
+        field.classList.remove("timetable-field-invalid");
+        field.removeAttribute("aria-invalid");
+    });
+
+    const focusInvalidField = field => {
+        if (!field) return;
+        field.classList.add("timetable-field-invalid");
+        field.setAttribute("aria-invalid", "true");
+        field.scrollIntoView({ behavior: "smooth", block: "center" });
+        window.setTimeout(() => field.focus({ preventScroll: true }), 250);
+    };
+
+    if (!title) {
+        showMessage(message, "Please enter a class title.", "error");
+        focusInvalidField(document.getElementById("timetable-title"));
         return;
     }
-    if (schedules.some(item => item.end <= item.start)) {
-        showMessage(message, "For every day, the end time must be later than the start time.", "error");
+
+    if (schedules.length === 0) {
+        showMessage(message, "Please select at least one day for this class.", "error");
+        const firstDay = document.querySelector('input[name="timetable-days"]');
+        if (firstDay) {
+            firstDay.closest(".timetable-day-option")?.scrollIntoView({ behavior: "smooth", block: "center" });
+            firstDay.focus({ preventScroll: true });
+        }
         return;
+    }
+
+    for (const schedule of schedules) {
+        const dayRow = document.querySelector('.timetable-day-schedule[data-day="' + schedule.day + '"]');
+        const startField = entryId && !editingWholeGroup
+            ? document.getElementById("timetable-start-time")
+            : dayRow?.querySelector('[data-time="start"]');
+        const endField = entryId && !editingWholeGroup
+            ? document.getElementById("timetable-end-time")
+            : dayRow?.querySelector('[data-time="end"]');
+
+        if (!schedule.start) {
+            showMessage(message, "Please enter a start time for " + schedule.day + ".", "error");
+            focusInvalidField(startField);
+            return;
+        }
+        if (!schedule.end) {
+            showMessage(message, "Please enter an end time for " + schedule.day + ".", "error");
+            focusInvalidField(endField);
+            return;
+        }
+        if (schedule.end <= schedule.start) {
+            showMessage(message, "For " + schedule.day + ", the end time must be later than the start time.", "error");
+            focusInvalidField(endField);
+            return;
+        }
     }
 
     const commonEntry = {
