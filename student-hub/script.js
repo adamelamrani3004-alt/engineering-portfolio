@@ -2338,7 +2338,7 @@ async function loadCalendarEvents() {
     const last = new Date(calendarDate.getFullYear(), calendarDate.getMonth() + 1, 0);
     const firstDate = [first.getFullYear(), String(first.getMonth()+1).padStart(2,"0"), "01"].join("-");
     const lastDate = [last.getFullYear(), String(last.getMonth()+1).padStart(2,"0"), String(last.getDate()).padStart(2,"0")].join("-");
-    const {data,error} = await client.from("calendar_events").select("*").eq("user_id",user.id).gte("start_date",firstDate).lte("start_date",lastDate).order("start_date");
+    const {data,error} = await client.from("calendar_events").select("*").eq("user_id",user.id).is("deleted_at",null).gte("start_date",firstDate).lte("start_date",lastDate).order("start_date");
     if (error) throw error;
     return data || [];
 }
@@ -2370,7 +2370,7 @@ async function saveCalendarEvent(event) {
     event.preventDefault(); const button=document.getElementById("save-calendar-event"); button.disabled=true;
     try {
         const user=await getCurrentUser(), id=document.getElementById("calendar-event-id").value;
-        const payload={user_id:user.id,title:document.getElementById("calendar-event-title").value.trim(),start_date:document.getElementById("calendar-event-date").value,event_type:document.getElementById("calendar-event-type").value,description:document.getElementById("calendar-event-description").value.trim()||null};
+        const payload={user_id:user.id,title:document.getElementById("calendar-event-title").value.trim(),start_date:document.getElementById("calendar-event-date").value,event_type:document.getElementById("calendar-event-type").value,description:document.getElementById("calendar-event-description").value.trim()||null,updated_at:new Date().toISOString(),deleted_at:null};
         if(!payload.title||!payload.start_date)throw Error("Enter an event title and date.");
         const query=id?getSupabaseClient().from("calendar_events").update(payload).eq("id",id).eq("user_id",user.id):getSupabaseClient().from("calendar_events").insert(payload);
         const {error}=await query; if(error)throw error;
@@ -2394,7 +2394,7 @@ async function handleCalendarEventAction(event) {
             document.getElementById("calendar-event-form").hidden=false; return;
         }
         if(!confirm("Delete this calendar event?"))return;
-        const {error}=await getSupabaseClient().from("calendar_events").delete().eq("id",item.id).eq("user_id",user.id);
+        const {error}=await getSupabaseClient().from("calendar_events").update({deleted_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",item.id).eq("user_id",user.id);
         if(error)throw error; await renderCalendar(); showMessage(document.getElementById("calendar-message"),"Event deleted.");
     } catch(error) { showMessage(document.getElementById("calendar-message"),error.message,"error"); }
 }
@@ -2405,6 +2405,64 @@ function exportCalendarEvents() {
     const blob=new Blob([["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Student Hub//Calendar//EN",...rows,"END:VCALENDAR"].join("\r\n")],{type:"text/calendar;charset=utf-8"});
     const url=URL.createObjectURL(blob),link=document.createElement("a"); link.href=url; link.download="student-hub-calendar.ics"; link.click(); URL.revokeObjectURL(url);
 }
+function calendarIntegrationEndpoint() {
+    return window.STUDENT_HUB_CALENDAR_FUNCTION_URL ||
+        "https://chuurjchjbchblqchswl.supabase.co/functions/v1/calendar-integration";
+}
+async function callCalendarIntegration(action, provider) {
+    const client=getSupabaseClient(), {data:{session}}=await client.auth.getSession();
+    if(!session?.access_token) throw new Error("Please sign in again.");
+    const response=await fetch(calendarIntegrationEndpoint(),{
+        method:"POST",
+        headers:{"Content-Type":"application/json","Authorization":"Bearer "+session.access_token},
+        body:JSON.stringify({action,provider})
+    });
+    const result=await response.json().catch(()=>({}));
+    if(!response.ok) throw new Error(result.error||"Calendar integration request failed.");
+    return result;
+}
+async function refreshCalendarProviderStatus() {
+    const message=document.getElementById("calendar-connection-status");
+    try {
+        const result=await callCalendarIntegration("status");
+        ["google","outlook"].forEach(provider=>{
+            const row=document.querySelector('[data-calendar-provider="'+provider+'"]');
+            const status=row?.querySelector(".provider-status");
+            const connected=!!result.providers?.[provider]?.connected;
+            if(status) status.textContent=connected?"Connected":"Not connected";
+            row?.classList.toggle("is-connected",connected);
+        });
+        if(message) message.textContent="Connection status updated.";
+    } catch(error) {
+        if(message) message.textContent="Calendar integration is not configured yet. Complete the secure setup steps before connecting.";
+    }
+}
+async function connectCalendarProvider(provider) {
+    const button=document.getElementById(provider+"-calendar-connect");
+    if(button) button.disabled=true;
+    try {
+        const result=await callCalendarIntegration("connect",provider);
+        if(!result.authorization_url) throw new Error("The authorization link was not returned.");
+        window.location.assign(result.authorization_url);
+    } catch(error) {
+        showMessage(document.getElementById("calendar-message"),error.message,"error");
+        if(button) button.disabled=false;
+    }
+}
+async function syncCalendarProvider(provider) {
+    const button=document.querySelector('[data-sync-provider="'+provider+'"]');
+    if(button) {button.disabled=true;button.textContent="Syncing…";}
+    try {
+        const result=await callCalendarIntegration("sync",provider);
+        showMessage(document.getElementById("calendar-message"),(provider==="google"?"Google":"Outlook")+" sync complete. "+(result.synced||0)+" events processed.");
+        await renderCalendar();
+        await refreshCalendarProviderStatus();
+    } catch(error) {
+        showMessage(document.getElementById("calendar-message"),error.message,"error");
+    } finally {
+        if(button) {button.disabled=false;button.textContent="Sync now";}
+    }
+}
 function initializeCalendar() {
     document.getElementById("previous-month")?.addEventListener("click",()=>{calendarDate.setMonth(calendarDate.getMonth()-1);renderCalendar();});
     document.getElementById("next-month")?.addEventListener("click",()=>{calendarDate.setMonth(calendarDate.getMonth()+1);renderCalendar();});
@@ -2413,8 +2471,16 @@ function initializeCalendar() {
     document.getElementById("calendar-event-form")?.addEventListener("submit",saveCalendarEvent);
     document.getElementById("calendar-container")?.addEventListener("click",handleCalendarEventAction);
     document.getElementById("export-calendar")?.addEventListener("click",exportCalendarEvents);
-    ["google-calendar-connect","outlook-calendar-connect"].forEach(id=>document.getElementById(id)?.addEventListener("click",()=>showMessage(document.getElementById("calendar-message"),"Direct provider sync requires secure OAuth setup. Use Export .ics to import events into Google Calendar or Outlook.","error")));
+    document.getElementById("google-calendar-connect")?.addEventListener("click",()=>connectCalendarProvider("google"));
+    document.getElementById("outlook-calendar-connect")?.addEventListener("click",()=>connectCalendarProvider("outlook"));
+    document.querySelectorAll("[data-sync-provider]").forEach(button=>button.addEventListener("click",()=>syncCalendarProvider(button.dataset.syncProvider)));
+    const params=new URLSearchParams(window.location.search);
+    const connected=params.get("calendar_connected"),calendarError=params.get("calendar_error");
+    if(connected) {showMessage(document.getElementById("calendar-message"),(connected==="google"?"Google":"Outlook")+" Calendar connected. Run Sync now to import your events.");history.replaceState({},document.title,window.location.pathname+window.location.hash);}
+    if(calendarError) {showMessage(document.getElementById("calendar-message"),"Calendar connection failed: "+calendarError,"error");history.replaceState({},document.title,window.location.pathname+window.location.hash);}
     renderCalendar();
+    refreshCalendarProviderStatus();
+    window.setInterval(()=>{if(document.visibilityState==="visible")["google","outlook"].forEach(provider=>syncCalendarProvider(provider));},5*60*1000);
 }
 
 // ==========================================
