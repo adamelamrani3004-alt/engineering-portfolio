@@ -2534,15 +2534,28 @@ async function loadCalendarEvents() {
         const date = new Date(year, month, day);
         const dateKey = [year, String(month + 1).padStart(2, "0"), String(day).padStart(2, "0")].join("-");
         const weekday = weekdayNames[date.getDay()];
-        const isInsideAcademicPeriod = academicPeriods.length === 0 ||
-            academicPeriods.some(period =>
-                dateKey >= period.start_date && dateKey <= period.end_date
+        (studentData.timetable || []).filter(entry => entry.day_of_week === weekday).forEach(entry => {
+            const linkedCourse = (studentData.courses || []).find(
+                course => String(course.id) === String(entry.course_id)
             );
 
-        // Recurring timetable classes are generated only during configured academic periods.
-        if (!isInsideAcademicPeriod) continue;
+            // A course linked to a specific academic period is shown only during that period.
+            const assignedPeriod = linkedCourse?.academic_period_id
+                ? academicPeriods.find(
+                    period => String(period.id) === String(linkedCourse.academic_period_id)
+                )
+                : null;
 
-        (studentData.timetable || []).filter(entry => entry.day_of_week === weekday).forEach(entry => {
+            // General classes and courses without an assigned period keep the overall
+            // academic-year behavior. Courses with an assigned period use its exact dates.
+            const isInsideAcademicPeriod = assignedPeriod
+                ? dateKey >= assignedPeriod.start_date && dateKey <= assignedPeriod.end_date
+                : academicPeriods.length === 0 || academicPeriods.some(period =>
+                    dateKey >= period.start_date && dateKey <= period.end_date
+                );
+
+            if (!isInsideAcademicPeriod) return;
+
             events.push({
                 id: "timetable:" + entry.id + ":" + dateKey,
                 title: entry.title,
