@@ -295,6 +295,7 @@ async function loadTimetable() {
         studentData.timetable = data || [];
         renderTimetable();
         displayTodaySchedule();
+        await renderCalendar();
     } catch (error) {
         console.error("Error loading timetable:", error);
         container.innerHTML = `
@@ -532,6 +533,7 @@ async function loadExams() {
         studentData.exams = data || [];
         renderExams();
         updateStatistics();
+        await renderCalendar();
     } catch (error) {
         console.error("Error loading exams:", error);
         container.innerHTML = `<div class="empty-state"><p>Unable to load your exams.</p><span>${escapeHTML(error.message)}</span></div>`;
@@ -1644,6 +1646,7 @@ async function loadAssignments() {
         displayUpcomingAssignments();
         updateStatistics();
         renderAnalytics();
+        await renderCalendar();
     } catch (error) {
         console.error("Error loading assignments:", error);
         container.innerHTML = `
@@ -2330,35 +2333,144 @@ function initializeNotificationSettings() {
 
 let calendarDate = new Date();
 let calendarEventsCache = [];
+function calendarDateKey(value) {
+    if (!value) return "";
+    // Date-only values must stay on the same calendar day; timestamps use local time.
+    if (/^\\d{4}-\\d{2}-\\d{2}$/.test(String(value))) return String(value);
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return "";
+    return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, "0"), String(date.getDate()).padStart(2, "0")].join("-");
+}
+
 async function loadCalendarEvents() {
     const client = getSupabaseClient();
     if (!client) return [];
     const user = await getCurrentUser();
-    const first = new Date(calendarDate.getFullYear(), calendarDate.getMonth(), 1);
-    const last = new Date(calendarDate.getFullYear(), calendarDate.getMonth() + 1, 0);
-    const firstDate = [first.getFullYear(), String(first.getMonth()+1).padStart(2,"0"), "01"].join("-");
-    const lastDate = [last.getFullYear(), String(last.getMonth()+1).padStart(2,"0"), String(last.getDate()).padStart(2,"0")].join("-");
-    const {data,error} = await client.from("calendar_events").select("*").eq("user_id",user.id).is("deleted_at",null).gte("start_date",firstDate).lte("start_date",lastDate).order("start_date");
+    const year = calendarDate.getFullYear();
+    const month = calendarDate.getMonth();
+    const first = new Date(year, month, 1);
+    const last = new Date(year, month + 1, 0);
+    const firstDate = [year, String(month + 1).padStart(2, "0"), "01"].join("-");
+    const lastDate = [year, String(month + 1).padStart(2, "0"), String(last.getDate()).padStart(2, "0")].join("-");
+    const { data, error } = await client.from("calendar_events").select("*")
+        .eq("user_id", user.id).is("deleted_at", null)
+        .gte("start_date", firstDate).lte("start_date", lastDate).order("start_date");
     if (error) throw error;
-    return data || [];
+
+    const events = (data || []).map(item => ({ ...item, source: "personal", read_only: false }));
+    const courseTitle = courseId => getCourseName(courseId);
+    const timeLabel = value => value ? formatTime(value) : "";
+
+    // Weekly timetable entries become individual class events for each matching day.
+    const weekdayNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+    const daysInMonth = last.getDate();
+    for (let day = 1; day <= daysInMonth; day++) {
+        const date = new Date(year, month, day);
+        const dateKey = [year, String(month + 1).padStart(2, "0"), String(day).padStart(2, "0")].join("-");
+        const weekday = weekdayNames[date.getDay()];
+        (studentData.timetable || []).filter(entry => entry.day_of_week === weekday).forEach(entry => {
+            events.push({
+                id: "timetable:" + entry.id + ":" + dateKey,
+                title: entry.title,
+                start_date: dateKey,
+                event_type: "class",
+                source: "timetable",
+                read_only: true,
+                time_label: timeLabel(entry.start_time),
+                description: [courseTitle(entry.course_id), entry.room ? "Room: " + entry.room : ""].filter(Boolean).join(" · ")
+            });
+        });
+    }
+
+    (studentData.exams || []).forEach(exam => {
+        const dateKey = calendarDateKey(exam.exam_date);
+        if (!dateKey || dateKey < firstDate || dateKey > lastDate) return;
+        const examDate = new Date(exam.exam_date);
+        events.push({
+            id: "exam:" + exam.id,
+            title: exam.title,
+            start_date: dateKey,
+            event_type: "exam",
+            source: "exam",
+            read_only: true,
+            time_label: Number.isNaN(examDate.getTime()) ? "" : examDate.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+            description: [courseTitle(exam.course_id), exam.exam_type || "Exam", exam.location || ""].filter(Boolean).join(" · ")
+        });
+    });
+
+    (studentData.assignments || []).filter(item => item.completed !== true).forEach(assignment => {
+        const dateKey = calendarDateKey(assignment.due_date);
+        if (!dateKey || dateKey < firstDate || dateKey > lastDate) return;
+        events.push({
+            id: "assignment:" + assignment.id,
+            title: assignment.title,
+            start_date: dateKey,
+            event_type: "assignment",
+            source: "assignment",
+            read_only: true,
+            description: courseTitle(assignment.course_id)
+        });
+    });
+
+    (studySessions || []).forEach(session => {
+        const dateKey = calendarDateKey(session.study_date);
+        if (!dateKey || dateKey < firstDate || dateKey > lastDate) return;
+        events.push({
+            id: "study-session:" + session.id,
+            title: session.title || "Study session",
+            start_date: dateKey,
+            event_type: "study",
+            source: "study_session",
+            read_only: true,
+            time_label: timeLabel(session.start_time),
+            description: [courseTitle(session.course_id), session.start_time && session.end_time ? timeLabel(session.start_time) + "–" + timeLabel(session.end_time) : "", session.is_completed ? "Completed" : "Planned"].filter(Boolean).join(" · ")
+        });
+    });
+
+    return events.sort((a, b) => a.start_date.localeCompare(b.start_date) || String(a.time_label || "").localeCompare(String(b.time_label || "")));
 }
 async function renderCalendar() {
-    const container=document.getElementById("calendar-container"), heading=document.getElementById("calendar-month");
+    const container = document.getElementById("calendar-container");
+    const heading = document.getElementById("calendar-month");
     if (!container || !heading) return;
-    const year=calendarDate.getFullYear(), month=calendarDate.getMonth();
-    heading.textContent=calendarDate.toLocaleDateString("en-US",{month:"long",year:"numeric"});
-    try { calendarEventsCache=await loadCalendarEvents(); }
-    catch(error) { console.error(error); showMessage(document.getElementById("calendar-message"),"Could not load events: "+error.message,"error"); calendarEventsCache=[]; }
-    const firstWeekday=new Date(year,month,1).getDay(), daysInMonth=new Date(year,month+1,0).getDate();
-    let output='<div class="calendar-grid">'+["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map(day=>'<div class="calendar-day-heading">'+day+'</div>').join("");
-    for(let i=0;i<firstWeekday;i++) output+='<div class="calendar-day empty"></div>';
-    for(let day=1;day<=daysInMonth;day++){
-        const date=[year,String(month+1).padStart(2,"0"),String(day).padStart(2,"0")].join("-");
-        const today=new Date().toDateString()===new Date(year,month,day).toDateString();
-        const events=calendarEventsCache.filter(item=>item.start_date===date);
-        output+='<div class="calendar-day '+(today?"today":"")+'"><span class="calendar-day-number">'+day+'</span>'+events.map(item=>'<div class="calendar-event-item"><span>'+escapeHTML(item.title)+'</span><button type="button" data-calendar-action="edit" data-id="'+escapeHTML(item.id)+'">Edit</button><button type="button" data-calendar-action="delete" data-id="'+escapeHTML(item.id)+'">×</button></div>').join("")+'</div>';
+    const year = calendarDate.getFullYear();
+    const month = calendarDate.getMonth();
+    heading.textContent = calendarDate.toLocaleDateString("en-US", { month: "long", year: "numeric" });
+
+    try {
+        calendarEventsCache = await loadCalendarEvents();
+    } catch (error) {
+        console.error("Could not load calendar events:", error);
+        showMessage(document.getElementById("calendar-message"), "Could not load events: " + error.message, "error");
+        calendarEventsCache = [];
     }
-    container.innerHTML=output+'</div>';
+
+    const firstWeekday = new Date(year, month, 1).getDay();
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    let output = '<div class="calendar-grid">' +
+        ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
+            .map(day => '<div class="calendar-day-heading">' + day + '</div>').join("");
+
+    for (let i = 0; i < firstWeekday; i++) output += '<div class="calendar-day empty"></div>';
+
+    for (let day = 1; day <= daysInMonth; day++) {
+        const date = [year, String(month + 1).padStart(2, "0"), String(day).padStart(2, "0")].join("-");
+        const today = new Date().toDateString() === new Date(year, month, day).toDateString();
+        const events = calendarEventsCache.filter(item => item.start_date === date);
+        output += '<div class="calendar-day ' + (today ? "today" : "") + '">' +
+            '<span class="calendar-day-number">' + day + '</span>' +
+            events.map(item => {
+                const label = (item.time_label ? '<strong>' + escapeHTML(item.time_label) + '</strong> ' : "") + escapeHTML(item.title);
+                const category = escapeHTML(item.event_type || "event");
+                const details = item.description ? '<small>' + escapeHTML(item.description) + '</small>' : "";
+                const actions = item.read_only ? "" :
+                    '<button type="button" data-calendar-action="edit" data-id="' + escapeHTML(item.id) + '">Edit</button>' +
+                    '<button type="button" data-calendar-action="delete" data-id="' + escapeHTML(item.id) + '">×</button>';
+                return '<div class="calendar-event-item calendar-event-' + category + '" title="' + escapeHTML(item.description || item.title) + '">' +
+                    '<span class="calendar-event-label"><small>' + category + '</small>' + label + details + '</span>' + actions + '</div>';
+            }).join("") + '</div>';
+    }
+    container.innerHTML = output + '</div>';
 }
 function resetCalendarEventForm() {
     const form=document.getElementById("calendar-event-form"); if(!form)return;
@@ -2380,7 +2492,7 @@ async function saveCalendarEvent(event) {
 }
 async function handleCalendarEventAction(event) {
     const button=event.target.closest("[data-calendar-action]"); if(!button)return;
-    const item=calendarEventsCache.find(row=>String(row.id)===button.dataset.id); if(!item)return;
+    const item=calendarEventsCache.find(row=>String(row.id)===button.dataset.id); if(!item || item.read_only)return;
     try {
         const user=await getCurrentUser();
         if(button.dataset.calendarAction==="edit") {
@@ -2574,6 +2686,7 @@ async function loadStudySessions() {
         renderStudySessions();
         updateStudySummary();
         updateStatistics();
+        await renderCalendar();
     } catch (error) {
         console.error("Error loading study sessions:", error);
         showMessage(document.getElementById("study-session-message"),
@@ -3270,6 +3383,7 @@ async function initializeDashboard() {
     renderGrades();
     renderAnalytics();
     updateStatistics();
+    await renderCalendar();
 }
 
 // ==========================================
