@@ -1386,8 +1386,8 @@
                     <h3>External Calendar Synchronization</h3>
 
                     <p>
-                        Connect Google Calendar or Outlook and synchronize events in both directions.
-                        Sync runs manually or about every five minutes while Student Hub is open.
+                        Connect Google Calendar or Outlook and choose how each calendar should synchronize
+                        with Student Hub. Sync runs manually or about every five minutes while Student Hub is open.
                     </p>
                     <p class="channel-status">
                         Student Hub currently stores date-only calendar events, so imported events appear without their original times.
@@ -1396,15 +1396,31 @@
                     <div class="calendar-providers">
                         <div class="calendar-provider-card" data-calendar-provider="google">
                             <div><strong>Google Calendar</strong><span class="provider-status">Checking status…</span></div>
+                            <label class="calendar-sync-mode-label" for="google-calendar-sync-mode">Synchronization mode</label>
+                            <select id="google-calendar-sync-mode" class="calendar-sync-mode" data-sync-mode-provider="google">
+                                <option value="two_way">Two-way: Student Hub ↔ Google</option>
+                                <option value="student_to_external">One-way: Student Hub → Google</option>
+                                <option value="external_to_student">One-way: Google → Student Hub</option>
+                            </select>
                             <button type="button" id="google-calendar-connect" class="secondary-button">Connect Google</button>
                             <button type="button" data-sync-provider="google" class="secondary-button">Sync now</button>
                         </div>
                         <div class="calendar-provider-card" data-calendar-provider="outlook">
                             <div><strong>Outlook Calendar</strong><span class="provider-status">Checking status…</span></div>
+                            <label class="calendar-sync-mode-label" for="outlook-calendar-sync-mode">Synchronization mode</label>
+                            <select id="outlook-calendar-sync-mode" class="calendar-sync-mode" data-sync-mode-provider="outlook">
+                                <option value="two_way">Two-way: Student Hub ↔ Outlook</option>
+                                <option value="student_to_external">One-way: Student Hub → Outlook</option>
+                                <option value="external_to_student">One-way: Outlook → Student Hub</option>
+                            </select>
                             <button type="button" id="outlook-calendar-connect" class="secondary-button">Connect Outlook</button>
                             <button type="button" data-sync-provider="outlook" class="secondary-button">Sync now</button>
                         </div>
                     </div>
+                    <p class="calendar-sync-preference-note">
+                        You can choose a different mode for each provider and change it at any time.
+                        Your choices are saved in this browser for your account.
+                    </p>
                     <p id="calendar-connection-status" class="channel-status">Each provider connects separately. Sync runs while Student Hub is open.</p>
 
                 </div>
