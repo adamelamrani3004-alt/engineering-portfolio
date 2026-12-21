@@ -2019,6 +2019,19 @@ function renderCoursePeriodOptions(selectedPeriodId = "") {
     if (help) help.textContent = "Each course/module belongs to the period in which it is taught.";
 }
 
+function renderCourseBrowsePeriodOptions() {
+    const select = document.getElementById("course-period-filter");
+    if (!select) return;
+    const currentValue = coursePeriodFilter;
+    const options = academicPeriods.map(period =>
+        `<option value="${escapeHTML(period.id)}">${escapeHTML(period.period_name)}</option>`
+    ).join("");
+    select.innerHTML = '<option value="all">All periods</option>' + options;
+    select.value = academicPeriods.some(period => String(period.id) === String(currentValue))
+        ? currentValue : "all";
+    coursePeriodFilter = select.value;
+}
+
 function getAcademicPeriodName(periodId) {
     if (!periodId) return "No period assigned";
     const period = academicPeriods.find(item => String(item.id) === String(periodId));
@@ -2044,6 +2057,7 @@ async function loadCourses() {
 
         studentData.courses = data || [];
 
+        renderCourseBrowsePeriodOptions();
         renderCourses();
         updateStatistics();
 
@@ -2058,55 +2072,89 @@ async function loadCourses() {
     }
 }
 
+let courseSearchQuery = "";
+let coursePeriodFilter = "all";
+let courseSortMode = "recent";
+
 function renderCourses() {
     const container = document.getElementById("courses-list");
     const count = document.getElementById("course-list-count");
-
+    const summary = document.getElementById("course-filter-summary");
     if (!container) return;
 
-    if (count) {
-        count.textContent = studentData.courses.length;
+    const allCourses = Array.isArray(studentData.courses) ? studentData.courses : [];
+    if (count) count.textContent = allCourses.length;
+
+    const query = courseSearchQuery.trim().toLocaleLowerCase();
+    let filteredCourses = allCourses.filter(course => {
+        const searchable = [
+            course.name, course.subject, course.code, course.instructor,
+            getAcademicPeriodName(course.academic_period_id)
+        ].filter(Boolean).join(" ").toLocaleLowerCase();
+        const matchesSearch = !query || searchable.includes(query);
+        const matchesPeriod = coursePeriodFilter === "all" ||
+            String(course.academic_period_id || "") === String(coursePeriodFilter);
+        return matchesSearch && matchesPeriod;
+    });
+
+    if (courseSortMode === "name") {
+        filteredCourses.sort((a, b) => String(a.name || "").localeCompare(String(b.name || "")));
+    } else if (courseSortMode === "credits") {
+        filteredCourses.sort((a, b) => (Number(b.credits) || 0) - (Number(a.credits) || 0));
+    } else {
+        filteredCourses.sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
     }
 
-    if (studentData.courses.length === 0) {
-        container.innerHTML = `
-            <div class="empty-state">
-                <span>▤</span>
-                <p>You haven't added any courses yet.</p>
-            </div>
-        `;
+    if (summary) {
+        summary.textContent = allCourses.length === filteredCourses.length
+            ? "Your current academic courses."
+            : `Showing ${filteredCourses.length} of ${allCourses.length} courses.`;
+    }
 
+    if (!allCourses.length) {
+        container.innerHTML = `
+            <div class="empty-state course-empty-state">
+                <span>▤</span><h3>Your course space is ready</h3>
+                <p>Add your first course to organize modules, instructors, credits and academic periods in one place.</p>
+                <button type="button" class="primary-button" data-action="add-first-course">+ Add your first course</button>
+            </div>`;
         return;
     }
 
-    container.innerHTML = studentData.courses.map(course => `
-        <article class="overview-card course-card">
-            <h3>${escapeHTML(course.name)}</h3>
-            <p><strong>Subject:</strong> ${escapeHTML(course.subject || "Not specified")}</p>
-            <p><strong>Academic period:</strong> ${escapeHTML(getAcademicPeriodName(course.academic_period_id))}</p>
-            <p>${escapeHTML(course.code || "No course code")}</p>
-            <p>${escapeHTML(course.instructor || "No instructor")}</p>
-            <p>${escapeHTML(course.credits ?? 0)} credits</p>
+    if (!filteredCourses.length) {
+        container.innerHTML = `
+            <div class="empty-state course-empty-state">
+                <span>⌕</span><h3>No matching courses</h3>
+                <p>Try another search term or choose a different academic period.</p>
+                <button type="button" class="secondary-button" data-action="clear-course-filters">Clear filters</button>
+            </div>`;
+        return;
+    }
 
-            <div class="course-actions">
-                <button
-                    type="button"
-                    class="secondary-button edit-course"
-                    data-id="${escapeHTML(course.id)}"
-                >
-                    Edit
-                </button>
-
-                <button
-                    type="button"
-                    class="secondary-button delete-course"
-                    data-id="${escapeHTML(course.id)}"
-                >
-                    Delete
-                </button>
-            </div>
-        </article>
-    `).join("");
+    container.innerHTML = filteredCourses.map(course => {
+        const name = escapeHTML(course.name || "Untitled course");
+        const credits = Number(course.credits) || 0;
+        return `
+            <article class="course-card">
+                <div class="course-card-topline">
+                    <div class="course-card-monogram" aria-hidden="true">${escapeHTML((course.name || "C").trim().charAt(0).toUpperCase())}</div>
+                    <span class="course-credit-badge">${escapeHTML(credits)} ${credits === 1 ? "credit" : "credits"}</span>
+                </div>
+                <div class="course-card-main">
+                    <p class="course-card-subject">${escapeHTML(course.subject || "Subject not specified")}</p>
+                    <h3>${name}</h3>
+                    <p class="course-card-code">${escapeHTML(course.code || "No course code")}</p>
+                </div>
+                <div class="course-card-details">
+                    <div><span aria-hidden="true">◷</span><span>${escapeHTML(getAcademicPeriodName(course.academic_period_id))}</span></div>
+                    <div><span aria-hidden="true">♙</span><span>${escapeHTML(course.instructor || "Instructor not specified")}</span></div>
+                </div>
+                <div class="course-actions">
+                    <button type="button" class="secondary-button edit-course" data-id="${escapeHTML(course.id)}">Edit course</button>
+                    <button type="button" class="secondary-button delete-course" data-id="${escapeHTML(course.id)}" aria-label="Delete ${name}">Delete</button>
+                </div>
+            </article>`;
+    }).join("");
 }
 
 function initializeCourseForm() {
@@ -2116,6 +2164,35 @@ function initializeCourseForm() {
     const container = document.getElementById("courses-list");
 
     if (!form) return;
+
+    const searchInput = document.getElementById("course-search");
+    const periodFilter = document.getElementById("course-period-filter");
+    const sortSelect = document.getElementById("course-sort");
+
+    searchInput?.addEventListener("input", () => {
+        courseSearchQuery = searchInput.value;
+        renderCourses();
+    });
+    periodFilter?.addEventListener("change", () => {
+        coursePeriodFilter = periodFilter.value;
+        renderCourses();
+    });
+    sortSelect?.addEventListener("change", () => {
+        courseSortMode = sortSelect.value;
+        renderCourses();
+    });
+
+    container?.addEventListener("click", event => {
+        const action = event.target.closest("[data-action]")?.dataset.action;
+        if (action === "add-first-course") addButton?.click();
+        if (action === "clear-course-filters") {
+            courseSearchQuery = "";
+            coursePeriodFilter = "all";
+            if (searchInput) searchInput.value = "";
+            if (periodFilter) periodFilter.value = "all";
+            renderCourses();
+        }
+    });
 
     if (addButton) {
         addButton.addEventListener("click", () => {
