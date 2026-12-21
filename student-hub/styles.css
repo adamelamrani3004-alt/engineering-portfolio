@@ -3029,3 +3029,29 @@ select:focus-visible {
     margin: 0;
     accent-color: var(--primary);
 }
+
+
+/* Expanded analytics dashboard */
+.analytics-toolbar{display:flex;flex-wrap:wrap;gap:14px;align-items:end;margin:20px 0 22px;padding:16px 18px;border:1px solid var(--border);border-radius:12px;background:var(--card-background)}
+.analytics-toolbar .form-group{display:grid;gap:6px;min-width:190px;flex:1}
+.analytics-toolbar label{font-size:.78rem;font-weight:650;color:var(--text-muted)}
+.analytics-toolbar select{width:100%;min-height:40px;padding:8px 11px;border:1px solid var(--border);border-radius:8px;background:var(--background-light);color:var(--text)}
+.analytics-summary-grid{grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:13px;margin:0 0 30px}
+.analytics-summary-grid .overview-card{min-height:125px;padding:18px}
+.analytics-summary-grid .overview-card p{font-size:.8rem;color:var(--text-muted)}
+.analytics-summary-grid h3{font-size:1.65rem;line-height:1.25;overflow-wrap:anywhere}
+.analytics-card-note{display:block;margin-top:7px;color:var(--text-muted);font-size:.72rem;line-height:1.4}
+.analytics-section-heading{margin:28px 0 13px}
+.analytics-section-heading h3{font-size:1.08rem;margin:0}
+.analytics-section-heading p{margin:5px 0 0;color:var(--text-muted);font-size:.8rem}
+.analytics-panels{grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+.analytics-panel{min-width:0;padding:20px;border:1px solid var(--border);border-radius:13px;background:var(--card-background)}
+.analytics-panel h4{margin:0 0 18px;font-size:.92rem}
+.analytics-bars{display:grid;gap:14px;min-height:38px}
+.analytics-bar-row{grid-template-columns:minmax(80px,1fr) minmax(60px,1.5fr) 54px;gap:9px}
+.analytics-bar-row>span{font-size:.75rem}
+.analytics-bar-track{height:10px}
+.analytics-bar-track i{transition:width .35s ease}
+.analytics-chart-footnote{margin:12px 0 0;color:var(--text-muted);font-size:.72rem;line-height:1.45}
+@media(max-width:760px){.analytics-panels{grid-template-columns:1fr}.analytics-toolbar{align-items:stretch}.analytics-toolbar .form-group{min-width:100%}}
+@media(max-width:420px){.analytics-panel{padding:15px}.analytics-bar-row{grid-template-columns:minmax(65px,1fr) minmax(45px,1fr) 48px;gap:7px}}
