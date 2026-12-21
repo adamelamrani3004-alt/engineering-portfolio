@@ -3348,57 +3348,65 @@ function startAcademicReminderChecks() {
 // NOTIFICATION HISTORY
 // ==========================================
 
+let notificationHistoryLogs = [];
+let activeNotificationHistoryFilter = "all";
 async function loadNotificationHistory() {
     const client = getSupabaseClient();
     const elements = getNotificationElements();
-
     if (!client || !elements.history) return;
-
     try {
         const user = await getCurrentUser();
-
-        const { data, error } = await client
-            .from("notification_logs")
-            .select(
-                "event_type, channel, scheduled_for, sent_at, status, error_message, created_at"
-            )
-            .eq("user_id", user.id)
-            .order("created_at", { ascending: false })
-            .limit(10);
-
+        const { data, error } = await client.from("notification_logs")
+            .select("event_type, channel, scheduled_for, sent_at, status, error_message, created_at")
+            .eq("user_id", user.id).order("created_at", { ascending: false }).limit(50);
         if (error) throw error;
-
-        displayNotificationHistory(data || []);
-
+        notificationHistoryLogs = data || [];
+        updateNotificationOverview();
+        displayNotificationHistory(notificationHistoryLogs);
     } catch (error) {
         console.error("Error loading notification history:", error);
-
-        elements.history.innerHTML = `
-            <div class="empty-state">
-                <p>Unable to load notification history.</p>
-            </div>
-        `;
+        elements.history.innerHTML = '<div class="notification-history-empty"><strong>Unable to load notification history</strong><p>Please try refreshing in a moment.</p></div>';
     }
 }
-
+function updateNotificationOverview() {
+    const permission = "Notification" in window ? Notification.permission : "unsupported";
+    const enabled = Boolean(getNotificationElements().browser?.checked);
+    const status = !enabled ? "Off" : permission === "granted" ? "Ready" : permission === "denied" ? "Blocked" : permission === "unsupported" ? "Unsupported" : "Set up";
+    const now = Date.now(), weekAgo = now - 7 * 86400000;
+    const sent = notificationHistoryLogs.filter(log => String(log.status).toLowerCase() === "sent");
+    const failed = notificationHistoryLogs.filter(log => String(log.status).toLowerCase() === "failed");
+    const week = notificationHistoryLogs.filter(log => {
+        const date = new Date(log.created_at || log.sent_at || log.scheduled_for || 0).getTime();
+        return Number.isFinite(date) && date >= weekAgo;
+    });
+    const set = (id, value) => { const node = document.getElementById(id); if (node) node.textContent = String(value); };
+    set("notification-stat-browser", status);
+    set("notification-stat-sent", sent.length);
+    set("notification-stat-week", week.length);
+    set("notification-stat-failed", failed.length);
+}
 function displayNotificationHistory(logs) {
     const container = getNotificationElements().history;
     if (!container) return;
-    if (!logs.length) {
-        container.innerHTML = `<div class="notification-history-empty"><span aria-hidden="true">♧</span><strong>No notification activity yet</strong><p>Academic reminders sent by Student Hub will appear here.</p></div>`;
+    const filtered = activeNotificationHistoryFilter === "all" ? logs : logs.filter(log => String(log.status || "pending").toLowerCase() === activeNotificationHistoryFilter);
+    const count = document.getElementById("notification-history-count");
+    if (count) count.textContent = filtered.length + " of " + logs.length + " activities";
+    if (!filtered.length) {
+        const message = logs.length ? "There are no " + activeNotificationHistoryFilter + " notifications in this activity list." : "Academic reminders sent by Student Hub will appear here.";
+        container.innerHTML = '<div class="notification-history-empty"><span aria-hidden="true">♧</span><strong>' + (logs.length ? "Nothing to show" : "No notification activity yet") + '</strong><p>' + escapeHTML(message) + '</p></div>';
         return;
     }
-    const statusLabels = {sent:"Sent",pending:"Pending",failed:"Failed"};
-    container.innerHTML = logs.map(log => {
+    const statusLabels = { sent: "Sent", pending: "Pending", failed: "Failed" };
+    container.innerHTML = filtered.map(log => {
         const status = String(log.status || "pending").toLowerCase();
         const parts = String(log.event_type || "").split(":");
         const type = parts[0] === "exam" ? "Exam reminder" : parts[0] === "assignment" ? "Assignment reminder" : "Notification";
         const days = Number(parts[2]);
         const timing = parts.length >= 4 && Number.isFinite(days) ? (days === 0 ? "Due today" : days + " day" + (days === 1 ? "" : "s") + " before due date") : "Academic reminder";
-        return `<article class="notification-history-item"><span class="notification-history-icon" aria-hidden="true">${parts[0] === "exam" ? "◷" : "✓"}</span><div class="notification-history-copy"><strong>${escapeHTML(type)}</strong><span>${escapeHTML(timing)} · ${escapeHTML(log.channel || "Unknown channel")}</span>${log.error_message ? `<small>${escapeHTML(log.error_message)}</small>` : ""}</div><div class="notification-history-meta"><span class="notification-history-status status-${escapeHTML(status)}">${escapeHTML(statusLabels[status] || status)}</span><time>${escapeHTML(formatDateTime(log.sent_at || log.scheduled_for || log.created_at))}</time></div></article>`;
+        const icon = parts[0] === "exam" ? "◷" : parts[0] === "assignment" ? "✓" : "◉";
+        return '<article class="notification-history-item"><span class="notification-history-icon" aria-hidden="true">' + icon + '</span><div class="notification-history-copy"><strong>' + escapeHTML(type) + '</strong><span>' + escapeHTML(timing) + ' · ' + escapeHTML(log.channel || "Unknown channel") + '</span>' + (log.error_message ? '<small>' + escapeHTML(log.error_message) + '</small>' : '') + '</div><div class="notification-history-meta"><span class="notification-history-status status-' + escapeHTML(status) + '">' + escapeHTML(statusLabels[status] || status) + '</span><time>' + escapeHTML(formatDateTime(log.sent_at || log.scheduled_for || log.created_at)) + '</time></div></article>';
     }).join("");
 }
-
 // ==========================================
 // NOTIFICATION EVENT LISTENERS
 // ==========================================
@@ -3417,7 +3425,16 @@ function initializeNotificationSettings() {
             elements.refreshHistoryButton.textContent = "Refresh";
         });
     }
-    if (elements.browser) elements.browser.addEventListener("change", updateBrowserPermissionButton);
+    document.querySelectorAll("[data-notification-filter]").forEach(button => button.addEventListener("click", () => {
+        activeNotificationHistoryFilter = button.dataset.notificationFilter;
+        document.querySelectorAll("[data-notification-filter]").forEach(item => {
+            const active = item === button;
+            item.classList.toggle("active", active);
+            item.setAttribute("aria-pressed", String(active));
+        });
+        displayNotificationHistory(notificationHistoryLogs);
+    }));
+    if (elements.browser) elements.browser.addEventListener("change", () => { updateBrowserPermissionButton(); updateNotificationOverview(); });
     updateBrowserPermissionButton();
 }
 
