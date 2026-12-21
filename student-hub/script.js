@@ -5984,13 +5984,17 @@ function initializeStudentHubNavigation() {
     }
 
     recentSectionPanel.addEventListener("click", event => {
-        if (event.target.closest("a.recent-nav-link")) {
-            closeMobileNavigation();
-            if (searchInput?.value) {
-                searchInput.value = "";
-                filterNavigation();
-            }
+        const recentLink = event.target.closest("a.recent-nav-link");
+        if (!recentLink) return;
+        event.preventDefault();
+        closeMobileNavigation();
+        if (searchInput?.value) {
+            searchInput.value = "";
+            filterNavigation();
         }
+        const destination = recentLink.getAttribute("href").slice(1);
+        if (window.location.hash === "#" + destination) renderStudentHubPage();
+        else window.location.hash = destination;
     });
     renderRecentSections();
     const noResults = document.getElementById("nav-search-empty");
