@@ -5608,3 +5608,154 @@ input:focus, select:focus, textarea:focus {
         animation-duration: .01ms !important;
     }
 }
+
+
+/* =========================================================
+   SIDEBAR COLLAPSE — DESKTOP
+   ========================================================= */
+@media (min-width: 651px) {
+    .sidebar,
+    .main-content {
+        transition: width .22s ease, margin-left .22s ease, padding .22s ease;
+    }
+
+    .sidebar.sidebar-compact {
+        width: 78px;
+        padding-right: 10px;
+        padding-left: 10px;
+        overflow-x: hidden;
+    }
+
+    .sidebar.sidebar-compact .logo {
+        justify-content: center;
+        gap: 0;
+        padding-right: 0;
+        padding-left: 0;
+    }
+
+    .sidebar.sidebar-compact .logo h2,
+    .sidebar.sidebar-compact .nav-label,
+    .sidebar.sidebar-compact .nav-search-wrap,
+    .sidebar.sidebar-compact .nav-search-empty,
+    .sidebar.sidebar-compact .nav-group-toggle,
+    .sidebar.sidebar-compact .sidebar-footer > p,
+    .sidebar.sidebar-compact .sidebar-footer > span,
+    .sidebar.sidebar-compact .theme-toggle > span:not(.theme-toggle-icon) {
+        display: none !important;
+    }
+
+    .sidebar.sidebar-compact .logo-icon {
+        flex: 0 0 40px;
+    }
+
+    .sidebar.sidebar-compact .logo {
+        position: relative;
+        padding-bottom: 22px;
+    }
+
+    .sidebar.sidebar-compact .sidebar-density-toggle {
+        position: absolute;
+        top: 48px;
+        right: 0;
+        transform: translateX(2px);
+    }
+
+    .sidebar.sidebar-compact .navigation {
+        gap: 8px;
+        padding-top: 14px;
+    }
+
+    .sidebar.sidebar-compact .nav-group,
+    .sidebar.sidebar-compact .nav-group-links {
+        width: 100%;
+    }
+
+    .sidebar.sidebar-compact .nav-group-links {
+        gap: 7px;
+        padding: 0;
+    }
+
+    .sidebar.sidebar-compact .nav-group-links .nav-link {
+        display: flex;
+        justify-content: center;
+        width: 100%;
+        min-height: 44px;
+        padding: 8px 0;
+        overflow: hidden;
+        font-size: 0;
+        gap: 0;
+    }
+
+    .sidebar.sidebar-compact .nav-group-links .nav-link > .nav-icon {
+        flex: 0 0 32px;
+        width: 32px;
+        height: 32px;
+    }
+
+    .sidebar.sidebar-compact .nav-group-links .nav-link::after {
+        display: none;
+    }
+
+    .sidebar.sidebar-compact .sidebar-footer {
+        display: flex;
+        justify-content: center;
+        padding: 15px 0 4px;
+    }
+
+    .sidebar.sidebar-compact .theme-toggle {
+        justify-content: center;
+        width: 44px;
+        min-width: 44px;
+        padding: 10px;
+    }
+
+    body.sidebar-is-compact .main-content {
+        margin-left: 78px;
+    }
+
+    .sidebar-density-toggle {
+        display: inline-grid;
+        flex: 0 0 30px;
+        width: 30px;
+        height: 30px;
+        place-items: center;
+        padding: 0;
+        border: 1px solid var(--border);
+        border-radius: 9px;
+        background: var(--card-background);
+        color: var(--text-muted);
+        cursor: pointer;
+        transition: color .18s ease, background .18s ease, border-color .18s ease;
+    }
+
+    .sidebar-density-toggle:hover {
+        color: var(--primary);
+        border-color: var(--primary);
+        background: var(--background-light);
+    }
+
+    .sidebar-density-toggle svg {
+        display: block;
+        width: 17px;
+        height: 17px;
+    }
+}
+
+.mobile-nav-toggle > svg {
+    display: block;
+    width: 19px;
+    height: 19px;
+}
+
+@media (max-width: 650px) {
+    .sidebar-density-toggle {
+        display: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sidebar,
+    .main-content {
+        transition: none !important;
+    }
+}
