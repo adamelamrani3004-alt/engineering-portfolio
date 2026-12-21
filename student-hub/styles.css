@@ -6381,10 +6381,45 @@ input:focus, select:focus, textarea:focus {
     }
 }
 
-/* Quick Access: preserve the existing centered category badges and identity. */
+/* Quick Access: preserve its existing full-width text layout and centered badges. */
+.quick-tools-section .tool-card {
+    align-items: stretch;
+    min-width: 0;
+}
+
+.quick-tools-section .tool-card-category,
+.quick-tools-section .tool-card h3,
+.quick-tools-section .tool-card p {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: break-word;
+    word-break: normal;
+}
+
+.quick-tools-section .tool-card p {
+    line-height: 1.65;
+    text-wrap: pretty;
+}
+
+.quick-tools-section .tool-card-action {
+    display: inline-flex;
+    align-self: flex-start;
+    width: auto;
+    max-width: 100%;
+    white-space: normal;
+}
+
+.quick-tools-section .tool-card-action > span {
+    display: inline-block;
+    width: auto;
+    flex: 0 0 auto;
+}
+
 .quick-tools-section .tool-card {
     align-items: center !important;
-    min-width: 0;
     text-align: center !important;
 }
 
