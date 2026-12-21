@@ -5815,7 +5815,7 @@ function initializeStudyAssistant() {
                 date: item.due_date || "", priority: item.priority_level || "Medium",
                 minutes: String(item.priority_level || "medium").toLowerCase() === "high" ? 45 : 30
             })),
-            ...(studentData.exams || []).filter(item => item.exam_date).map(item => ({
+            ...(studentData.exams || []).filter(item => item.exam_date && daysUntil(item.exam_date) !== null && daysUntil(item.exam_date) >= 0).map(item => ({
                 title: item.title || "Untitled exam", kind: "Exam",
                 date: item.exam_date, priority: "High", minutes: 60
             }))
@@ -5834,7 +5834,7 @@ function initializeStudyAssistant() {
         const unplaced = [];
         tasks.forEach(task => {
             const latest = task.days === null ? 6 : Math.max(0, Math.min(6, task.days));
-            const candidates = week.slice(0, latest + 1).filter(day => day.proposedMinutes + task.minutes <= 120);
+            const candidates = week.slice(0, latest + 1).filter(day => day.existingSessions + day.proposedMinutes + task.minutes <= 120);
             if (!candidates.length) {
                 unplaced.push(task);
                 return;
@@ -5881,7 +5881,7 @@ function initializeStudyAssistant() {
             ? '<div class="assistant-empty-state"><strong>There is no open academic work to schedule.</strong><p>Add assignments, exams or priorities to build a study plan around them.</p></div>'
             : '<p class="assistant-result-intro">A proposed 7-day plan based on your deadlines, priority levels, weekly classes and existing study sessions. Blocks are suggestions, not calendar bookings.</p>' +
                 summary + '<div class="assistant-plan-week">' + dayCards + '</div>' + overflow;
-        const note = '<p class="assistant-workload-disclaimer">Planning estimates use short focus blocks (30–60 minutes) and a suggested maximum of 2 additional study hours per day. Class time and existing sessions influence how work is distributed. No exact free-time windows are assumed, and nothing has been saved or changed.</p>';
+        const note = '<p class="assistant-workload-disclaimer">Planning estimates use short focus blocks (30–60 minutes) and a suggested maximum of 2 hours of planned study per day, including sessions already booked. Class time also influences how work is distributed. No exact free-time windows are assumed, and nothing has been saved or changed.</p>';
         showReview("Your proposed 7-day study plan", noTasks + note, unplaced.length ? "PLAN NEEDS REVIEW" : "PLAN READY");
     });
 
