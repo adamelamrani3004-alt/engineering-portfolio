@@ -1430,7 +1430,50 @@
 
 
             <!-- Analytics -->
-            <section id="analytics" class="placeholder-section"><div class="section-heading"><h2>Analytics & Performance</h2><p>A clear overview of your academic activity and progress.</p></div><div class="analytics-summary-grid"><article class="overview-card"><p>Assignment completion</p><h3 id="analytics-assignment-rate">0%</h3></article><article class="overview-card"><p>Average grade</p><h3 id="analytics-average-grade">—</h3></article><article class="overview-card"><p>Completed study sessions</p><h3 id="analytics-study-count">0</h3></article><article class="overview-card"><p>Active projects</p><h3 id="analytics-active-projects">0</h3></article></div><div class="analytics-panels"><div class="settings-card"><h3>Course performance</h3><div id="analytics-grades-chart" class="analytics-bars"></div></div><div class="settings-card"><h3>Study activity</h3><div id="analytics-study-chart" class="analytics-bars"></div></div></div></section>
+            <section id="analytics" class="placeholder-section">
+                <div class="section-heading">
+                    <h2>Analytics & Performance</h2>
+                    <p>Understand your academic progress, study habits and workload.</p>
+                </div>
+                <div class="analytics-toolbar">
+                    <div class="form-group">
+                        <label for="analytics-period-filter">Time period</label>
+                        <select id="analytics-period-filter">
+                            <option value="7">Last 7 days</option>
+                            <option value="30" selected>Last 30 days</option>
+                            <option value="90">Last 90 days</option>
+                            <option value="all">All time</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="analytics-course-filter">Course</label>
+                        <select id="analytics-course-filter"><option value="all">All courses</option></select>
+                    </div>
+                </div>
+                <div class="analytics-summary-grid">
+                    <article class="overview-card"><p>Average grade</p><h3 id="analytics-average-grade">—</h3><span class="analytics-card-note">Across courses with recorded results</span></article>
+                    <article class="overview-card"><p>Assignment completion</p><h3 id="analytics-assignment-rate">—</h3><span class="analytics-card-note" id="analytics-assignment-detail">No assignments yet</span></article>
+                    <article class="overview-card"><p>Study time</p><h3 id="analytics-study-hours">0h</h3><span class="analytics-card-note" id="analytics-study-detail">Completed sessions in selected period</span></article>
+                    <article class="overview-card"><p>Study sessions</p><h3 id="analytics-study-count">0</h3><span class="analytics-card-note">Completed sessions</span></article>
+                    <article class="overview-card"><p>Upcoming exams</p><h3 id="analytics-exam-count">0</h3><span class="analytics-card-note">Future exams</span></article>
+                    <article class="overview-card"><p>Active projects</p><h3 id="analytics-active-projects">0</h3><span class="analytics-card-note" id="analytics-project-detail">Projects in progress</span></article>
+                </div>
+                <div class="analytics-section-heading"><h3>Academic performance</h3><p>Compare your recorded course averages.</p></div>
+                <div class="analytics-panels">
+                    <article class="analytics-panel"><h4>Course grades</h4><div id="analytics-grades-chart" class="analytics-bars"></div></article>
+                    <article class="analytics-panel"><h4>Assessment results</h4><div id="analytics-assessment-chart" class="analytics-bars"></div></article>
+                </div>
+                <div class="analytics-section-heading"><h3>Study habits</h3><p>See how consistently you have been studying.</p></div>
+                <div class="analytics-panels">
+                    <article class="analytics-panel"><h4>Study activity</h4><div id="analytics-study-chart" class="analytics-bars"></div><p class="analytics-chart-footnote" id="analytics-study-footnote"></p></article>
+                    <article class="analytics-panel"><h4>Study time by course</h4><div id="analytics-course-study-chart" class="analytics-bars"></div></article>
+                </div>
+                <div class="analytics-section-heading"><h3>Workload & projects</h3><p>Keep track of outstanding work and project progress.</p></div>
+                <div class="analytics-panels">
+                    <article class="analytics-panel"><h4>Assignment status</h4><div id="analytics-workload-chart" class="analytics-bars"></div></article>
+                    <article class="analytics-panel"><h4>Project progress</h4><div id="analytics-project-chart" class="analytics-bars"></div></article>
+                </div>
+            </section>
 
 
             <!-- AI Assistant -->
