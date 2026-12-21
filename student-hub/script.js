@@ -276,8 +276,35 @@ function displayTodaySchedule() {
     const now = new Date();
     const today = now.toLocaleDateString("en-US", { weekday: "long" });
     const currentMinutes = now.getHours() * 60 + now.getMinutes();
+    const todayKey = [
+        now.getFullYear(),
+        String(now.getMonth() + 1).padStart(2, "0"),
+        String(now.getDate()).padStart(2, "0")
+    ].join("-");
+
+    const coursesById = new Map(
+        (studentData.courses || []).map(course => [String(course.id), course])
+    );
+    const periodsById = new Map(
+        (academicPeriods || []).map(period => [String(period.id), period])
+    );
+
     const classes = (studentData.timetable || [])
-        .filter(entry => entry.day_of_week === today)
+        .filter(entry => {
+            if (entry.day_of_week !== today) return false;
+
+            // General classes are not linked to a specific academic period.
+            if (!entry.course_id) return true;
+
+            const course = coursesById.get(String(entry.course_id));
+            if (!course || !course.academic_period_id) return true;
+
+            const period = periodsById.get(String(course.academic_period_id));
+            if (!period) return false;
+
+            // Show course classes only while their assigned academic period is active.
+            return todayKey >= period.start_date && todayKey <= period.end_date;
+        })
         .sort((a, b) => String(a.start_time).localeCompare(String(b.start_time)));
 
     if (todayScheduleRefreshInterval) {
