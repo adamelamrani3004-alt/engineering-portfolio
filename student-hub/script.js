@@ -24,7 +24,14 @@ function hubIconSvg(name) {
         coffee: '<path d="M5 8h12v7a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4V8Zm12 2h2a2 2 0 1 1 0 4h-2M8 3c-1 1 1 2 0 3m5-3c-1 1 1 2 0 3"/>',
         book: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 0 4 22z"/><path d="M4 5.5v13A2.5 2.5 0 0 1 6.5 16H20M8 7h8m-8 4h6"/>',
         diamond: '<path d="m12 3 9 9-9 9-9-9 9-9Z"/>',
-        bell: '<path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>'
+        bell: '<path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>',
+        search: '<circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/>',
+        clipboard: '<rect x="5" y="4.5" width="14" height="17" rx="2"/><path d="M9 4.5V3h6v1.5M8.5 10h7M8.5 14h7"/>',
+        star: '<path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9L12 3Z"/>',
+        target: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/>',
+        sliders: '<path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="7" cy="18" r="2"/>',
+        leaf: '<path d="M20 4c-9 0-15 4-15 11a5 5 0 0 0 5 5c7 0 11-6 10-16Z"/><path d="M4 21c3-5 7-8 12-11"/>',
+        chart: '<path d="M4 20V4M4 20h17"/><path d="m7 15 4-4 3 2 5-7"/>'
     };
     return '<svg class="hub-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (paths[name] || paths.check) + '</svg>';
 }
@@ -653,7 +660,7 @@ function renderAcademicPeriods() {
                     <small>${duration ? duration + " days" : "Dates not available"}</small>
                 </div>
             </article>`;
-        }).join("") : `<div class="academic-timeline-empty"><span>▣</span><strong>Your academic timeline is waiting</strong><p>Choose your academic structure and add the start and end dates above. Your periods will appear here.</p></div>`;
+        }).join("") : `<div class="academic-timeline-empty"><span>${hubIconSvg("calendar")}</span><strong>Your academic timeline is waiting</strong><p>Choose your academic structure and add the start and end dates above. Your periods will appear here.</p></div>`;
     }
     if (summary) {
         summary.textContent = periods.length
@@ -841,7 +848,7 @@ function renderTimetable() {
     if (!entries.length) {
         container.innerHTML = `
             <div class="timetable-empty-state">
-                <span>▦</span><h3>Your week is ready to be planned</h3>
+                <span>${hubIconSvg("calendar")}</span><h3>Your week is ready to be planned</h3>
                 <p>Add your classes once and keep your weekly schedule organized in one place.</p>
                 <button type="button" class="primary-button" id="timetable-empty-add">+ Add your first class</button>
             </div>`;
@@ -1356,7 +1363,7 @@ function renderExams() {
         return;
     }
     if (!exams.length) {
-        container.innerHTML = '<div class="exam-empty-state"><span>⌕</span><h3>No matching exams</h3><p>Try changing your search or filters to find an exam.</p><button type="button" class="secondary-button" id="exam-clear-filters">Clear filters</button></div>';
+        container.innerHTML = '<div class="exam-empty-state"><span>' + hubIconSvg('search') + '</span><h3>No matching exams</h3><p>Try changing your search or filters to find an exam.</p><button type="button" class="secondary-button" id="exam-clear-filters">Clear filters</button></div>';
         return;
     }
 
@@ -1582,7 +1589,7 @@ function renderGrades() {
         : "—");
 
     if (!gradeEntries.length) {
-        container.innerHTML = '<div class="empty-state"><span>▧</span><p>No assessment results yet.</p><span>Add a result to start calculating your averages.</span></div>';
+        container.innerHTML = '<div class="empty-state"><span>' + hubIconSvg('clipboard') + '</span><p>No assessment results yet.</p><span>Add a result to start calculating your averages.</span></div>';
         setText("grade-results-summary", "No course results to display yet.");
         return;
     }
@@ -1610,7 +1617,7 @@ function renderGrades() {
     setText("grade-results-summary", "Showing " + visibleGroups.length + " of " + courseGroups.length + " graded courses.");
 
     if (!visibleGroups.length) {
-        container.innerHTML = '<div class="grade-empty-filter"><span>⌕</span><h3>No matching course results</h3><p>Try another search or change the progress filter.</p><button type="button" class="secondary-button" id="grade-clear-filters">Clear filters</button></div>';
+        container.innerHTML = '<div class="grade-empty-filter"><span>' + hubIconSvg('search') + '</span><h3>No matching course results</h3><p>Try another search or change the progress filter.</p><button type="button" class="secondary-button" id="grade-clear-filters">Clear filters</button></div>';
         return;
     }
 
@@ -1815,7 +1822,7 @@ function renderPriorities() {
     if (summary) summary.textContent = "Showing " + filtered.length + " of " + priorityItems.length + " goals · " + overdue.length + " overdue";
     if (!filtered.length) {
         const hasFilters = query || filter !== "all";
-        container.innerHTML = '<div class="priority-empty"><span>★</span><h3>' + (hasFilters ? "No matching priorities" : "Your priority list is clear") + '</h3><p>' + (hasFilters ? "Try changing your search or filters." : "Add an important goal to give your attention a clear direction.") + '</p>' + (hasFilters ? '<button type="button" class="secondary-button" id="clear-priority-filters">Clear filters</button>' : '<button type="button" class="primary-button" id="empty-add-priority">+ Add your first priority</button>') + '</div>';
+        container.innerHTML = '<div class="priority-empty"><span>' + hubIconSvg('star') + '</span><h3>' + (hasFilters ? "No matching priorities" : "Your priority list is clear") + '</h3><p>' + (hasFilters ? "Try changing your search or filters." : "Add an important goal to give your attention a clear direction.") + '</p>' + (hasFilters ? '<button type="button" class="secondary-button" id="clear-priority-filters">Clear filters</button>' : '<button type="button" class="primary-button" id="empty-add-priority">+ Add your first priority</button>') + '</div>';
         return;
     }
 
@@ -1875,7 +1882,7 @@ function renderDashboardPriorities() {
     }
 
     container.innerHTML = '<div class="dashboard-action-insight">' +
-        '<span class="dashboard-action-insight-icon" aria-hidden="true">◎</span><span>' +
+        '<span class="dashboard-action-insight-icon" aria-hidden="true">' + hubIconSvg("target") + '</span><span>' +
         (overdue.length ? '<strong>' + overdue.length + ' item' + (overdue.length === 1 ? '' : 's') + ' need attention.</strong> Start by clearing overdue work.'
             : dueToday.length ? '<strong>' + dueToday.length + ' item' + (dueToday.length === 1 ? '' : 's') + ' are due today.</strong> Make room for them first.'
             : '<strong>Your priorities are in good shape.</strong> Keep making steady progress.') +
@@ -2585,7 +2592,7 @@ function renderCourses() {
     if (!allCourses.length) {
         container.innerHTML = `
             <div class="empty-state course-empty-state">
-                <span>▤</span><h3>Your course space is ready</h3>
+                <span>${hubIconSvg("book")}</span><h3>Your course space is ready</h3>
                 <p>Add your first course to organize modules, instructors, credits and academic periods in one place.</p>
                 <button type="button" class="primary-button" data-action="add-first-course">+ Add your first course</button>
             </div>`;
@@ -2595,7 +2602,7 @@ function renderCourses() {
     if (!filteredCourses.length) {
         container.innerHTML = `
             <div class="empty-state course-empty-state">
-                <span>⌕</span><h3>No matching courses</h3>
+                <span>${hubIconSvg("search")}</span><h3>No matching courses</h3>
                 <p>Try another search term or choose a different academic period.</p>
                 <button type="button" class="secondary-button" data-action="clear-course-filters">Clear filters</button>
             </div>`;
@@ -2969,7 +2976,7 @@ function renderAssignments() {
     if (!visible.length) {
         container.innerHTML = `
             <div class="assignment-empty-state">
-                <span>⌕</span><h3>No matching assignments</h3>
+                <span>${hubIconSvg("search")}</span><h3>No matching assignments</h3>
                 <p>Try another search or change the selected status filter.</p>
                 <button type="button" class="secondary-button" id="assignment-clear-filters">Clear filters</button>
             </div>`;
@@ -3631,7 +3638,7 @@ function displayNotificationHistory(logs) {
     if (count) count.textContent = filtered.length + " of " + logs.length + " activities";
     if (!filtered.length) {
         const message = logs.length ? "There are no " + activeNotificationHistoryFilter + " notifications in this activity list." : "Academic reminders sent by Student Hub will appear here.";
-        container.innerHTML = '<div class="notification-history-empty"><span aria-hidden="true">♧</span><strong>' + (logs.length ? "Nothing to show" : "No notification activity yet") + '</strong><p>' + escapeHTML(message) + '</p></div>';
+        container.innerHTML = '<div class="notification-history-empty"><span aria-hidden="true">' + hubIconSvg('bell') + '</span><strong>' + (logs.length ? "Nothing to show" : "No notification activity yet") + '</strong><p>' + escapeHTML(message) + '</p></div>';
         return;
     }
     const statusLabels = { sent: "Sent", pending: "Pending", failed: "Failed" };
@@ -4459,7 +4466,7 @@ function renderStudySessions() {
             activeStudyFilter === "upcoming" ? "No upcoming sessions. You can plan your next study block." :
             activeStudyFilter === "past" ? "No unfinished past sessions. Great work staying on track." :
             "No completed sessions yet. Mark a session complete when you finish it.";
-        container.innerHTML = `<div class="study-empty"><span>◫</span><h3>Nothing to show</h3><p>${escapeHTML(message)}</p>${activeStudyFilter === "all" ? '<button type="button" class="primary-button" data-study-empty-add>Plan a session</button>' : ""}</div>`;
+        container.innerHTML = `<div class="study-empty"><span>${hubIconSvg("chart")}</span><h3>Nothing to show</h3><p>${escapeHTML(message)}</p>${activeStudyFilter === "all" ? '<button type="button" class="primary-button" data-study-empty-add>Plan a session</button>' : ""}</div>`;
         return;
     }
     container.innerHTML = items.map(session => {
@@ -4902,7 +4909,7 @@ function renderNotes() {
         return `<article class="note-card">
             <div class="note-card-heading"><span class="note-category">${escapeHTML(note.category || "Note")}</span><span class="note-date">${escapeHTML(formatDate(note.updated_at || note.created_at))}</span></div>
             <h3>${escapeHTML(note.title)}</h3>
-            <p class="note-course"><span aria-hidden="true">▱</span> ${escapeHTML(course)}</p>
+            <p class="note-course"><span aria-hidden="true">${hubIconSvg("sliders")}</span> ${escapeHTML(course)}</p>
             <p class="note-content">${escapeHTML(preview)}</p>
             <div class="note-card-footer"><span>${content.trim() ? content.trim().split(/\s+/).length + " words" : "Empty note"}</span><div class="note-actions"><button type="button" class="secondary-button" data-note-action="edit" data-id="${escapeHTML(note.id)}">Open & edit</button><button type="button" class="danger-button" data-note-action="delete" data-id="${escapeHTML(note.id)}" aria-label="Delete ${escapeHTML(note.title)}">Delete</button></div></div>
         </article>`;
@@ -5084,7 +5091,7 @@ function renderProjects(){
     if(summary)summary.textContent="Showing "+rows.length+" of "+userProjects.length+" projects";
     if(!rows.length){
         const filtered=userProjects.length>0;
-        container.innerHTML='<div class="empty-state project-empty-state"><span>${hubIconSvg("diamond")}</span><h3>'+ (filtered?"No matching projects":"Your project workspace is ready")+'</h3><p>'+ (filtered?"Try changing your search or filters.":"Create a project, define its goal and add small tasks to get started.")+'</p>'+(!filtered?'<button type="button" class="primary-button" data-project-empty-add>Create your first project</button>':'<button type="button" class="secondary-button" data-project-clear>Clear filters</button>')+'</div>';
+        container.innerHTML='<div class="empty-state project-empty-state"><span>' + hubIconSvg("diamond") + '</span><h3>'+ (filtered?"No matching projects":"Your project workspace is ready")+'</h3><p>'+ (filtered?"Try changing your search or filters.":"Create a project, define its goal and add small tasks to get started.")+'</p>'+(!filtered?'<button type="button" class="primary-button" data-project-empty-add>Create your first project</button>':'<button type="button" class="secondary-button" data-project-clear>Clear filters</button>')+'</div>';
         return;
     }
     container.innerHTML=rows.map(project=>{
