@@ -6353,259 +6353,247 @@ input:focus, select:focus, textarea:focus {
 }
 
 
-/* Dashboard panels: keep all inner content contained and readable */
-.dashboard-panel {
-    min-width: 0;
-    min-height: 0;
-    height: auto;
-    align-items: stretch;
+
+/* STUDENT HUB DASHBOARD — FOUR FEATURE PANELS REDESIGN
+   Scoped exclusively to the four cards in #dashboard .dashboard-grid. */
+#dashboard .dashboard-grid > .dashboard-feature-panel {
+    --feature-accent: var(--primary);
+    position:relative; isolation:isolate; display:flex; flex-direction:column;
+    align-items:stretch; min-width:0; min-height:0; height:fit-content!important;
+    padding:22px; overflow:hidden; border:1px solid color-mix(in srgb,var(--feature-accent) 20%,var(--border));
+    border-radius:19px;
+    background:linear-gradient(145deg,color-mix(in srgb,var(--feature-accent) 6%,var(--card-background)),var(--card-background) 65%);
+    box-shadow:0 8px 24px rgba(0,0,0,.045);
+    transition:border-color .2s ease,box-shadow .2s ease;
+}
+#dashboard .dashboard-grid > .dashboard-feature-panel::before {
+    content:""; position:absolute; z-index:-1; inset:0 0 auto; height:3px; background:var(--feature-accent);
+}
+#dashboard .dashboard-grid > .dashboard-feature-panel:nth-child(1){--feature-accent:#38a6a0}
+#dashboard .dashboard-grid > .dashboard-feature-panel:nth-child(2){--feature-accent:#d49a42}
+#dashboard .dashboard-grid > .dashboard-feature-panel:nth-child(3){--feature-accent:#8b79d8}
+#dashboard .dashboard-grid > .dashboard-feature-panel:nth-child(4){--feature-accent:#528bc7}
+#dashboard .dashboard-grid > .dashboard-feature-panel:hover{
+    border-color:color-mix(in srgb,var(--feature-accent) 42%,var(--border));
+    box-shadow:0 12px 30px rgba(0,0,0,.075);
+}
+#dashboard .dashboard-feature-panel > .panel-heading{
+    display:flex;align-items:flex-start;justify-content:space-between;gap:14px;
+    width:100%;min-width:0;margin:0 0 17px;padding:1px 0 14px;
+    border-bottom:1px solid color-mix(in srgb,var(--feature-accent) 18%,var(--border));
+}
+#dashboard .dashboard-feature-panel .panel-heading>div{flex:1 1 auto;min-width:0}
+#dashboard .dashboard-feature-panel .panel-heading h2{
+    margin:0;color:var(--text);font-family:"Manrope","DM Sans",sans-serif;
+    font-size:1rem;font-weight:800;line-height:1.35;letter-spacing:-.025em;overflow-wrap:anywhere;
+}
+#dashboard .dashboard-feature-panel .panel-heading p{
+    margin:5px 0 0;color:var(--text-muted);font-size:.72rem;line-height:1.5;overflow-wrap:anywhere;
+}
+#dashboard .dashboard-feature-panel .panel-heading>a{
+    flex:0 0 auto;margin-top:1px;padding:7px 10px;border:1px solid color-mix(in srgb,var(--feature-accent) 24%,var(--border));
+    border-radius:9px;background:color-mix(in srgb,var(--feature-accent) 7%,var(--card-background));
+    color:var(--feature-accent);font-size:.67rem;font-weight:800;line-height:1.2;text-decoration:none;white-space:nowrap;
+}
+#dashboard .dashboard-feature-panel .panel-heading>a:hover{
+    background:color-mix(in srgb,var(--feature-accent) 14%,var(--card-background));
+}
+#dashboard .dashboard-feature-panel> :not(.panel-heading){width:100%;min-width:0;max-width:100%;box-sizing:border-box}
+#dashboard .dashboard-feature-panel p,
+#dashboard .dashboard-feature-panel strong,
+#dashboard .dashboard-feature-panel span,
+#dashboard .dashboard-feature-panel a,
+#dashboard .dashboard-feature-panel h3,
+#dashboard .dashboard-feature-panel h4{max-width:100%;overflow-wrap:anywhere}
+
+/* Shared compact metrics and progress bars */
+#dashboard .dashboard-feature-panel .today-schedule-overview,
+#dashboard .dashboard-feature-panel .dashboard-todo-summary{
+    display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%;
+}
+#dashboard .dashboard-feature-panel .today-schedule-stat,
+#dashboard .dashboard-feature-panel .dashboard-todo-summary>div{
+    display:flex;flex-direction:column;justify-content:center;gap:5px;min-width:0;
+    padding:11px 9px;border:1px solid color-mix(in srgb,var(--feature-accent) 16%,var(--border));
+    border-radius:12px;background:color-mix(in srgb,var(--feature-accent) 5%,var(--background-light));
+}
+#dashboard .dashboard-feature-panel .today-schedule-stat span,
+#dashboard .dashboard-feature-panel .dashboard-todo-summary span{
+    color:var(--text-muted);font-size:.61rem;font-weight:700;line-height:1.35;
+}
+#dashboard .dashboard-feature-panel .today-schedule-stat strong,
+#dashboard .dashboard-feature-panel .dashboard-todo-summary strong{
+    color:var(--text);font-size:1.05rem;font-weight:850;line-height:1.2;
+}
+#dashboard .dashboard-feature-panel .today-schedule-progress,
+#dashboard .dashboard-feature-panel .dashboard-todo-progress{
+    width:100%;height:6px;overflow:hidden;border-radius:999px;background:var(--background-light);
+}
+#dashboard .dashboard-feature-panel .today-schedule-progress>span,
+#dashboard .dashboard-feature-panel .dashboard-todo-progress>span{
+    display:block;height:100%;border-radius:inherit;background:var(--feature-accent);transition:width .25s ease;
 }
 
-.dashboard-panel > .panel-heading {
-    flex: 0 0 auto;
-    width: 100%;
-    min-width: 0;
+/* Today's Schedule */
+#dashboard .dashboard-feature-panel #today-schedule{display:flex;flex-direction:column;gap:12px;min-width:0}
+#dashboard .dashboard-feature-panel .today-schedule-list{display:flex;flex-direction:column;gap:8px;min-width:0}
+#dashboard .dashboard-feature-panel .today-class-item{
+    display:flex;align-items:flex-start;gap:12px;min-width:0;margin:0;padding:12px;
+    border:1px solid var(--border);border-left:3px solid color-mix(in srgb,var(--feature-accent) 65%,var(--border));
+    border-radius:12px;background:color-mix(in srgb,var(--card-background) 90%,var(--background-light));box-sizing:border-box;
+}
+#dashboard .dashboard-feature-panel .today-class-item.today-class-in-progress{
+    border-left-color:#2caa79;background:color-mix(in srgb,#2caa79 6%,var(--card-background));
+}
+#dashboard .dashboard-feature-panel .today-class-time{display:flex;flex:0 0 66px;flex-direction:column;gap:4px;min-width:0}
+#dashboard .dashboard-feature-panel .today-class-time strong{color:var(--feature-accent);font-size:.77rem;font-weight:850;line-height:1.3}
+#dashboard .dashboard-feature-panel .today-class-time span,
+#dashboard .dashboard-feature-panel .today-class-details p,
+#dashboard .dashboard-feature-panel .today-class-room,
+#dashboard .dashboard-feature-panel .today-class-timing{color:var(--text-muted);font-size:.66rem;line-height:1.45}
+#dashboard .dashboard-feature-panel .today-class-details{flex:1 1 0;min-width:0}
+#dashboard .dashboard-feature-panel .today-class-title-row{display:flex;align-items:flex-start;flex-wrap:wrap;gap:5px 7px;min-width:0}
+#dashboard .dashboard-feature-panel .today-class-title-row h4{min-width:0;margin:0;color:var(--text);font-size:.77rem;font-weight:800;line-height:1.4}
+#dashboard .dashboard-feature-panel .today-class-details p{margin:4px 0 0}
+#dashboard .dashboard-feature-panel .today-class-room,
+#dashboard .dashboard-feature-panel .today-class-timing{display:block;margin-top:4px}
+#dashboard .dashboard-feature-panel .today-class-status,
+#dashboard .dashboard-feature-panel .dashboard-action-level{
+    display:inline-flex;align-items:center;width:fit-content;max-width:100%;padding:4px 7px;
+    border:1px solid var(--border);border-radius:999px;font-size:.59rem;font-weight:800;line-height:1.25;
+}
+#dashboard .dashboard-feature-panel .today-class-progress{height:4px;margin-top:8px;overflow:hidden;border-radius:999px;background:var(--background-light)}
+#dashboard .dashboard-feature-panel .today-class-progress span{display:block;height:100%;border-radius:inherit;background:#2caa79}
+#dashboard .dashboard-feature-panel .today-schedule-break{display:flex;align-items:center;gap:7px;padding:2px 5px;color:var(--text-muted);font-size:.64rem}
+#dashboard .dashboard-feature-panel .today-schedule-footer-link{
+    display:inline-flex;align-items:center;gap:7px;align-self:flex-start;color:var(--feature-accent);font-size:.69rem;font-weight:800;text-decoration:none;
 }
 
-.dashboard-panel > :not(.panel-heading) {
-    flex: 0 1 auto;
-    width: 100%;
-    min-width: 0;
-    max-width: 100%;
+/* Upcoming Assignments */
+#dashboard .dashboard-feature-panel .dashboard-subsection-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 9px}
+#dashboard .dashboard-feature-panel .dashboard-subsection-heading h3{margin:0;color:var(--text);font-size:.74rem;font-weight:850;line-height:1.4}
+#dashboard .dashboard-feature-panel .dashboard-subsection-heading>span{color:var(--text-muted);font-size:.63rem;line-height:1.4}
+#dashboard .dashboard-feature-panel .dashboard-overdue-section{
+    margin-bottom:13px;padding:12px;border:1px solid color-mix(in srgb,#d65a5a 23%,var(--border));
+    border-radius:13px;background:color-mix(in srgb,#d65a5a 5%,var(--card-background));
 }
+#dashboard .dashboard-feature-panel .dashboard-overdue-section .dashboard-subsection-heading h3{color:#d65a5a}
+#dashboard .dashboard-feature-panel #overdue-assignments,
+#dashboard .dashboard-feature-panel #upcoming-assignments{display:flex;flex-direction:column;gap:8px;min-width:0}
+#dashboard .dashboard-feature-panel .dashboard-assignment-item{
+    display:grid;grid-template-columns:8px minmax(0,1fr) minmax(82px,auto);align-items:center;gap:10px;
+    min-width:0;margin:0;padding:11px 10px;border:1px solid var(--border);border-radius:11px;
+    background:color-mix(in srgb,var(--card-background) 92%,var(--background-light));color:var(--text);
+    text-decoration:none;box-sizing:border-box;transition:border-color .18s ease,transform .18s ease;
+}
+#dashboard .dashboard-feature-panel .dashboard-assignment-item:hover{border-color:var(--feature-accent);transform:translateY(-1px)}
+#dashboard .dashboard-feature-panel .dashboard-assignment-indicator{width:8px;height:8px;border-radius:50%;background:var(--feature-accent)}
+#dashboard .dashboard-feature-panel .dashboard-assignment-item.overdue .dashboard-assignment-indicator{background:#d65a5a}
+#dashboard .dashboard-feature-panel .dashboard-assignment-main,
+#dashboard .dashboard-feature-panel .dashboard-assignment-deadline{display:flex;flex-direction:column;gap:4px;min-width:0}
+#dashboard .dashboard-feature-panel .dashboard-assignment-main strong{color:var(--text);font-size:.75rem;font-weight:800;line-height:1.4}
+#dashboard .dashboard-feature-panel .dashboard-assignment-main>span,
+#dashboard .dashboard-feature-panel .dashboard-assignment-deadline>span{color:var(--text-muted);font-size:.63rem;line-height:1.4}
+#dashboard .dashboard-feature-panel .dashboard-assignment-deadline{align-items:flex-end;text-align:right}
+#dashboard .dashboard-feature-panel .dashboard-assignment-deadline strong{color:var(--feature-accent);font-size:.66rem;line-height:1.35}
+#dashboard .dashboard-feature-panel .dashboard-assignment-item.overdue .dashboard-assignment-deadline strong{color:#d65a5a}
 
-.dashboard-panel p,
-.dashboard-panel strong,
-.dashboard-panel span,
-.dashboard-panel a,
-.dashboard-panel h3,
-.dashboard-panel h4 {
-    max-width: 100%;
-    overflow-wrap: anywhere;
-    word-break: normal;
+/* Shared empty states */
+#dashboard .dashboard-feature-panel .dashboard-assignment-empty,
+#dashboard .dashboard-feature-panel .today-schedule-empty,
+#dashboard .dashboard-feature-panel .dashboard-action-empty{
+    display:flex;align-items:flex-start;gap:12px;width:100%;min-width:0;padding:14px;
+    border:1px dashed color-mix(in srgb,var(--feature-accent) 30%,var(--border));border-radius:13px;
+    background:color-mix(in srgb,var(--feature-accent) 5%,var(--card-background));box-sizing:border-box;
 }
+#dashboard .dashboard-feature-panel .dashboard-assignment-empty>span,
+#dashboard .dashboard-feature-panel .today-schedule-empty-icon,
+#dashboard .dashboard-feature-panel .dashboard-action-empty>span{
+    display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;margin:0;border-radius:10px;
+    background:color-mix(in srgb,var(--feature-accent) 12%,var(--card-background));color:var(--feature-accent);font-size:.95rem;
+}
+#dashboard .dashboard-feature-panel .dashboard-assignment-empty>div,
+#dashboard .dashboard-feature-panel .today-schedule-empty>div,
+#dashboard .dashboard-feature-panel .dashboard-action-empty>div{flex:1 1 0;min-width:0}
+#dashboard .dashboard-feature-panel .dashboard-assignment-empty strong,
+#dashboard .dashboard-feature-panel .today-schedule-empty strong,
+#dashboard .dashboard-feature-panel .dashboard-action-empty strong{display:block;margin:1px 0 4px;color:var(--text);font-size:.76rem;line-height:1.4}
+#dashboard .dashboard-feature-panel .dashboard-assignment-empty p,
+#dashboard .dashboard-feature-panel .today-schedule-empty p,
+#dashboard .dashboard-feature-panel .dashboard-action-empty p{margin:0;color:var(--text-muted);font-size:.67rem;line-height:1.55}
+#dashboard .dashboard-feature-panel .dashboard-assignment-empty a,
+#dashboard .dashboard-feature-panel .today-schedule-empty a,
+#dashboard .dashboard-feature-panel .dashboard-action-empty a{display:inline-flex;margin-top:8px;color:var(--feature-accent);font-size:.67rem;font-weight:800;text-decoration:none}
 
-.dashboard-panel .panel-heading > div {
-    flex: 1 1 auto;
-    min-width: 0;
+/* Priority Focus and My To-Do List */
+#dashboard .dashboard-feature-panel #dashboard-priorities,
+#dashboard .dashboard-feature-panel #dashboard-todos{display:flex;flex-direction:column;gap:9px;min-width:0}
+#dashboard .dashboard-feature-panel .dashboard-action-insight{
+    display:flex;align-items:flex-start;gap:10px;margin-bottom:3px;padding:11px 12px;
+    border:1px solid color-mix(in srgb,var(--feature-accent) 18%,var(--border));border-radius:12px;
+    background:color-mix(in srgb,var(--feature-accent) 7%,var(--card-background));color:var(--text-muted);font-size:.68rem;line-height:1.5;
 }
+#dashboard .dashboard-feature-panel .dashboard-action-insight-icon{
+    display:grid;place-items:center;flex:0 0 27px;width:27px;height:27px;border-radius:8px;
+    background:color-mix(in srgb,var(--feature-accent) 14%,var(--card-background));color:var(--feature-accent);font-size:.9rem;
+}
+#dashboard .dashboard-feature-panel .dashboard-action-insight strong{color:var(--text);font-weight:850}
+#dashboard .dashboard-feature-panel .dashboard-priority-item,
+#dashboard .dashboard-feature-panel .dashboard-todo-item{
+    display:flex;align-items:center;gap:10px;min-width:0;margin:0;padding:11px 10px;
+    border:1px solid var(--border);border-radius:11px;
+    background:color-mix(in srgb,var(--card-background) 92%,var(--background-light));box-sizing:border-box;
+    transition:border-color .18s ease,background .18s ease;
+}
+#dashboard .dashboard-feature-panel .dashboard-priority-item:hover,
+#dashboard .dashboard-feature-panel .dashboard-todo-item:hover{border-color:var(--feature-accent)}
+#dashboard .dashboard-feature-panel .dashboard-priority-dot,
+#dashboard .dashboard-feature-panel .dashboard-todo-dot{flex:0 0 8px;width:8px;height:8px;margin:0;border-radius:50%;background:var(--feature-accent)}
+#dashboard .dashboard-feature-panel .dashboard-priority-content,
+#dashboard .dashboard-feature-panel .dashboard-todo-content{flex:1 1 0;min-width:0}
+#dashboard .dashboard-feature-panel .dashboard-priority-content strong,
+#dashboard .dashboard-feature-panel .dashboard-todo-content strong{display:block;margin:0;color:var(--text);font-size:.75rem;font-weight:800;line-height:1.4}
+#dashboard .dashboard-feature-panel .dashboard-priority-deadline,
+#dashboard .dashboard-feature-panel .dashboard-todo-content>span{display:block;margin-top:4px;color:var(--text-muted);font-size:.63rem;line-height:1.4}
+#dashboard .dashboard-feature-panel .dashboard-action-level{
+    flex:0 0 auto;padding:4px 7px;border-color:color-mix(in srgb,var(--feature-accent) 20%,var(--border));
+    background:color-mix(in srgb,var(--feature-accent) 7%,var(--card-background));color:var(--feature-accent);font-size:.59rem;font-weight:850;
+}
+#dashboard .dashboard-feature-panel .dashboard-priority-complete,
+#dashboard .dashboard-feature-panel .dashboard-todo-complete{
+    display:inline-grid;place-items:center;flex:0 0 28px;width:28px;height:28px;margin:0;padding:0;
+    border:1px solid var(--border);border-radius:8px;background:var(--background-light);color:var(--feature-accent);
+    font-size:.76rem;font-weight:850;cursor:pointer;
+}
+#dashboard .dashboard-feature-panel .dashboard-priority-complete:hover,
+#dashboard .dashboard-feature-panel .dashboard-todo-complete:hover{border-color:var(--feature-accent);background:color-mix(in srgb,var(--feature-accent) 12%,var(--card-background))}
+#dashboard .dashboard-feature-panel .dashboard-todo-nudge{margin:-2px 0 1px;color:var(--feature-accent);font-size:.66rem;font-weight:750;line-height:1.45}
+#dashboard .dashboard-feature-panel .dashboard-priority-more,
+#dashboard .dashboard-feature-panel .dashboard-assignment-more{display:inline-flex;align-self:flex-start;margin-top:3px;color:var(--feature-accent);font-size:.67rem;font-weight:800;text-decoration:none}
+#dashboard .dashboard-feature-panel .empty-state{
+    min-height:112px;padding:16px;border:1px dashed color-mix(in srgb,var(--feature-accent) 28%,var(--border));
+    border-radius:13px;background:color-mix(in srgb,var(--feature-accent) 4%,var(--card-background));
+}
+#dashboard .dashboard-feature-panel .empty-state>span{color:var(--feature-accent);font-size:1.25rem}
+#dashboard .dashboard-feature-panel .empty-state p{color:var(--text-muted);font-size:.7rem;line-height:1.5}
 
-.dashboard-panel .panel-heading h2 {
-    font-size: .98rem;
-    line-height: 1.35;
+@media(max-width:760px){
+    #dashboard .dashboard-grid>.dashboard-feature-panel{padding:18px;border-radius:16px}
+    #dashboard .dashboard-feature-panel>.panel-heading{margin-bottom:15px;padding-bottom:12px}
 }
-
-.dashboard-panel .panel-heading p {
-    margin: 4px 0 0;
-    font-size: .72rem;
-    line-height: 1.45;
+@media(max-width:440px){
+    #dashboard .dashboard-grid>.dashboard-feature-panel{padding:15px}
+    #dashboard .dashboard-feature-panel .panel-heading{gap:8px}
+    #dashboard .dashboard-feature-panel .panel-heading>a{padding:6px 8px;font-size:.62rem}
+    #dashboard .dashboard-feature-panel .today-schedule-overview,
+    #dashboard .dashboard-feature-panel .dashboard-todo-summary{gap:6px}
+    #dashboard .dashboard-feature-panel .today-schedule-stat,
+    #dashboard .dashboard-feature-panel .dashboard-todo-summary>div{padding:9px 6px}
+    #dashboard .dashboard-feature-panel .dashboard-assignment-item{grid-template-columns:7px minmax(0,1fr);gap:7px}
+    #dashboard .dashboard-feature-panel .dashboard-assignment-deadline{grid-column:2;align-items:flex-start;text-align:left}
+    #dashboard .dashboard-feature-panel .dashboard-action-level{display:none}
 }
-
-.dashboard-panel .panel-heading > a {
-    flex: 0 0 auto;
-    font-size: .7rem;
-    line-height: 1.2;
-}
-
-.dashboard-panel .today-schedule-overview,
-.dashboard-panel .dashboard-todo-summary {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    width: 100%;
-}
-
-.dashboard-panel .today-schedule-stat,
-.dashboard-panel .dashboard-todo-summary > div {
-    min-width: 0;
-    padding: 10px;
-}
-
-.dashboard-panel .today-schedule-stat strong,
-.dashboard-panel .dashboard-todo-summary strong {
-    font-size: 1rem;
-    line-height: 1.25;
-}
-
-.dashboard-panel .today-schedule-stat span,
-.dashboard-panel .dashboard-todo-summary span {
-    font-size: .64rem;
-    line-height: 1.35;
-}
-
-.dashboard-panel .today-class-item,
-.dashboard-panel .dashboard-assignment-item,
-.dashboard-panel .dashboard-action-row,
-.dashboard-panel .dashboard-todo-item {
-    box-sizing: border-box;
-    min-width: 0;
-    max-width: 100%;
-}
-
-.dashboard-panel .today-class-details,
-.dashboard-panel .dashboard-priority-content,
-.dashboard-panel .dashboard-todo-content,
-.dashboard-panel .dashboard-assignment-content {
-    flex: 1 1 0;
-    min-width: 0;
-}
-
-.dashboard-panel .today-class-title-row {
-    display: flex;
-    align-items: flex-start;
-    flex-wrap: wrap;
-    gap: 6px 8px;
-    min-width: 0;
-}
-
-.dashboard-panel .today-class-title-row h4,
-.dashboard-panel .dashboard-priority-content strong,
-.dashboard-panel .dashboard-todo-content strong {
-    min-width: 0;
-    font-size: .8rem;
-    line-height: 1.4;
-    overflow-wrap: anywhere;
-}
-
-.dashboard-panel .today-class-details p,
-.dashboard-panel .today-class-room,
-.dashboard-panel .today-class-timing,
-.dashboard-panel .dashboard-priority-deadline,
-.dashboard-panel .dashboard-todo-content span {
-    font-size: .68rem;
-    line-height: 1.45;
-}
-
-.dashboard-panel .today-class-status,
-.dashboard-panel .dashboard-action-level {
-    flex: 0 0 auto;
-    max-width: 100%;
-    font-size: .62rem;
-    line-height: 1.3;
-}
-
-.dashboard-panel .dashboard-action-insight,
-.dashboard-panel .dashboard-action-empty,
-.dashboard-panel .dashboard-assignment-empty,
-.dashboard-panel .today-schedule-empty {
-    box-sizing: border-box;
-    width: 100%;
-    min-width: 0;
-    padding: 14px;
-    gap: 10px;
-    font-size: .72rem;
-    line-height: 1.5;
-}
-
-.dashboard-panel .dashboard-action-empty strong,
-.dashboard-panel .dashboard-assignment-empty strong,
-.dashboard-panel .today-schedule-empty strong {
-    font-size: .8rem;
-    line-height: 1.4;
-}
-
-.dashboard-panel .dashboard-action-empty p,
-.dashboard-panel .dashboard-assignment-empty p,
-.dashboard-panel .today-schedule-empty p {
-    font-size: .7rem;
-    line-height: 1.5;
-}
-
-@media (max-width: 680px) {
-    .dashboard-panel {
-        min-height: 0;
-    }
-
-    .dashboard-panel .panel-heading {
-        gap: 8px;
-    }
-
-    .dashboard-panel .panel-heading > a {
-        padding: 6px 8px;
-    }
-}
-
-@media (max-width: 390px) {
-    .dashboard-panel .today-schedule-overview,
-    .dashboard-panel .dashboard-todo-summary {
-        gap: 6px;
-    }
-
-    .dashboard-panel .today-schedule-stat,
-    .dashboard-panel .dashboard-todo-summary > div {
-        padding: 8px 6px;
-    }
-}
-
-/* Dashboard content: use the Overdue Assignments row as the shared visual reference */
-#dashboard .dashboard-panel .dashboard-assignment-item,
-#dashboard .dashboard-panel .today-class-item,
-#dashboard .dashboard-panel .dashboard-priority-item,
-#dashboard .dashboard-panel .dashboard-todo-item {
-    display: flex; align-items: center; gap: 12px; width: 100%; min-width: 0;
-    min-height: 76px; margin: 0 0 9px; padding: 15px 16px; box-sizing: border-box;
-    border: 1px solid var(--border); border-radius: 12px; background: var(--card-background);
-    box-shadow: none; text-decoration: none;
-}
-#dashboard .dashboard-panel .dashboard-assignment-item:last-child,
-#dashboard .dashboard-panel .today-class-item:last-child,
-#dashboard .dashboard-panel .dashboard-priority-item:last-child,
-#dashboard .dashboard-panel .dashboard-todo-item:last-child { margin-bottom: 0; }
-#dashboard .dashboard-panel .dashboard-assignment-main,
-#dashboard .dashboard-panel .dashboard-assignment-deadline,
-#dashboard .dashboard-panel .today-class-details,
-#dashboard .dashboard-panel .dashboard-priority-content,
-#dashboard .dashboard-panel .dashboard-todo-content { flex: 1 1 0; min-width: 0; }
-#dashboard .dashboard-panel .dashboard-assignment-main strong,
-#dashboard .dashboard-panel .dashboard-priority-content strong,
-#dashboard .dashboard-panel .dashboard-todo-content strong,
-#dashboard .dashboard-panel .today-class-title-row h4 {
-    display: block; margin: 0 0 5px; color: var(--text); font-size: .82rem;
-    font-weight: 750; line-height: 1.4; overflow-wrap: anywhere;
-}
-#dashboard .dashboard-panel .dashboard-assignment-main > span,
-#dashboard .dashboard-panel .dashboard-assignment-deadline > span,
-#dashboard .dashboard-panel .dashboard-priority-deadline,
-#dashboard .dashboard-panel .dashboard-todo-content > span,
-#dashboard .dashboard-panel .today-class-details p,
-#dashboard .dashboard-panel .today-class-room,
-#dashboard .dashboard-panel .today-class-timing {
-    display: block; margin: 0; color: var(--text-muted); font-size: .7rem;
-    line-height: 1.45; overflow-wrap: anywhere;
-}
-#dashboard .dashboard-panel .dashboard-assignment-deadline { flex: 0 1 118px; text-align: right; }
-#dashboard .dashboard-panel .dashboard-assignment-deadline strong {
-    display: block; margin-bottom: 4px; font-size: .73rem; line-height: 1.35;
-}
-#dashboard .dashboard-panel .dashboard-assignment-indicator,
-#dashboard .dashboard-panel .dashboard-priority-dot,
-#dashboard .dashboard-panel .dashboard-todo-dot { flex: 0 0 10px; width: 10px; height: 10px; }
-#dashboard .dashboard-panel .dashboard-priority-item,
-#dashboard .dashboard-panel .dashboard-todo-item,
-#dashboard .dashboard-panel .today-class-item {
-    transition: border-color .18s ease, background .18s ease;
-}
-#dashboard .dashboard-panel .dashboard-priority-item:hover,
-#dashboard .dashboard-panel .dashboard-todo-item:hover,
-#dashboard .dashboard-panel .today-class-item:hover { border-color: var(--primary); transform: none; }
-#dashboard .dashboard-panel .dashboard-action-level {
-    flex: 0 0 auto; padding: 5px 9px; border: 1px solid var(--border);
-    border-radius: 999px; font-size: .65rem; line-height: 1.2;
-}
-#dashboard .dashboard-panel .dashboard-priority-complete,
-#dashboard .dashboard-panel .dashboard-todo-complete {
-    flex: 0 0 30px; width: 30px; height: 30px; margin: 0;
-    border: 1px solid var(--border); border-radius: 9px;
-    background: var(--background-light); font-size: .8rem;
-}
-#dashboard .dashboard-panel .dashboard-action-insight,
-#dashboard .dashboard-panel .dashboard-todo-summary,
-#dashboard .dashboard-panel .dashboard-todo-progress,
-#dashboard .dashboard-panel .dashboard-todo-nudge { width: 100%; min-width: 0; box-sizing: border-box; }
-@media (max-width: 560px) {
-    #dashboard .dashboard-panel .dashboard-assignment-item,
-    #dashboard .dashboard-panel .today-class-item,
-    #dashboard .dashboard-panel .dashboard-priority-item,
-    #dashboard .dashboard-panel .dashboard-todo-item {
-        align-items: flex-start; gap: 10px; min-height: 68px; padding: 12px;
-    }
-    #dashboard .dashboard-panel .dashboard-assignment-deadline { flex-basis: 96px; }
+@media(prefers-reduced-motion:reduce){
+    #dashboard .dashboard-grid>.dashboard-feature-panel,
+    #dashboard .dashboard-feature-panel *{transition:none!important}
 }
