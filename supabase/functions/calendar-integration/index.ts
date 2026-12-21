@@ -473,7 +473,7 @@ async function handleGoogleImport(userId: string, origin: string) {
 }
 
 
-async function handleGoogleExport(userId: string, origin: string) {
+async function handleGoogleExport(userId: string, origin: string, timeZone: string) {
   const accessToken = await getGoogleAccessToken(userId);
   const { data: preference, error: preferenceError } = await admin.from("calendar_sync_preferences")
     .select("export_categories").eq("user_id", userId).eq("provider", "google").maybeSingle();
@@ -500,7 +500,7 @@ async function handleGoogleExport(userId: string, origin: string) {
     const date = new Date(value);
     if (Number.isNaN(date.getTime())) return null;
     const parts = new Intl.DateTimeFormat("en-GB", {
-      timeZone: "Africa/Casablanca", year: "numeric", month: "2-digit", day: "2-digit",
+      timeZone, year: "numeric", month: "2-digit", day: "2-digit",
     }).formatToParts(date);
     const part = (type: string) => parts.find((item) => item.type === type)?.value ?? "";
     return `${part("year")}-${part("month")}-${part("day")}`;
@@ -593,7 +593,7 @@ async function handleGoogleExport(userId: string, origin: string) {
     if(error) throw error;
     const days=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
     const todayKey=dateOnly(new Date().toISOString());
-    if(!todayKey) throw new Error("Could not determine the current date in the Morocco time zone.");
+    if(!todayKey) throw new Error("Could not determine the current date in your time zone.");
     const today=new Date(todayKey+"T00:00:00Z");
     for(const entry of entries??[]){
       const start=timeValue(entry.start_time), end=timeValue(entry.end_time), weekday=days.indexOf(String(entry.day_of_week??""));
@@ -601,8 +601,8 @@ async function handleGoogleExport(userId: string, origin: string) {
       const offset=(weekday-today.getUTCDay()+7)%7;
       const firstDate=addDays(today.toISOString().slice(0,10),offset);
       const resource=makeResource(entry.title,"Class"+(entry.room?" · Room: "+entry.room:""));
-      resource.start={dateTime:firstDate+"T"+start,timeZone:"Africa/Casablanca"};
-      resource.end={dateTime:firstDate+"T"+end,timeZone:"Africa/Casablanca"};
+      resource.start={dateTime:firstDate+"T"+start,timeZone};
+      resource.end={dateTime:firstDate+"T"+end,timeZone};
       resource.recurrence=["RRULE:FREQ=WEEKLY;COUNT=52"];
       await writeSourceEvent("timetable","timetable",String(entry.id),resource);
     }
@@ -639,8 +639,8 @@ async function handleGoogleExport(userId: string, origin: string) {
       const date=dateOnly(session.study_date), start=timeValue(session.start_time), end=timeValue(session.end_time);
       if(!session.id||!date||!start||!end||end<=start){count("study_sessions","skipped");continue;}
       const resource=makeResource(session.title,session.description);
-      resource.start={dateTime:date+"T"+start,timeZone:"Africa/Casablanca"};
-      resource.end={dateTime:date+"T"+end,timeZone:"Africa/Casablanca"};
+      resource.start={dateTime:date+"T"+start,timeZone};
+      resource.end={dateTime:date+"T"+end,timeZone};
       await writeSourceEvent("study_sessions","study_session",String(session.id),resource);
     }
   }
@@ -810,7 +810,15 @@ Deno.serve(async (request) => {
 
     if (action === "export") {
       if (provider !== "google") return json({ error: "Outlook export is not available yet." }, 501, origin);
-      return await handleGoogleExport(user.id, origin);
+      const requestedTimeZone = typeof body.time_zone === "string" ? body.time_zone : "UTC";
+      let timeZone = "UTC";
+      try {
+        new Intl.DateTimeFormat("en", { timeZone: requestedTimeZone });
+        timeZone = requestedTimeZone;
+      } catch {
+        return json({ error: "The browser supplied an invalid time zone. Please refresh Student Hub and try again." }, 400, origin);
+      }
+      return await handleGoogleExport(user.id, origin, timeZone);
     }
 
     return json({ error: "Unsupported calendar integration action." }, 400, origin);
