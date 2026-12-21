@@ -3597,3 +3597,52 @@ select:focus-visible {
     .course-browse-toolbar, .courses-grid { grid-template-columns: 1fr; }
     .course-search-field { grid-column: auto; }
 }
+
+
+/* Assignment workspace refresh */
+.assignment-overview{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin:22px 0 25px}
+.assignment-stat-card{display:flex;align-items:center;gap:13px;min-width:0;padding:17px;border:1px solid var(--border);border-radius:14px;background:linear-gradient(145deg,var(--card-background),var(--background-light))}
+.assignment-stat-icon{display:grid;place-items:center;flex:0 0 39px;width:39px;height:39px;border-radius:12px;background:color-mix(in srgb,var(--primary) 11%,var(--background-light));color:var(--primary);font-size:1.15rem;font-weight:850}
+.assignment-stat-card>div{display:grid;gap:3px;min-width:0}
+.assignment-stat-card small{color:var(--text-muted);font-size:.68rem;font-weight:750}
+.assignment-stat-card strong{font-size:1.55rem;line-height:1.1;letter-spacing:-.04em}
+.assignment-stat-card>div>span{color:var(--text-muted);font-size:.65rem;line-height:1.35}
+.assignment-stat-card.is-warning .assignment-stat-icon{background:rgba(217,119,6,.11);color:#d97706}
+.assignment-stat-card.is-danger .assignment-stat-icon{background:rgba(220,38,38,.1);color:#dc2626}
+.assignment-stat-card.is-success .assignment-stat-icon{background:rgba(22,163,106,.1);color:#16a36a}
+.assignment-toolbar-enhanced{align-items:center;margin:0 0 15px}
+.assignment-total{font-size:.88rem}
+.assignment-total strong{font-size:1.05rem}
+.assignment-filter-summary{margin-top:4px;color:var(--text-muted);font-size:.73rem}
+.assignment-browse-toolbar{display:grid;grid-template-columns:minmax(220px,1.6fr) repeat(2,minmax(145px,.7fr));gap:11px;margin:0 0 20px}
+.assignment-search-field,.assignment-filter-field{min-width:0;border:1px solid var(--border);border-radius:10px;background:var(--card-background)}
+.assignment-search-field{display:flex;align-items:center;gap:10px;padding:0 13px}
+.assignment-search-field>span{color:var(--primary);font-size:1.25rem}
+.assignment-search-field input,.assignment-filter-field select{width:100%;min-width:0;padding:12px 0;border:0;outline:0;background:transparent;color:var(--text);font:inherit;font-size:.77rem}
+.assignment-search-field:focus-within,.assignment-filter-field:focus-within{border-color:var(--primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--primary) 10%,transparent)}
+.assignment-filter-field{display:block;padding:7px 12px 0}
+.assignment-filter-field>span{display:block;color:var(--text-muted);font-size:.62rem;font-weight:750;letter-spacing:.04em;text-transform:uppercase}
+.assignment-filter-field select{padding:3px 0 7px}
+.assignment-card-enhanced{padding:20px;border-radius:14px;transition:border-color var(--transition),transform var(--transition),box-shadow var(--transition)}
+.assignment-card-enhanced:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--primary) 45%,var(--border));box-shadow:0 10px 24px rgba(0,0,0,.08)}
+.assignment-card-enhanced.state-overdue{border-left:3px solid #dc2626}
+.assignment-card-enhanced.state-soon{border-left:3px solid #d97706}
+.assignment-card-enhanced.is-completed{opacity:.78}
+.assignment-card-title{align-items:flex-start}
+.assignment-title-copy{min-width:0}
+.assignment-title-copy h3{overflow-wrap:anywhere}
+.assignment-title-copy .assignment-course{margin-top:5px}
+.assignment-status.soon{background:rgba(217,119,6,.11);color:#b45309}
+.assignment-status.upcoming{background:color-mix(in srgb,var(--primary) 10%,transparent);color:var(--primary)}
+.assignment-status.no-date{background:var(--background-light);color:var(--text-muted)}
+.assignment-deadline-enhanced{display:flex;align-items:center;gap:8px}
+.assignment-deadline-enhanced>span:first-child{color:var(--primary);font-weight:800}
+.state-overdue .assignment-deadline-enhanced>span:first-child{color:#dc2626}
+.state-soon .assignment-deadline-enhanced>span:first-child{color:#d97706}
+.assignment-empty-state{display:flex;flex-direction:column;align-items:center;gap:10px;padding:44px 22px;border:1px dashed var(--border);border-radius:15px;background:color-mix(in srgb,var(--card-background) 75%,transparent);text-align:center}
+.assignment-empty-state>span{color:var(--primary);font-size:2rem}
+.assignment-empty-state h3{font-size:1rem}
+.assignment-empty-state p{max-width:440px;color:var(--text-muted);font-size:.8rem;line-height:1.6}
+.assignment-empty-state button{margin-top:5px}
+@media(max-width:850px){.assignment-overview{grid-template-columns:repeat(2,minmax(0,1fr))}.assignment-browse-toolbar{grid-template-columns:1fr 1fr}.assignment-search-field{grid-column:1/-1}}
+@media(max-width:560px){.assignment-overview{gap:9px}.assignment-stat-card{align-items:flex-start;gap:9px;padding:12px}.assignment-stat-icon{flex-basis:32px;width:32px;height:32px}.assignment-stat-card strong{font-size:1.3rem}.assignment-stat-card>div>span{font-size:.59rem}.assignment-toolbar-enhanced{align-items:flex-start;gap:12px}.assignment-toolbar-enhanced>.primary-button{white-space:nowrap;padding:10px 12px}.assignment-browse-toolbar{grid-template-columns:1fr}.assignment-search-field{grid-column:auto}.assignment-card-enhanced{padding:16px}.assignment-card-title{flex-direction:column}.assignment-card-actions{flex-wrap:wrap}.assignment-card-actions button{flex:1 1 auto}}
