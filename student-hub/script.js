@@ -103,6 +103,43 @@ function escapeHTML(value) {
     });
 }
 
+function dateKeyToDayNumber(value) {
+    const match = String(value ?? "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!match) return null;
+
+    const year = Number(match[1]);
+    const month = Number(match[2]);
+    const day = Number(match[3]);
+    const timestamp = Date.UTC(year, month - 1, day);
+    const date = new Date(timestamp);
+
+    if (
+        date.getUTCFullYear() !== year ||
+        date.getUTCMonth() !== month - 1 ||
+        date.getUTCDate() !== day
+    ) {
+        return null;
+    }
+
+    return Math.floor(timestamp / 86400000);
+}
+
+function formatDateOnly(value) {
+    if (!value) return "No date";
+
+    const dateKey = String(value).slice(0, 10);
+    if (dateKeyToDayNumber(dateKey) === null) return "Invalid date";
+
+    const [year, month, day] = dateKey.split("-").map(Number);
+    const date = new Date(year, month - 1, day, 12);
+
+    return date.toLocaleDateString("en-US", {
+        day: "numeric",
+        month: "short",
+        year: "numeric"
+    });
+}
+
 function formatDate(dateString) {
     if (!dateString) return "No date";
 
@@ -2317,29 +2354,22 @@ async function deleteTodoTask(id) {
 // ==========================================
 
 function renderDashboardAssignmentItem(assignment, now, todayKey, forceOverdue = false) {
-    const dueDate = assignment.due_date ? new Date(assignment.due_date) : null;
-    const validDueDate = dueDate && !Number.isNaN(dueDate.getTime());
-    const dueKey = validDueDate
-        ? [
-            dueDate.getFullYear(),
-            String(dueDate.getMonth() + 1).padStart(2, "0"),
-            String(dueDate.getDate()).padStart(2, "0")
-        ].join("-")
-        : "";
+    const dueKey = assignment.due_date ? String(assignment.due_date).slice(0, 10) : "";
+    const dueDay = dateKeyToDayNumber(dueKey);
+    const todayDay = dateKeyToDayNumber(todayKey);
+    const validDueDate = dueDay !== null && todayDay !== null;
     let statusClass = "no-deadline";
     let statusLabel = "No deadline";
 
-    if (forceOverdue || (validDueDate && dueKey < todayKey)) {
+    if (forceOverdue || (validDueDate && dueDay < todayDay)) {
         statusClass = "overdue";
         statusLabel = "Overdue";
     } else if (validDueDate) {
-        if (dueKey === todayKey) {
+        if (dueDay === todayDay) {
             statusClass = "due-today";
             statusLabel = "Due today";
         } else {
-            const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-            const dueStart = new Date(dueDate.getFullYear(), dueDate.getMonth(), dueDate.getDate());
-            const daysRemaining = Math.round((dueStart - todayStart) / 86400000);
+            const daysRemaining = dueDay - todayDay;
             statusClass = "upcoming";
             statusLabel = daysRemaining === 1 ? "Tomorrow" : "In " + daysRemaining + " days";
         }
@@ -2354,7 +2384,7 @@ function renderDashboardAssignmentItem(assignment, now, todayKey, forceOverdue =
             </span>
             <span class="dashboard-assignment-deadline">
                 <strong>${escapeHTML(statusLabel)}</strong>
-                <span>${validDueDate ? escapeHTML(formatDate(dueDate)) : "Set a due date"}</span>
+                <span>${validDueDate ? escapeHTML(formatDateOnly(dueKey)) : "Set a due date"}</span>
             </span>
         </a>
     `;
@@ -2855,11 +2885,18 @@ async function loadAssignments() {
 function getAssignmentDeadlineState(assignment, now = new Date()) {
     if (assignment.completed) return "completed";
     if (!assignment.due_date) return "no-date";
-    const due = new Date(assignment.due_date);
-    if (Number.isNaN(due.getTime())) return "no-date";
-    if (due < now) return "overdue";
-    const days = (due - now) / 86400000;
-    if (days <= 7) return "soon";
+
+    // Assignment deadlines come from a date-only input and are stored at UTC
+    // midnight. Compare calendar dates, not the midnight timestamp.
+    const dueKey = String(assignment.due_date).slice(0, 10);
+    const dueDay = dateKeyToDayNumber(dueKey);
+    const todayDay = dateKeyToDayNumber(localDateKey(now));
+
+    if (dueDay === null || todayDay === null) return "no-date";
+
+    const daysRemaining = dueDay - todayDay;
+    if (daysRemaining < 0) return "overdue";
+    if (daysRemaining <= 7) return "soon";
     return "upcoming";
 }
 
@@ -2957,7 +2994,7 @@ function renderAssignments() {
             upcoming: "Upcoming", "no-date": "No deadline"
         }[state];
         const deadlineLabel = assignment.due_date
-            ? formatDate(assignment.due_date)
+            ? formatDateOnly(assignment.due_date)
             : "No due date set";
         const deadlineIcon = state === "overdue" ? "!" : state === "soon" ? "◷" : "▦";
 
@@ -3501,9 +3538,13 @@ async function checkAcademicReminders() {
             ...(exams.data||[]).map(x=>({id:x.id,title:x.title,date:x.exam_date,type:"Exam"}))
         ];
         for(const event of events){
-            const due=new Date(event.date); if(Number.isNaN(due.getTime()))continue;
-            const dueDay=new Date(due.getFullYear(),due.getMonth(),due.getDate());
-            const days=Math.round((Date.UTC(dueDay.getFullYear(),dueDay.getMonth(),dueDay.getDate())-Date.UTC(today.getFullYear(),today.getMonth(),today.getDate()))/86400000);
+            const dueKey = event.type === "Assignment"
+                ? String(event.date || "").slice(0, 10)
+                : calendarDateKey(event.date);
+            const dueDay = dateKeyToDayNumber(dueKey);
+            const todayDay = dateKeyToDayNumber(localDateKey(today));
+            if (dueDay === null || todayDay === null) continue;
+            const days = dueDay - todayDay;
             if(days<0||!daysSelected.includes(days))continue;
             const eventKey=event.type.toLowerCase()+":"+event.id+":"+days+":"+localDateKey(today);
             const {data:existing,error:checkError}=await client.from("notification_logs").select("id").eq("user_id",user.id).eq("event_type",eventKey).eq("channel","browser").limit(1);
@@ -3746,8 +3787,8 @@ async function loadCalendarEvents() {
     });
 
     (studentData.assignments || []).filter(item => item.completed !== true).forEach(assignment => {
-        const dateKey = calendarDateKey(assignment.due_date);
-        if (!dateKey || dateKey < firstDate || dateKey > lastDate) return;
+        const dateKey = String(assignment.due_date || "").slice(0, 10);
+        if (dateKeyToDayNumber(dateKey) === null || dateKey < firstDate || dateKey > lastDate) return;
         events.push({
             id: "assignment:" + assignment.id,
             title: assignment.title,
