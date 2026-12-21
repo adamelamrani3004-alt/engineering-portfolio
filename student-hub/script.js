@@ -5970,6 +5970,151 @@ function initializeStudyAssistant() {
             : '<div class="assistant-empty-state"><strong>Your study pattern is not available yet.</strong><p>Complete and save a few study sessions in Study Planner. This review will then show your recent study time and consistency.</p></div>';
         showReview("Your study habits", markup);
     });
+
+    // Generative AI chat. Academic records are included only after explicit consent.
+    const chatForm = document.getElementById("assistant-chat-form");
+    const chatInput = document.getElementById("assistant-chat-message");
+    const shareContextCheckbox = document.getElementById("assistant-share-context");
+    const sendButton = document.getElementById("assistant-chat-send");
+    const chatStatus = document.getElementById("assistant-chat-status");
+
+    const buildApprovedAcademicContext = () => {
+        const limit = (items, count = 30) => (Array.isArray(items) ? items : []).slice(0, count);
+        const context = {
+            courses: limit(studentData.courses).map(item => ({
+                name: item.name || item.title || "Untitled course"
+            })),
+            assignments: limit(studentData.assignments).map(item => ({
+                title: item.title || "Untitled assignment",
+                due_date: item.due_date || null,
+                completed: item.completed === true,
+                course_id: item.course_id || null
+            })),
+            exams: limit(studentData.exams).map(item => ({
+                title: item.title || "Untitled exam",
+                exam_date: item.exam_date || null,
+                course_id: item.course_id || null
+            })),
+            timetable: limit(studentData.timetable, 50).map(item => ({
+                day: item.day_of_week || null,
+                start_time: item.start_time || null,
+                end_time: item.end_time || null,
+                course_id: item.course_id || null
+            })),
+            priorities: limit(priorityItems).map(item => ({
+                title: item.title || "Untitled priority",
+                priority: item.priority_level || null,
+                due_date: item.due_date || null,
+                completed: item.is_completed === true
+            })),
+            study_sessions: limit(studySessions, 50).map(item => ({
+                study_date: item.study_date || null,
+                start_time: item.start_time || null,
+                end_time: item.end_time || null,
+                completed: item.is_completed === true
+            })),
+            grades: limit(gradeEntries, 50).map(item => ({
+                course_id: item.course_id || null,
+                title: item.title || item.assessment_name || null,
+                grade: item.grade ?? item.score ?? null,
+                weight: item.weight ?? null
+            }))
+        };
+
+        return context;
+    };
+
+    chatForm?.addEventListener("submit", async event => {
+        event.preventDefault();
+
+        const message = (chatInput?.value || "").trim();
+        if (!message) {
+            if (chatStatus) chatStatus.textContent = "Enter a question first.";
+            chatInput?.focus();
+            return;
+        }
+
+        const client = getSupabaseClient();
+        if (!client) {
+            if (chatStatus) chatStatus.textContent = "The sign-in service is unavailable. Refresh and try again.";
+            return;
+        }
+
+        if (sendButton) {
+            sendButton.disabled = true;
+            sendButton.textContent = "Thinking...";
+        }
+        if (chatInput) chatInput.disabled = true;
+        if (shareContextCheckbox) shareContextCheckbox.disabled = true;
+        if (chatStatus) {
+            chatStatus.textContent = shareContextCheckbox?.checked
+                ? "Sending your question with the academic context you approved..."
+                : "Sending your question without academic records...";
+        }
+        setText("assistant-response-title", "Student Hub AI");
+        setText("assistant-response-status", "GENERATING");
+        out.textContent = "Preparing your answer...";
+
+        try {
+            const { data: { session }, error: sessionError } = await client.auth.getSession();
+            if (sessionError) throw sessionError;
+            if (!session?.access_token) {
+                throw new Error("Your session has expired. Please sign in again.");
+            }
+
+            const payload = { message };
+            if (shareContextCheckbox?.checked) {
+                payload.context = buildApprovedAcademicContext();
+            }
+
+            const response = await fetch(
+                "https://student-hub-ai.adamelamrani3004.workers.dev/",
+                {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "Authorization": "Bearer " + session.access_token
+                    },
+                    body: JSON.stringify(payload)
+                }
+            );
+
+            let result;
+            try {
+                result = await response.json();
+            } catch {
+                throw new Error("The AI service returned an unreadable response.");
+            }
+
+            if (!response.ok) {
+                throw new Error(result?.error || "The AI service could not answer right now.");
+            }
+            if (typeof result?.answer !== "string" || !result.answer.trim()) {
+                throw new Error("The AI service returned an empty answer.");
+            }
+
+            out.textContent = result.answer.trim();
+            setText("assistant-response-status", "AI RESPONSE");
+            if (chatStatus) {
+                chatStatus.textContent = payload.context
+                    ? "Answered. Academic context was shared for this request only."
+                    : "Answered. No academic records were shared.";
+            }
+            if (chatInput) chatInput.value = "";
+            out.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        } catch (error) {
+            out.textContent = error?.message || "Something went wrong while contacting the AI service.";
+            setText("assistant-response-status", "NOT SENT");
+            if (chatStatus) chatStatus.textContent = "The request could not be completed. Your academic records were not changed.";
+        } finally {
+            if (sendButton) {
+                sendButton.disabled = false;
+                sendButton.textContent = "Ask AI";
+            }
+            if (chatInput) chatInput.disabled = false;
+            if (shareContextCheckbox) shareContextCheckbox.disabled = false;
+        }
+    });
 }
 
 /* ==========================================
