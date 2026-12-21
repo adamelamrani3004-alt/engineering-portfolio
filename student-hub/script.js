@@ -595,34 +595,70 @@ async function loadTimetable() {
     }
 }
 
+function getTimetableDurationMinutes(entry) {
+    const toMinutes = value => {
+        if (!value || !/^\d{2}:\d{2}/.test(value)) return null;
+        const parts = value.split(":").map(Number);
+        return parts[0] * 60 + parts[1];
+    };
+    const start = toMinutes(entry.start_time);
+    const end = toMinutes(entry.end_time);
+    return start === null || end === null || end <= start ? 0 : end - start;
+}
+
 function renderTimetable() {
     const container = document.getElementById("timetable-week");
     const count = document.getElementById("timetable-entry-count");
     if (!container) return;
 
-    const entries = studentData.timetable || [];
+    const entries = Array.isArray(studentData.timetable) ? studentData.timetable : [];
+    const dayFilter = document.getElementById("timetable-day-filter")?.value || "all";
+    const today = new Date().toLocaleDateString("en-US", { weekday: "long" });
+    const setText = (id, value) => {
+        const element = document.getElementById(id);
+        if (element) element.textContent = value;
+    };
+
+    const teachingDays = timetableDays.filter(day => entries.some(entry => entry.day_of_week === day));
+    const minutes = entries.reduce((total, entry) => total + getTimetableDurationMinutes(entry), 0);
+    const busiest = timetableDays.map(day => ({
+        day,
+        count: entries.filter(entry => entry.day_of_week === day).length
+    })).sort((a, b) => b.count - a.count)[0];
+
+    setText("timetable-weekly-count", entries.length);
+    setText("timetable-weekly-hours", minutes ? (Math.floor(minutes / 60) + "h" + (minutes % 60 ? " " + (minutes % 60) + "m" : "")) : "0h");
+    setText("timetable-teaching-days", teachingDays.length + " / 7");
+    setText("timetable-busiest-day", busiest && busiest.count ? busiest.day.slice(0, 3) : "—");
     if (count) count.textContent = entries.length;
 
-    if (entries.length === 0) {
+    const summary = document.getElementById("timetable-view-summary");
+    if (summary) summary.textContent = dayFilter === "all"
+        ? teachingDays.length + " teaching days · " + entries.length + " classes scheduled this week."
+        : "Showing your " + dayFilter + " schedule.";
+
+    if (!entries.length) {
         container.innerHTML = `
-            <div class="empty-state">
-                <span>▦</span>
-                <p>No classes scheduled yet.</p>
-                <span>Add your first class to build your weekly timetable.</span>
-            </div>
-        `;
+            <div class="timetable-empty-state">
+                <span>▦</span><h3>Your week is ready to be planned</h3>
+                <p>Add your classes once and keep your weekly schedule organized in one place.</p>
+                <button type="button" class="primary-button" id="timetable-empty-add">+ Add your first class</button>
+            </div>`;
+        document.getElementById("timetable-empty-add")?.addEventListener("click", () => document.getElementById("add-timetable-entry-button")?.click());
         return;
     }
 
-    container.innerHTML = timetableDays.map(day => {
+    const visibleDays = dayFilter === "all" ? timetableDays : [dayFilter];
+    container.innerHTML = visibleDays.map(day => {
         const dayEntries = entries
             .filter(entry => entry.day_of_week === day)
             .sort((a, b) => String(a.start_time).localeCompare(String(b.start_time)));
+        const isToday = day === today;
 
         return `
-            <section class="timetable-day">
+            <section class="timetable-day ${isToday ? "is-today" : ""} ${dayEntries.length ? "has-classes" : "is-free-day"}">
                 <div class="timetable-day-heading">
-                    <h3>${day}</h3>
+                    <div class="timetable-day-title"><h3>${day}</h3>${isToday ? '<span class="timetable-today-badge">Today</span>' : ""}</div>
                     <span>${dayEntries.length} ${dayEntries.length === 1 ? "class" : "classes"}</span>
                 </div>
                 ${dayEntries.length ? dayEntries.map(entry => `
@@ -648,7 +684,7 @@ function renderTimetable() {
                             `}
                         </div>
                     </article>
-                `).join("") : '<p class="timetable-no-classes">No classes</p>'}
+                `).join("") : '<p class="timetable-no-classes">No classes scheduled — this day is free.</p>'}
             </section>
         `;
     }).join("");
@@ -700,6 +736,9 @@ function initializeTimetableForm() {
 
     populateTimetableCourses();
     renderTimetableDaySchedules();
+
+    const dayFilter = document.getElementById("timetable-day-filter");
+    if (dayFilter) dayFilter.addEventListener("change", renderTimetable);
 
     if (addButton) {
         addButton.addEventListener("click", () => {
