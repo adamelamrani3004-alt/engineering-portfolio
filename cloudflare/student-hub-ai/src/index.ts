@@ -156,9 +156,10 @@ export default {
       "If the question is unrelated to studying, briefly explain that you are designed to help with academic work."
     ].join(" ");
 
-    const userPrompt = contextText
-      ? "Student question:\n" + body.message.trim() + "\n\nAcademic context shared for this request (JSON):\n" + contextText
-      : body.message.trim();
+    if (contextText && history.length) {
+      const lastIndex = history.length - 1;
+      history[lastIndex].content += "\n\nAcademic context shared for this request (JSON):\n" + contextText;
+    }
 
     try {
       const result = await env.AI.run(MODEL, {
