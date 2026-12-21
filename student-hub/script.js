@@ -2413,53 +2413,131 @@ async function loadAssignments() {
     }
 }
 
+function getAssignmentDeadlineState(assignment, now = new Date()) {
+    if (assignment.completed) return "completed";
+    if (!assignment.due_date) return "no-date";
+    const due = new Date(assignment.due_date);
+    if (Number.isNaN(due.getTime())) return "no-date";
+    if (due < now) return "overdue";
+    const days = (due - now) / 86400000;
+    if (days <= 7) return "soon";
+    return "upcoming";
+}
+
 function renderAssignments() {
     const container = document.getElementById("assignments-list");
     const count = document.getElementById("assignment-list-count");
     if (!container) return;
 
-    if (count) count.textContent = studentData.assignments.length;
+    const assignments = Array.isArray(studentData.assignments) ? studentData.assignments : [];
+    const now = new Date();
+    const open = assignments.filter(item => !item.completed);
+    const overdue = open.filter(item => getAssignmentDeadlineState(item, now) === "overdue");
+    const soon = open.filter(item => getAssignmentDeadlineState(item, now) === "soon");
+    const completed = assignments.filter(item => item.completed);
+    const setText = (id, value) => {
+        const element = document.getElementById(id);
+        if (element) element.textContent = value;
+    };
 
-    if (studentData.assignments.length === 0) {
-        container.innerHTML = `
-            <div class="empty-state">
-                <span>✓</span>
-                <p>No assignments yet.</p>
-                <span>Add your first assignment to keep track of deadlines.</span>
-            </div>
-        `;
-        return;
-    }
+    setText("assignment-open-count", open.length);
+    setText("assignment-soon-count", soon.length);
+    setText("assignment-overdue-count", overdue.length);
+    setText("assignment-completed-count", completed.length);
+    if (count) count.textContent = assignments.length;
 
-    const sorted = [...studentData.assignments].sort((a, b) => {
-        if (a.completed !== b.completed) return a.completed ? 1 : -1;
+    const search = (document.getElementById("assignment-search")?.value || "").trim().toLowerCase();
+    const status = document.getElementById("assignment-status-filter")?.value || "all";
+    const sort = document.getElementById("assignment-sort")?.value || "due";
+
+    let visible = assignments.filter(item => {
+        const state = getAssignmentDeadlineState(item, now);
+        const searchable = [item.title, item.description, getCourseName(item.course_id)]
+            .filter(Boolean).join(" ").toLowerCase();
+        const matchesSearch = !search || searchable.includes(search);
+        const matchesStatus =
+            status === "all" ||
+            (status === "open" && !item.completed) ||
+            (status === "completed" && item.completed) ||
+            (status === "overdue" && state === "overdue") ||
+            (status === "soon" && state === "soon") ||
+            (status === "no-date" && state === "no-date");
+        return matchesSearch && matchesStatus;
+    });
+
+    visible.sort((a, b) => {
+        if (sort === "title") return String(a.title || "").localeCompare(String(b.title || ""));
+        if (sort === "recent") return new Date(b.created_at || 0) - new Date(a.created_at || 0);
+        const stateOrder = { overdue: 0, soon: 1, upcoming: 2, "no-date": 3, completed: 4 };
+        const aState = getAssignmentDeadlineState(a, now);
+        const bState = getAssignmentDeadlineState(b, now);
+        if (stateOrder[aState] !== stateOrder[bState]) return stateOrder[aState] - stateOrder[bState];
         return new Date(a.due_date || "9999-12-31") - new Date(b.due_date || "9999-12-31");
     });
 
-    container.innerHTML = sorted.map(assignment => {
-        const dueDate = assignment.due_date ? new Date(assignment.due_date) : null;
-        const overdue = dueDate && dueDate < new Date() && !assignment.completed;
+    const summary = document.getElementById("assignment-filter-summary");
+    if (summary) {
+        summary.textContent = search || status !== "all"
+            ? `Showing ${visible.length} of ${assignments.length} assignments.`
+            : `${open.length} still open · ${completed.length} completed.`;
+    }
+
+    if (!assignments.length) {
+        container.innerHTML = `
+            <div class="assignment-empty-state">
+                <span>✓</span><h3>Your assignment list is clear</h3>
+                <p>Add coursework, project submissions and other academic deadlines here.</p>
+                <button type="button" class="primary-button" id="assignment-empty-add">+ Add your first assignment</button>
+            </div>`;
+        const emptyAdd = document.getElementById("assignment-empty-add");
+        if (emptyAdd) emptyAdd.addEventListener("click", () => document.getElementById("add-assignment-button")?.click());
+        return;
+    }
+
+    if (!visible.length) {
+        container.innerHTML = `
+            <div class="assignment-empty-state">
+                <span>⌕</span><h3>No matching assignments</h3>
+                <p>Try another search or change the selected status filter.</p>
+                <button type="button" class="secondary-button" id="assignment-clear-filters">Clear filters</button>
+            </div>`;
+        document.getElementById("assignment-clear-filters")?.addEventListener("click", () => {
+            const searchInput = document.getElementById("assignment-search");
+            const statusSelect = document.getElementById("assignment-status-filter");
+            if (searchInput) searchInput.value = "";
+            if (statusSelect) statusSelect.value = "all";
+            renderAssignments();
+        });
+        return;
+    }
+
+    container.innerHTML = visible.map(assignment => {
+        const state = getAssignmentDeadlineState(assignment, now);
+        const statusLabel = {
+            completed: "Completed", overdue: "Overdue", soon: "Due soon",
+            upcoming: "Upcoming", "no-date": "No deadline"
+        }[state];
+        const deadlineLabel = assignment.due_date
+            ? formatDate(assignment.due_date)
+            : "No due date set";
+        const deadlineIcon = state === "overdue" ? "!" : state === "soon" ? "◷" : "▦";
 
         return `
-            <article class="assignment-card ${assignment.completed ? "is-completed" : ""}">
+            <article class="assignment-card assignment-card-enhanced ${assignment.completed ? "is-completed" : ""} state-${state}">
                 <div class="assignment-card-main">
                     <div class="assignment-card-title">
-                        <h3>${escapeHTML(assignment.title)}</h3>
-                        <span class="assignment-status ${assignment.completed ? "completed" : overdue ? "overdue" : "pending"}">
-                            ${assignment.completed ? "Completed" : overdue ? "Overdue" : "Pending"}
-                        </span>
+                        <div class="assignment-title-copy"><h3>${escapeHTML(assignment.title)}</h3><p class="assignment-course">${escapeHTML(getCourseName(assignment.course_id))}</p></div>
+                        <span class="assignment-status ${state}">${statusLabel}</span>
                     </div>
-                    <p class="assignment-course">${escapeHTML(getCourseName(assignment.course_id))}</p>
                     ${assignment.description ? `<p class="assignment-description">${escapeHTML(assignment.description)}</p>` : ""}
-                    <p class="assignment-deadline">Due: ${formatDate(assignment.due_date)}</p>
+                    <p class="assignment-deadline assignment-deadline-enhanced"><span aria-hidden="true">${deadlineIcon}</span><span>Due: ${escapeHTML(deadlineLabel)}</span></p>
                 </div>
                 <div class="assignment-card-actions">
-                    <button type="button" class="secondary-button toggle-assignment" data-id="${escapeHTML(assignment.id)}">${assignment.completed ? "Mark pending" : "Mark complete"}</button>
+                    <button type="button" class="secondary-button toggle-assignment" data-id="${escapeHTML(assignment.id)}">${assignment.completed ? "Reopen" : "Mark complete"}</button>
                     <button type="button" class="secondary-button edit-assignment" data-id="${escapeHTML(assignment.id)}">Edit</button>
                     <button type="button" class="secondary-button delete-assignment" data-id="${escapeHTML(assignment.id)}">Delete</button>
                 </div>
-            </article>
-        `;
+            </article>`;
     }).join("");
 }
 
@@ -2471,6 +2549,11 @@ function initializeAssignmentForm() {
     if (!form) return;
 
     populateAssignmentCourses();
+
+    ["assignment-search", "assignment-status-filter", "assignment-sort"].forEach(id => {
+        const control = document.getElementById(id);
+        if (control) control.addEventListener(id === "assignment-search" ? "input" : "change", renderAssignments);
+    });
 
     if (addButton) {
         addButton.addEventListener("click", () => {
