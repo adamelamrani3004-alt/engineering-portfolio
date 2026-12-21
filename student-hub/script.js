@@ -4138,48 +4138,160 @@ function resetNoteForm(){const f=document.getElementById("note-form");if(!f)retu
 async function saveNote(e){e.preventDefault();const b=document.getElementById("save-note-button");b.disabled=true;try{const u=await getCurrentUser(),id=document.getElementById("note-id").value;const p={user_id:u.id,course_id:document.getElementById("note-course").value||null,title:document.getElementById("note-title").value.trim(),category:document.getElementById("note-category").value,content:document.getElementById("note-content").value.trim(),updated_at:new Date().toISOString()};if(!p.title||!p.content)throw Error("Enter a title and some note content.");const q=id?getSupabaseClient().from("notes").update(p).eq("id",id).eq("user_id",u.id):getSupabaseClient().from("notes").insert(p);const {error}=await q;if(error)throw error;resetNoteForm();showMessage(document.getElementById("notes-message"),id?"Note updated.":"Note saved.");await loadNotes();}catch(e){showMessage(document.getElementById("notes-message"),e.message,"error");}finally{b.disabled=false;}}
 async function handleNoteAction(e){const b=e.target.closest("[data-note-action]");if(!b)return;const n=userNotes.find(x=>String(x.id)===b.dataset.id);if(!n)return;if(b.dataset.noteAction==="edit"){document.getElementById("note-id").value=n.id;document.getElementById("note-title").value=n.title||"";document.getElementById("note-course").value=n.course_id||"";document.getElementById("note-category").value=n.category||"Lecture";document.getElementById("note-content").value=n.content||"";document.getElementById("note-form-title").textContent="Edit Note";document.getElementById("save-note-button").textContent="Update Note";document.getElementById("note-form").hidden=false;return;}if(!confirm("Delete this note?"))return;try{const u=await getCurrentUser();const {error}=await getSupabaseClient().from("notes").delete().eq("id",n.id).eq("user_id",u.id);if(error)throw error;await loadNotes();showMessage(document.getElementById("notes-message"),"Note deleted.");}catch(e){showMessage(document.getElementById("notes-message"),e.message,"error");}}
 function initializeNotes(){document.getElementById("add-note-button")?.addEventListener("click",()=>{resetNoteForm();document.getElementById("note-form").hidden=false;});document.getElementById("cancel-note-button")?.addEventListener("click",resetNoteForm);document.getElementById("note-form")?.addEventListener("submit",saveNote);document.getElementById("notes-list")?.addEventListener("click",handleNoteAction);document.getElementById("notes-search")?.addEventListener("input",e=>{noteSearchTerm=e.target.value.trim().toLowerCase();renderNotes();});}
-async function loadProjects(){try{const u=await getCurrentUser();const {data,error}=await getSupabaseClient().from("projects").select("*").eq("user_id",u.id).order("created_at",{ascending:false});if(error)throw error;userProjects=data||[];renderProjects();renderAnalytics();}catch(e){showMessage(document.getElementById("project-message"),"Could not load projects: "+e.message,"error");}}
-function renderProjects() {
-    const container = document.getElementById("projects-list");
-    if (!container) return;
-
-    const count = document.getElementById("project-count");
-    if (count) count.textContent = userProjects.length;
-
-    const courseNames = new Map(
-        studentData.courses.map(course => [String(course.id), course.name])
-    );
-
-    container.innerHTML = userProjects.length ? userProjects.map(project => {
-        const progress = Math.max(0, Math.min(100, Number(project.progress || 0)));
-        const courseName = project.course_id
-            ? (courseNames.get(String(project.course_id)) || "Course")
-            : "Personal project";
-
+let userProjectTasks = [];
+async function loadProjects(){
+    try {
+        const u=await getCurrentUser();
+        const [{data:projects,error:projectError},{data:tasks,error:taskError}]=await Promise.all([
+            getSupabaseClient().from("projects").select("*").eq("user_id",u.id).order("created_at",{ascending:false}),
+            getSupabaseClient().from("project_tasks").select("*").eq("user_id",u.id).order("position",{ascending:true}).order("created_at",{ascending:true})
+        ]);
+        if(projectError) throw projectError;
+        if(taskError) throw taskError;
+        userProjects=projects||[];
+        userProjectTasks=tasks||[];
+        syncProjectProgressFromTasks();
+        renderProjects();
+        renderAnalytics();
+    } catch(e) {
+        showMessage(document.getElementById("project-message"),"Could not load projects: "+e.message,"error");
+    }
+}
+function getTasksForProject(projectId){return userProjectTasks.filter(task=>String(task.project_id)===String(projectId));}
+function getProjectTaskProgress(projectId){
+    const tasks=getTasksForProject(projectId);
+    if(!tasks.length) return null;
+    return Math.round(tasks.filter(task=>task.is_completed).length/tasks.length*100);
+}
+function syncProjectProgressFromTasks(){
+    userProjects=userProjects.map(project=>{
+        const progress=getProjectTaskProgress(project.id);
+        return progress===null?project:{...project,progress,status:progress===100?"completed":(project.status==="completed"?"in_progress":project.status)};
+    });
+}
+function renderProjectOverview(){
+    const total=userProjectTasks.length,done=userProjectTasks.filter(task=>task.is_completed).length;
+    const open=document.getElementById("project-open-task-count"),completed=document.getElementById("project-done-task-count");
+    const progress=document.getElementById("project-overall-progress");
+    if(open)open.textContent=String(total-done);
+    if(completed)completed.textContent=String(done);
+    if(progress)progress.textContent=total?Math.round(done/total*100)+"%":"0%";
+}
+function renderProjects(){
+    const container=document.getElementById("projects-list");
+    if(!container)return;
+    const count=document.getElementById("project-count");
+    if(count)count.textContent=userProjects.length;
+    renderProjectOverview();
+    const courseNames=new Map(studentData.courses.map(course=>[String(course.id),course.name]));
+    container.innerHTML=userProjects.length?userProjects.map(project=>{
+        const tasks=getTasksForProject(project.id);
+        const done=tasks.filter(task=>task.is_completed).length;
+        const progress=getProjectTaskProgress(project.id)??Math.max(0,Math.min(100,Number(project.progress||0)));
+        const courseName=project.course_id?(courseNames.get(String(project.course_id))||"Course"):"Personal project";
         return `
-            <article class="project-card">
-                <div class="project-card-top">
-                    <span class="project-status ${escapeHTML(project.status || "planned")}">${escapeHTML((project.status || "planned").replace("_", " "))}</span>
-                    <span class="project-priority">${escapeHTML(project.priority || "medium")} priority</span>
-                </div>
+            <article class="project-card project-work-card" data-project-card="${escapeHTML(project.id)}">
+                <div class="project-card-top"><span class="project-status ${escapeHTML(project.status||"planned")}">${escapeHTML((project.status||"planned").replace("_"," "))}</span><span class="project-priority">${escapeHTML(project.priority||"medium")} priority</span></div>
                 <h3>${escapeHTML(project.title)}</h3>
-                <p class="project-meta">${escapeHTML(courseName)}</p>
-                <p class="project-description">${escapeHTML(project.description || "No description added.")}</p>
-                <p class="project-meta">${project.due_date ? "Target " + escapeHTML(formatDate(project.due_date)) : "No target date"}</p>
-                <div class="project-progress-label"><span>Progress</span><strong>${progress}%</strong></div>
+                <p class="project-meta">${escapeHTML(courseName)} · ${tasks.length} tasks</p>
+                <p class="project-description">${escapeHTML(project.description||"Add a short description of the result you want to achieve.")}</p>
+                <div class="project-progress-label"><span>Project progress</span><strong>${progress}%</strong></div>
                 <div class="project-progress-track"><span style="width:${progress}%"></span></div>
+                <p class="project-task-summary">${tasks.length?done+" of "+tasks.length+" tasks completed":"Start by adding the first task to break this project down."}${project.due_date?" · Target "+escapeHTML(formatDate(project.due_date)):""}</p>
+                <div class="project-checklist">
+                    <div class="project-checklist-heading"><div><h4>Project checklist</h4><span>Small steps make big projects manageable.</span></div><strong>${done}/${tasks.length}</strong></div>
+                    <div class="project-task-list">
+                        ${tasks.length?tasks.map(task=>`
+                            <div class="project-task-row ${task.is_completed?"is-complete":""}">
+                                <label class="project-task-check"><input type="checkbox" data-project-task-toggle="${escapeHTML(task.id)}" ${task.is_completed?"checked":""}><span></span></label>
+                                <div class="project-task-copy"><strong>${escapeHTML(task.title)}</strong>${task.due_date?"<small>Due "+escapeHTML(formatDate(task.due_date))+"</small>":""}</div>
+                                <button type="button" class="project-task-delete" data-project-task-delete="${escapeHTML(task.id)}" aria-label="Delete task">×</button>
+                            </div>`).join(""):'<p class="project-no-tasks">No tasks yet. Add the first small step below.</p>'}
+                    </div>
+                    <form class="project-add-task-form" data-project-task-form="${escapeHTML(project.id)}">
+                        <input name="task_title" maxlength="180" placeholder="Add a task (e.g. Research similar projects)" aria-label="New task" required>
+                        <input name="task_due_date" type="date" aria-label="Task deadline">
+                        <button type="submit" class="primary-button">Add task</button>
+                    </form>
+                </div>
                 <div class="project-actions">
-                    <button type="button" class="secondary-button" data-project-action="edit" data-id="${escapeHTML(project.id)}">Edit</button>
+                    <button type="button" class="secondary-button" data-project-action="edit" data-id="${escapeHTML(project.id)}">Edit project</button>
                     <button type="button" class="danger-button" data-project-action="delete" data-id="${escapeHTML(project.id)}">Delete</button>
                 </div>
-            </article>
-        `;
-    }).join("") : '<div class="empty-state"><p>Your projects will appear here.</p></div>';
+            </article>`;
+    }).join(""):'<div class="empty-state project-empty-state"><span>◇</span><p>No projects yet. Create one and turn it into a checklist of achievable tasks.</p></div>';
 }
-function resetProjectForm(){const f=document.getElementById("project-form");f.reset();document.getElementById("project-id").value="";document.getElementById("project-progress").value=0;document.getElementById("project-form-title").textContent="New Project";document.getElementById("save-project-button").textContent="Save Project";f.hidden=true;}
-async function saveProject(e){e.preventDefault();const b=document.getElementById("save-project-button");b.disabled=true;try{const u=await getCurrentUser(),id=document.getElementById("project-id").value,progress=Number(document.getElementById("project-progress").value),status=document.getElementById("project-status").value;if(!Number.isInteger(progress)||progress<0||progress>100)throw Error("Progress must be between 0 and 100.");const p={user_id:u.id,course_id:document.getElementById("project-course").value||null,title:document.getElementById("project-title").value.trim(),description:document.getElementById("project-description").value.trim()||null,status,priority:document.getElementById("project-priority").value,progress:status==="completed"?100:progress,due_date:document.getElementById("project-due-date").value||null,updated_at:new Date().toISOString()};if(!p.title)throw Error("Enter a project title.");const q=id?getSupabaseClient().from("projects").update(p).eq("id",id).eq("user_id",u.id):getSupabaseClient().from("projects").insert(p);const {error}=await q;if(error)throw error;resetProjectForm();await loadProjects();showMessage(document.getElementById("project-message"),id?"Project updated.":"Project created.");}catch(e){showMessage(document.getElementById("project-message"),e.message,"error");}finally{b.disabled=false;}}
-async function handleProjectAction(e){const b=e.target.closest("[data-project-action]");if(!b)return;const p=userProjects.find(x=>String(x.id)===b.dataset.id);if(!p)return;if(b.dataset.projectAction==="edit"){for(const [id,value] of [["project-id",p.id],["project-title",p.title],["project-course",p.course_id||""],["project-status",p.status||"planned"],["project-priority",p.priority||"medium"],["project-progress",p.progress||0],["project-due-date",p.due_date||""],["project-description",p.description||""]])document.getElementById(id).value=value;document.getElementById("project-form-title").textContent="Edit Project";document.getElementById("save-project-button").textContent="Update Project";document.getElementById("project-form").hidden=false;return;}if(!confirm("Delete this project?"))return;try{const u=await getCurrentUser();const {error}=await getSupabaseClient().from("projects").delete().eq("id",p.id).eq("user_id",u.id);if(error)throw error;await loadProjects();}catch(e){showMessage(document.getElementById("project-message"),e.message,"error");}}
-function initializeProjects(){document.getElementById("add-project-button")?.addEventListener("click",()=>{resetProjectForm();document.getElementById("project-form").hidden=false;});document.getElementById("cancel-project-button")?.addEventListener("click",resetProjectForm);document.getElementById("project-form")?.addEventListener("submit",saveProject);document.getElementById("projects-list")?.addEventListener("click",handleProjectAction);}
+function resetProjectForm(){
+    const f=document.getElementById("project-form");if(!f)return;
+    f.reset();document.getElementById("project-id").value="";document.getElementById("project-progress").value=0;
+    document.getElementById("project-form-title").textContent="New Project";
+    document.getElementById("save-project-button").textContent="Save Project";f.hidden=true;
+}
+async function saveProject(e){
+    e.preventDefault();const b=document.getElementById("save-project-button");b.disabled=true;
+    try{
+        const u=await getCurrentUser(),id=document.getElementById("project-id").value;
+        const progress=Number(document.getElementById("project-progress").value),status=document.getElementById("project-status").value;
+        if(!Number.isInteger(progress)||progress<0||progress>100)throw Error("Progress must be between 0 and 100.");
+        const p={user_id:u.id,course_id:document.getElementById("project-course").value||null,title:document.getElementById("project-title").value.trim(),description:document.getElementById("project-description").value.trim()||null,status,priority:document.getElementById("project-priority").value,progress:status==="completed"?100:progress,due_date:document.getElementById("project-due-date").value||null,updated_at:new Date().toISOString()};
+        if(!p.title)throw Error("Enter a project title.");
+        const q=id?getSupabaseClient().from("projects").update(p).eq("id",id).eq("user_id",u.id):getSupabaseClient().from("projects").insert(p);
+        const {error}=await q;if(error)throw error;
+        resetProjectForm();await loadProjects();showMessage(document.getElementById("project-message"),id?"Project updated.":"Project created. Add your first task to get started.");
+    }catch(e){showMessage(document.getElementById("project-message"),e.message,"error");}
+    finally{b.disabled=false;}
+}
+async function handleProjectAction(e){
+    const editDelete=e.target.closest("[data-project-action]");
+    if(editDelete){
+        const p=userProjects.find(x=>String(x.id)===editDelete.dataset.id);if(!p)return;
+        if(editDelete.dataset.projectAction==="edit"){
+            for(const [id,value] of [["project-id",p.id],["project-title",p.title],["project-course",p.course_id||""],["project-status",p.status||"planned"],["project-priority",p.priority||"medium"],["project-progress",p.progress||0],["project-due-date",p.due_date||""],["project-description",p.description||""]])document.getElementById(id).value=value;
+            document.getElementById("project-form-title").textContent="Edit Project";
+            document.getElementById("save-project-button").textContent="Update Project";
+            document.getElementById("project-form").hidden=false;
+            document.getElementById("project-form").scrollIntoView({behavior:"smooth",block:"start"});return;
+        }
+        if(!confirm("Delete this project and its checklist tasks?"))return;
+        try{const u=await getCurrentUser();const {error}=await getSupabaseClient().from("projects").delete().eq("id",p.id).eq("user_id",u.id);if(error)throw error;await loadProjects();}
+        catch(err){showMessage(document.getElementById("project-message"),err.message,"error");}
+        return;
+    }
+    const taskDelete=e.target.closest("[data-project-task-delete]");
+    if(taskDelete){
+        try{const u=await getCurrentUser();const {error}=await getSupabaseClient().from("project_tasks").delete().eq("id",taskDelete.dataset.projectTaskDelete).eq("user_id",u.id);if(error)throw error;await loadProjects();}
+        catch(err){showMessage(document.getElementById("project-message"),err.message,"error");}
+        return;
+    }
+    const taskToggle=e.target.closest("[data-project-task-toggle]");
+    if(taskToggle){
+        taskToggle.disabled=true;
+        try{const u=await getCurrentUser();const {error}=await getSupabaseClient().from("project_tasks").update({is_completed:taskToggle.checked,completed_at:taskToggle.checked?new Date().toISOString():null,updated_at:new Date().toISOString()}).eq("id",taskToggle.dataset.projectTaskToggle).eq("user_id",u.id);if(error)throw error;await loadProjects();}
+        catch(err){taskToggle.disabled=false;taskToggle.checked=!taskToggle.checked;showMessage(document.getElementById("project-message"),err.message,"error");}
+    }
+}
+async function addProjectTask(e){
+    const form=e.target.closest("[data-project-task-form]");if(!form)return;
+    e.preventDefault();const button=form.querySelector('button[type="submit"]');button.disabled=true;
+    try{
+        const u=await getCurrentUser(),title=form.elements.task_title.value.trim();
+        if(!title)throw Error("Enter a task name.");
+        const projectId=form.dataset.projectTaskForm;
+        const existing=getTasksForProject(projectId);
+        const {error}=await getSupabaseClient().from("project_tasks").insert({user_id:u.id,project_id:projectId,title,due_date:form.elements.task_due_date.value||null,position:existing.length});
+        if(error)throw error;
+        await loadProjects();
+    }catch(err){showMessage(document.getElementById("project-message"),err.message,"error");}
+    finally{button.disabled=false;}
+}
+function initializeProjects(){
+    document.getElementById("add-project-button")?.addEventListener("click",()=>{resetProjectForm();document.getElementById("project-form").hidden=false;document.getElementById("project-form").scrollIntoView({behavior:"smooth",block:"start"});});
+    document.getElementById("cancel-project-button")?.addEventListener("click",resetProjectForm);
+    document.getElementById("project-form")?.addEventListener("submit",saveProject);
+    document.getElementById("projects-list")?.addEventListener("click",handleProjectAction);
+    document.getElementById("projects-list")?.addEventListener("change",handleProjectAction);
+    document.getElementById("projects-list")?.addEventListener("submit",addProjectTask);
+}
 function initializeAnalyticsControls() {
     const period = document.getElementById("analytics-period-filter");
     const course = document.getElementById("analytics-course-filter");
