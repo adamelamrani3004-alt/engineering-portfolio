@@ -3059,7 +3059,7 @@ select:focus-visible {
 
 
 /* Spacious, visual analytics experience */
-.analytics-page { max-width: 1500px; }
+.analytics-page { max-width: 1500px;--viz-series-2:#3b82f6;--viz-series-3:#8b5cf6;--viz-series-4:#f59e0b;--viz-series-5:#10b981;--viz-series-6:#ec4899; }
 .analytics-page-heading { margin-bottom: 24px; }
 .analytics-eyebrow,.analytics-kicker,.analytics-panel-heading>div>span {
     display:block;color:var(--primary);font-size:.7rem;font-weight:800;letter-spacing:.13em;
