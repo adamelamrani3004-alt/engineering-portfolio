@@ -5706,58 +5706,63 @@ function renderStudentHubPage() {
     const pageInfo = studentHubPages[page];
     const headerTitle = main.querySelector(".topbar h1");
 
+    // Keep the dashboard and every tool as separate pages. Only the
+    // selected page is visible; navigation never scrolls through a long
+    // list of sections.
+    main.dataset.activePage = page;
     if (headerTitle) headerTitle.textContent = pageInfo.title;
 
-    // The top bar remains visible. Every other direct child belongs
-    // to either the dashboard or one dedicated section page.
     Array.from(main.children).forEach(element => {
         if (element.classList.contains("topbar")) return;
 
         let routePage = element.dataset.routePage;
         if (!routePage) {
             const id = element.id;
-            routePage = id && id !== "dashboard"
-                ? id
-                : "dashboard";
-
-            // Dashboard overview is made from several separate blocks.
+            routePage = id && id !== "dashboard" ? id : "dashboard";
             if (["welcome-section", "overview-section"].includes(id)) {
                 routePage = "dashboard";
             }
             element.dataset.routePage = routePage;
         }
 
+        const isDashboardBlock = routePage === "dashboard";
         const shouldShow = page === "dashboard"
-            ? routePage === "dashboard"
+            ? isDashboardBlock
             : routePage === pageInfo.section;
 
         element.hidden = !shouldShow;
         element.classList.toggle("route-page-active", shouldShow);
+        element.setAttribute("aria-hidden", String(!shouldShow));
     });
 
-    document.querySelectorAll(".navigation .nav-link").forEach(link => {
-        const linkPage = link.getAttribute("href").replace(/^#/, "");
-        const isActive = linkPage === page;
+    const normalizedPage = page === "assignments-management" ? "assignments" : page;
+    document.querySelectorAll(".navigation .nav-link, .recent-nav-link, .pinned-nav-link").forEach(link => {
+        const linkPage = (link.getAttribute("href") || "").replace(/^#/, "");
+        const isActive = linkPage === normalizedPage;
         link.classList.toggle("active", isActive);
-        if (isActive) {
-            link.setAttribute("aria-current", "page");
-            const group = link.closest(".nav-group");
-            if (group) {
-                const toggle = group.querySelector(".nav-group-toggle");
-                const links = group.querySelector(".nav-group-links");
-                if (toggle && links) {
-                    toggle.setAttribute("aria-expanded", "true");
-                    links.hidden = false;
-                    group.classList.remove("is-collapsed");
-                }
+        if (isActive) link.setAttribute("aria-current", "page");
+        else link.removeAttribute("aria-current");
+    });
+
+    document.querySelectorAll(".navigation .nav-group").forEach(group => {
+        const hasActiveLink = Boolean(group.querySelector('.nav-link[aria-current="page"]'));
+        group.classList.toggle("has-active-link", hasActiveLink);
+        if (hasActiveLink) {
+            const toggle = group.querySelector(".nav-group-toggle");
+            const links = group.querySelector(".nav-group-links");
+            if (toggle && links) {
+                toggle.setAttribute("aria-expanded", "true");
+                links.hidden = false;
+                group.classList.remove("is-collapsed");
             }
-        } else {
-            link.removeAttribute("aria-current");
         }
     });
 
     document.title = pageInfo.title + " | Student Hub";
-    window.scrollTo({ top: 0, behavior: "auto" });
+    // Reset the document position directly on page changes, without
+    // smooth scrolling or scrolling to an in-page section.
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
 }
 
 function initializeStudentHubNavigation() {
