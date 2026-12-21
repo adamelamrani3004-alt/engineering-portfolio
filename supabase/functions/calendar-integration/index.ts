@@ -494,7 +494,17 @@ async function handleGoogleExport(userId: string, origin: string) {
   const addDays = (date:string, days:number) => {
     const d=new Date(date+"T00:00:00Z"); d.setUTCDate(d.getUTCDate()+days); return d.toISOString().slice(0,10);
   };
-  const dateOnly = (value:unknown) => typeof value==="string" ? (value.match(/^(\d{4}-\d{2}-\d{2})/)?.[1] ?? null) : null;
+  const dateOnly = (value:unknown) => {
+    if (typeof value !== "string" || !value) return null;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return null;
+    const parts = new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Africa/Casablanca", year: "numeric", month: "2-digit", day: "2-digit",
+    }).formatToParts(date);
+    const part = (type: string) => parts.find((item) => item.type === type)?.value ?? "";
+    return `${part("year")}-${part("month")}-${part("day")}`;
+  };
   const timeValue = (value:unknown) => {
     if(typeof value!=="string") return null;
     const m=value.match(/^(\d{1,2}):(\d{2})(?::\d{2})?$/); if(!m) return null;
@@ -582,8 +592,9 @@ async function handleGoogleExport(userId: string, origin: string) {
     const {data:entries,error}=await admin.from("timetable_entries").select("*").eq("user_id",userId);
     if(error) throw error;
     const days=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
-    const now=new Date();
-    const today=new Date(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate()));
+    const todayKey=dateOnly(new Date().toISOString());
+    if(!todayKey) throw new Error("Could not determine the current date in the Morocco time zone.");
+    const today=new Date(todayKey+"T00:00:00Z");
     for(const entry of entries??[]){
       const start=timeValue(entry.start_time), end=timeValue(entry.end_time), weekday=days.indexOf(String(entry.day_of_week??""));
       if(!entry.id||!start||!end||weekday<0||end<=start){count("timetable","skipped");continue;}
