@@ -201,9 +201,12 @@ function updateStatistics() {
     const pendingAssignments = (studentData.assignments || []).filter(
         assignment => assignment.completed !== true
     );
-    const overdueAssignments = pendingAssignments.filter(assignment =>
-        assignment.due_date && assignment.due_date < todayKey
-    );
+    const nowTimestamp = Date.now();
+    const overdueAssignments = pendingAssignments.filter(assignment => {
+        if (!assignment.due_date) return false;
+        const deadlineTimestamp = new Date(assignment.due_date).getTime();
+        return Number.isFinite(deadlineTimestamp) && deadlineTimestamp <= nowTimestamp;
+    });
 
     if (assignmentsCount) assignmentsCount.textContent = pendingAssignments.length;
     if (assignmentsDetail) {
@@ -4343,6 +4346,10 @@ async function initializeDashboard() {
     displayCurrentDate();
 
     updateStatistics();
+
+    // Refresh deadline status every minute so assignments become overdue
+    // as soon as their exact due date and time is reached.
+    window.setInterval(updateStatistics, 60 * 1000);
 
     displayTodaySchedule();
 
