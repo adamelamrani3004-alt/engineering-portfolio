@@ -83,7 +83,7 @@
 
                 if (error || !session) {
                     window.location.replace("login.html");
-                    return;
+                    return false;
                 }
 
                 const user = session.user;
@@ -110,14 +110,16 @@
                 }
 
                 document.documentElement.style.visibility = "visible";
+                return true;
 
             } catch (error) {
                 console.error("Authentication error:", error);
                 window.location.replace("login.html");
+                return false;
             }
         }
 
-        protectDashboard();
+        window.studentHubAuthReady = protectDashboard();
     </script>
 
     <script src="script.js?v=study-assistant-workspace-20261221" defer></script>
