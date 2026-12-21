@@ -4054,3 +4054,31 @@ select:focus-visible {
 .dashboard-todo-item.due-today .dashboard-todo-content span{color:#b76b0b;font-weight:750}
 @media(max-width:560px){.dashboard-action-row{gap:8px;padding:10px}.dashboard-action-level{font-size:.59rem;padding:4px 6px}.dashboard-todo-summary{gap:6px}.dashboard-todo-summary>div{padding:10px 8px}.dashboard-todo-summary span{font-size:.6rem}}
 @media(prefers-reduced-motion:reduce){.dashboard-action-row,.dashboard-todo-progress span{transition:none}}
+
+
+/* Quick Access: larger, categorized tool cards */
+.quick-tools-section{margin:10px 0 46px;padding:26px;border:1px solid var(--border);border-radius:18px;background:var(--card-background)}
+.quick-tools-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;margin-bottom:21px}
+.quick-tools-heading h2{margin:5px 0 7px;font-size:1.3rem;letter-spacing:-.025em}
+.quick-tools-heading p{max-width:600px;color:var(--text-muted);font-size:.82rem;line-height:1.6}
+.quick-tools-eyebrow{color:var(--primary);font-size:.65rem;font-weight:850;letter-spacing:.12em}
+.quick-tools-count{flex:0 0 auto;padding:7px 11px;border:1px solid var(--border);border-radius:99px;color:var(--text-muted);font-size:.68rem;font-weight:700}
+.tools-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}
+.tool-card{position:relative;display:flex;min-height:215px;flex-direction:column;align-items:flex-start;padding:21px;border-radius:15px;overflow:hidden;text-decoration:none}
+.tool-card:focus-visible{outline:3px solid var(--primary);outline-offset:3px}
+.tool-card-icon{display:grid!important;place-items:center;width:43px;height:43px;margin:0 0 16px!important;border:1px solid var(--border);border-radius:13px;background:var(--background-light);font-size:1.35rem!important}
+.tool-card-category{margin-bottom:7px;color:var(--text-muted);font-size:.59rem;font-weight:850;letter-spacing:.1em}
+.tool-card h3{margin:0 0 7px;font-size:.98rem}
+.tool-card p{margin:0 0 17px;color:var(--text-muted);font-size:.74rem;line-height:1.55}
+.tool-card-action{display:flex;align-items:center;gap:7px;margin-top:auto;color:var(--primary);font-size:.72rem;font-weight:800}
+.tool-card-action span{transition:transform .18s ease}
+.tool-card:hover .tool-card-action span{transform:translate(3px,-2px)}
+.tool-card-courses .tool-card-icon{color:#4b83d1}
+.tool-card-assignments .tool-card-icon{color:#c47a27}
+.tool-card-grades .tool-card-icon{color:#279b7b}
+.tool-card-pomodoro .tool-card-icon{color:#bd5c68}
+.tool-card-projects .tool-card-icon{color:#8b70c8}
+.tool-card-calendar .tool-card-icon{color:#3b91a7}
+@media(max-width:900px){.tools-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.quick-tools-section{padding:17px 13px;border-radius:14px}.quick-tools-heading{align-items:flex-start}.quick-tools-count{display:none}.tools-grid{grid-template-columns:1fr;gap:10px}.tool-card{min-height:0;padding:17px}.tool-card-icon{margin-bottom:11px!important}.tool-card p{margin-bottom:13px}}
+@media(prefers-reduced-motion:reduce){.tool-card-action span{transition:none}}
