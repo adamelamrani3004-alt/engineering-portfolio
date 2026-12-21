@@ -5046,6 +5046,60 @@ function renderAnalytics() {
         ? projects.filter(item => item.status === "completed").length + " of " + projects.length + " completed"
         : "No projects recorded");
 
+    // Derive concise learning signals from the same filtered data used by the dashboard.
+    const strongestCourse = courseGrades.slice().sort((a, b) => b.value - a.value)[0];
+    setText("analytics-strongest-course", strongestCourse ? strongestCourse.name : "Not available");
+    setText("analytics-strongest-detail", strongestCourse
+        ? strongestCourse.value.toFixed(1) + "% recorded average"
+        : "Add assessment results to compare courses.");
+
+    const validSessionDurations = sessions.map(minutesFor).filter(value => value > 0);
+    const averageSession = validSessionDurations.length
+        ? validSessionDurations.reduce((sum, value) => sum + value, 0) / validSessionDurations.length
+        : null;
+    setText("analytics-average-session", averageSession === null
+        ? "—"
+        : averageSession >= 60
+            ? (averageSession / 60).toFixed(1) + "h"
+            : Math.round(averageSession) + " min");
+    setText("analytics-session-detail", validSessionDurations.length
+        ? "Across " + validSessionDurations.length + " completed sessions"
+        : "Complete a session to calculate your average.");
+
+    const weekdayTotals = new Map();
+    sessions.forEach(session => {
+        const duration = minutesFor(session);
+        if (!duration || !session.study_date) return;
+        const date = new Date(session.study_date + "T12:00:00");
+        if (!Number.isFinite(date.getTime())) return;
+        const weekday = date.toLocaleDateString("en-US", { weekday: "long" });
+        weekdayTotals.set(weekday, (weekdayTotals.get(weekday) || 0) + duration);
+    });
+    const activeWeekday = [...weekdayTotals.entries()].sort((a, b) => b[1] - a[1])[0];
+    setText("analytics-active-weekday", activeWeekday ? activeWeekday[0] : "—");
+    setText("analytics-weekday-detail", activeWeekday
+        ? (activeWeekday[1] / 60).toFixed(1) + " study hours recorded"
+        : "Complete sessions on different days to reveal a pattern.");
+
+    const upcomingDeadlines = [
+        ...pendingAssignments.filter(item => item.due_date).map(item => ({
+            title: item.title, date: item.due_date, kind: "Assignment"
+        })),
+        ...exams.filter(item => item.exam_date).map(item => ({
+            title: item.title, date: item.exam_date, kind: "Exam"
+        }))
+    ].filter(item => {
+        const date = new Date(item.date);
+        return Number.isFinite(date.getTime()) && date >= now;
+    }).sort((a, b) => new Date(a.date) - new Date(b.date));
+    const nextDeadline = upcomingDeadlines[0];
+    setText("analytics-next-deadline", nextDeadline
+        ? new Date(nextDeadline.date).toLocaleDateString("en-US", { month: "short", day: "numeric" })
+        : "All clear");
+    setText("analytics-deadline-detail", nextDeadline
+        ? nextDeadline.kind + ": " + nextDeadline.title
+        : "No upcoming dated assignments or exams.");
+
     const svgRing = (value, label, color, size = 184) => {
         const safeValue = Number.isFinite(value) ? Math.max(0, Math.min(100, value)) : 0;
         const radius = 72;
