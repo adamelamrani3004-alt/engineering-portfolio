@@ -6510,3 +6510,40 @@ input:focus, select:focus, textarea:focus {
     width: 1em;
     height: 1em;
 }
+
+
+/* Academic Workload Intelligence — transparent, rule-based signals */
+.assistant-workload-heading{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:19px 20px;border:1px solid var(--border);border-radius:14px;background:var(--card-background)}
+.assistant-workload-heading>div{display:grid;gap:6px;min-width:0}
+.assistant-workload-heading>div>strong{font-size:1.55rem;letter-spacing:-.03em}
+.assistant-workload-heading p{margin:0;color:var(--text-muted);font-size:.8rem;line-height:1.55}
+.assistant-workload-heading.high{border-color:color-mix(in srgb,#dc5050 42%,var(--border));background:color-mix(in srgb,#dc5050 5%,var(--card-background))}
+.assistant-workload-heading.elevated{border-color:color-mix(in srgb,#d97706 38%,var(--border));background:color-mix(in srgb,#d97706 5%,var(--card-background))}
+.assistant-workload-heading.building{border-color:color-mix(in srgb,#3b82f6 32%,var(--border))}
+.assistant-workload-heading.manageable{border-color:color-mix(in srgb,#16a36a 32%,var(--border))}
+.assistant-workload-badge{flex:0 0 auto;padding:7px 11px;border-radius:99px;background:var(--background-light);color:var(--text-muted);font-size:.66rem;font-weight:850;letter-spacing:.06em}
+.assistant-workload-heading.high .assistant-workload-badge{background:color-mix(in srgb,#dc5050 13%,var(--card-background));color:#c64b4b}
+.assistant-workload-heading.elevated .assistant-workload-badge{background:color-mix(in srgb,#d97706 13%,var(--card-background));color:#b76b0b}
+.assistant-workload-heading.manageable .assistant-workload-badge{background:color-mix(in srgb,#16a36a 12%,var(--card-background));color:#16845a}
+.assistant-workload-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:13px 0}
+.assistant-workload-stat{display:grid;gap:6px;min-width:0;padding:14px;border:1px solid var(--border);border-radius:11px;background:var(--card-background)}
+.assistant-workload-stat strong{font-size:1.4rem;line-height:1.1}
+.assistant-workload-stat span{color:var(--text-muted);font-size:.69rem;line-height:1.4}
+.assistant-workload-context{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:12px 14px;border-radius:10px;background:var(--card-background)}
+.assistant-workload-context span{color:var(--text-muted);font-size:.64rem;font-weight:850;letter-spacing:.08em}
+.assistant-workload-context strong{font-size:.75rem}
+.assistant-workload-insights{display:grid;gap:9px}
+.assistant-workload-insight{display:flex;align-items:flex-start;gap:11px;padding:13px;border:1px solid var(--border);border-radius:11px;background:var(--card-background)}
+.assistant-workload-insight>span{flex:0 0 9px;width:9px;height:9px;margin-top:5px;border-radius:50%;background:var(--primary)}
+.assistant-workload-insight.high>span{background:#dc5050}
+.assistant-workload-insight.attention>span{background:#d97706}
+.assistant-workload-insight.positive>span{background:#16a36a}
+.assistant-workload-insight>div{min-width:0}
+.assistant-workload-insight strong{font-size:.8rem}
+.assistant-workload-insight p{margin:4px 0 0;color:var(--text-muted);font-size:.73rem;line-height:1.55}
+.assistant-next-step ol{margin:9px 0 0;padding-left:20px}
+.assistant-next-step li{margin-top:6px;color:var(--text-muted)}
+.assistant-next-step li::marker{color:var(--primary);font-weight:800}
+.assistant-workload-disclaimer{margin:14px 0 0;color:var(--text-muted);font-size:.68rem;line-height:1.55}
+@media(max-width:700px){.assistant-workload-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:420px){.assistant-workload-heading{align-items:flex-start;flex-direction:column}.assistant-workload-badge{align-self:flex-start}.assistant-workload-stat{padding:11px}}
