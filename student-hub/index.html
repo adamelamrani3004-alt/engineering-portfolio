@@ -120,7 +120,7 @@
         protectDashboard();
     </script>
 
-    <script src="script.js?v=analytics-insights-20261221" defer></script>
+    <script src="script.js?v=study-assistant-workspace-20261221" defer></script>
 </head>
 
 <body>
@@ -1491,7 +1491,29 @@
 
 
             <!-- AI Assistant -->
-            <section id="ai-assistant" class="placeholder-section"><div class="section-heading"><h2>Study Assistant</h2><p>Get practical suggestions based on the academic information you have entered.</p></div><div class="assistant-card"><div class="assistant-intro"><span>✦</span><div><h3>Your academic assistant</h3><p>This assistant runs in your browser and uses your Student Hub data. It does not send your information to an AI service.</p></div></div><div id="assistant-response" class="assistant-response" aria-live="polite">Choose an action to generate a study suggestion.</div><div class="assistant-actions"><button type="button" class="primary-button" id="assistant-plan-button">Build my study priorities</button><button type="button" class="secondary-button" id="assistant-deadlines-button">Review upcoming deadlines</button><button type="button" class="secondary-button" id="assistant-grade-button">Review my grades</button></div></div></section>
+            <section id="ai-assistant" class="placeholder-section assistant-workspace">
+                <div class="section-heading assistant-page-heading">
+                    <div><span class="assistant-eyebrow">YOUR PERSONAL STUDY COMPANION</span><h2>Study Assistant</h2><p>Turn the information in your Student Hub into clear next steps. Choose a focus below and get a practical, data-based review.</p></div>
+                </div>
+                <div class="assistant-trust-banner"><span>🔒</span><p><strong>Your data stays in your workspace.</strong> These suggestions are generated in your browser from the information you have recorded. Nothing is sent to an external AI service.</p></div>
+                <div class="assistant-overview-grid">
+                    <article class="assistant-overview-card"><span>OPEN WORK</span><strong id="assistant-open-work">0</strong><small>Assignments and priorities</small></article>
+                    <article class="assistant-overview-card"><span>UPCOMING</span><strong id="assistant-upcoming-count">0</strong><small>Assignments and exams</small></article>
+                    <article class="assistant-overview-card"><span>RECORDED GRADES</span><strong id="assistant-grade-count">0</strong><small>Courses with a calculated average</small></article>
+                    <article class="assistant-overview-card"><span>STUDY TIME</span><strong id="assistant-study-time">0h</strong><small>Completed sessions this week</small></article>
+                </div>
+                <div class="assistant-section-title"><div><span class="assistant-eyebrow">CHOOSE YOUR NEXT MOVE</span><h3>What should we work on?</h3><p>Each tool uses your latest saved Student Hub data.</p></div></div>
+                <div class="assistant-action-grid">
+                    <button type="button" class="assistant-action-card assistant-action-primary" id="assistant-plan-button"><span class="assistant-action-icon">☷</span><span><strong>Build my study priorities</strong><small>Organise open assignments and personal priorities by urgency.</small></span><b>→</b></button>
+                    <button type="button" class="assistant-action-card" id="assistant-deadlines-button"><span class="assistant-action-icon">◷</span><span><strong>Review upcoming deadlines</strong><small>See what is approaching and what may already be overdue.</small></span><b>→</b></button>
+                    <button type="button" class="assistant-action-card" id="assistant-grade-button"><span class="assistant-action-icon">↗</span><span><strong>Review my grades</strong><small>Compare course averages and identify where to focus revision.</small></span><b>→</b></button>
+                    <button type="button" class="assistant-action-card" id="assistant-habits-button"><span class="assistant-action-icon">◉</span><span><strong>Review my study habits</strong><small>Understand your recent study time, consistency and session length.</small></span><b>→</b></button>
+                </div>
+                <div class="assistant-response-panel">
+                    <div class="assistant-response-heading"><div><span class="assistant-eyebrow">YOUR PERSONAL REVIEW</span><h3 id="assistant-response-title">Ready when you are</h3></div><span class="assistant-response-status" id="assistant-response-status">WAITING</span></div>
+                    <div id="assistant-response" class="assistant-response" aria-live="polite"><div class="assistant-welcome"><span>✦</span><div><strong>Your next step starts here.</strong><p>Select one of the tools above. Your results will appear here, with clear actions you can take next.</p></div></div></div>
+                </div>
+            </section>
 
 
             <!-- Academic Period Settings -->
