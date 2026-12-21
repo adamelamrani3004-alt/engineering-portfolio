@@ -610,9 +610,34 @@
                     <p>Organize coursework, track deadlines and monitor your progress.</p>
                 </div>
 
-                <div class="assignment-toolbar">
-                    <p><span id="assignment-list-count">0</span> assignments</p>
+                <div class="assignment-overview" aria-label="Assignment overview">
+                    <article class="assignment-stat-card">
+                        <span class="assignment-stat-icon">◷</span>
+                        <div><small>Open work</small><strong id="assignment-open-count">0</strong><span>Still to complete</span></div>
+                    </article>
+                    <article class="assignment-stat-card is-warning">
+                        <span class="assignment-stat-icon">!</span>
+                        <div><small>Due soon</small><strong id="assignment-soon-count">0</strong><span>Within the next 7 days</span></div>
+                    </article>
+                    <article class="assignment-stat-card is-danger">
+                        <span class="assignment-stat-icon">⌛</span>
+                        <div><small>Overdue</small><strong id="assignment-overdue-count">0</strong><span>Needs attention</span></div>
+                    </article>
+                    <article class="assignment-stat-card is-success">
+                        <span class="assignment-stat-icon">✓</span>
+                        <div><small>Completed</small><strong id="assignment-completed-count">0</strong><span>Work finished</span></div>
+                    </article>
+                </div>
+
+                <div class="assignment-toolbar assignment-toolbar-enhanced">
+                    <div><p class="assignment-total"><strong id="assignment-list-count">0</strong> assignments</p><p id="assignment-filter-summary" class="assignment-filter-summary">All your coursework in one place.</p></div>
                     <button type="button" id="add-assignment-button" class="primary-button">+ Add Assignment</button>
+                </div>
+
+                <div class="assignment-browse-toolbar" aria-label="Search and filter assignments">
+                    <label class="assignment-search-field" for="assignment-search"><span aria-hidden="true">⌕</span><input type="search" id="assignment-search" placeholder="Search assignments, courses or descriptions..." autocomplete="off"></label>
+                    <label class="assignment-filter-field" for="assignment-status-filter"><span>Status</span><select id="assignment-status-filter"><option value="all">All assignments</option><option value="open">Not completed</option><option value="overdue">Overdue</option><option value="soon">Due in 7 days</option><option value="completed">Completed</option><option value="no-date">No due date</option></select></label>
+                    <label class="assignment-filter-field" for="assignment-sort"><span>Sort by</span><select id="assignment-sort"><option value="due">Nearest deadline</option><option value="recent">Recently added</option><option value="title">Assignment name</option></select></label>
                 </div>
 
                 <div id="assignment-message" class="form-message" role="status"></div>
