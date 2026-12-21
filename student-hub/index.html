@@ -1236,6 +1236,24 @@
                     </p>
                 </div>
 
+                <div class="calendar-overview-grid">
+                    <article class="calendar-overview-card"><span>▦</span><div><small>Activities this month</small><strong id="calendar-month-total">0</strong></div></article>
+                    <article class="calendar-overview-card"><span>◷</span><div><small>Upcoming</small><strong id="calendar-upcoming-total">0</strong></div></article>
+                    <article class="calendar-overview-card"><span>✓</span><div><small>Today</small><strong id="calendar-today-total">0</strong></div></article>
+                    <article class="calendar-overview-card"><span>◇</span><div><small>Busy days</small><strong id="calendar-busy-total">0</strong></div></article>
+                </div>
+                <div class="calendar-explorer-toolbar">
+                    <div class="calendar-explorer-heading"><strong>Explore your schedule</strong><span>Filter the activities shown on the calendar.</span></div>
+                    <div class="calendar-explorer-actions"><button type="button" id="calendar-today-button" class="secondary-button">Today</button><button type="button" id="calendar-clear-filter" class="secondary-button">Clear filter</button></div>
+                </div>
+                <div class="calendar-category-filters" role="group" aria-label="Filter calendar activities">
+                    <button type="button" class="calendar-category-filter active" data-calendar-filter="all" aria-pressed="true">All</button>
+                    <button type="button" class="calendar-category-filter" data-calendar-filter="class" aria-pressed="false">Classes</button>
+                    <button type="button" class="calendar-category-filter" data-calendar-filter="exam" aria-pressed="false">Exams</button>
+                    <button type="button" class="calendar-category-filter" data-calendar-filter="assignment" aria-pressed="false">Assignments</button>
+                    <button type="button" class="calendar-category-filter" data-calendar-filter="study" aria-pressed="false">Study</button>
+                    <button type="button" class="calendar-category-filter" data-calendar-filter="personal" aria-pressed="false">Personal</button>
+                </div>
                 <div class="calendar-event-toolbar">
                     <button type="button" id="add-calendar-event" class="primary-button">+ Add Event</button>
                     <button type="button" id="export-calendar" class="secondary-button">Export .ics</button>
