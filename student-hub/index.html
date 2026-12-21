@@ -1543,8 +1543,14 @@
                         <p id="academic-period-message" class="form-message" aria-live="polite"></p>
                     </form>
                 </div>
+                <div class="academic-period-dashboard" aria-label="Academic year overview">
+                    <article class="academic-period-stat"><span>▣</span><div><small>Configured periods</small><strong id="academic-period-count">0</strong><p>In your academic structure</p></div></article>
+                    <article class="academic-period-stat"><span>◷</span><div><small>Current period</small><strong id="academic-current-period">Not set</strong><p id="academic-current-dates">Add dates to get started</p></div></article>
+                    <article class="academic-period-stat"><span>↗</span><div><small>Year progress</small><strong id="academic-year-progress">—</strong><p id="academic-year-progress-detail">Based on your configured dates</p></div></article>
+                </div>
                 <div class="academic-period-current">
-                    <h3>Your configured periods</h3>
+                    <div class="academic-period-current-heading"><div><span class="academic-settings-eyebrow">YOUR ACADEMIC TIMELINE</span><h3>Your configured periods</h3><p>See how your semesters or trimesters fit together across the academic year.</p></div><span class="academic-timeline-mark" aria-hidden="true">↗</span></div>
+                    <div id="academic-period-timeline" class="academic-period-timeline" aria-live="polite"></div>
                     <p id="academic-period-summary" class="muted-copy">Loading your academic periods...</p>
                 </div>
             </section>
