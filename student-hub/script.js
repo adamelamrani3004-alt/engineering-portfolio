@@ -1594,42 +1594,69 @@ function renderPriorities() {
     const count = document.getElementById("priority-count");
     if (!container) return;
 
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const nextWeek = new Date(today);
+    nextWeek.setDate(nextWeek.getDate() + 7);
+    const active = priorityItems.filter(item => item.is_completed !== true);
+    const overdue = active.filter(item => item.due_date && new Date(item.due_date + "T00:00:00") < today);
+    const dueSoon = active.filter(item => item.due_date && new Date(item.due_date + "T00:00:00") >= today && new Date(item.due_date + "T00:00:00") <= nextWeek);
+    const setStat = (id, value) => { const el = document.getElementById(id); if (el) el.textContent = value; };
+    setStat("priority-total-stat", priorityItems.length);
+    setStat("priority-high-stat", active.filter(item => item.priority_level === "High").length);
+    setStat("priority-soon-stat", dueSoon.length);
+    setStat("priority-completed-stat", priorityItems.filter(item => item.is_completed === true).length);
     if (count) count.textContent = priorityItems.length;
-    if (!priorityItems.length) {
-        container.innerHTML = '<div class="empty-state"><span>★</span><p>No priorities yet.</p><span>Add an important goal you want to focus on.</span></div>';
+
+    const query = (document.getElementById("priority-search")?.value || "").trim().toLowerCase();
+    const filter = document.getElementById("priority-filter")?.value || "all";
+    const sort = document.getElementById("priority-sort")?.value || "importance";
+    const order = { High: 0, Medium: 1, Low: 2 };
+    let filtered = priorityItems.filter(item => {
+        const completed = item.is_completed === true;
+        const due = item.due_date ? new Date(item.due_date + "T00:00:00") : null;
+        const isOverdue = !completed && due && due < today;
+        const isSoon = !completed && due && due >= today && due <= nextWeek;
+        const matchesQuery = [item.title, item.description, item.priority_level].some(value => String(value || "").toLowerCase().includes(query));
+        if (!matchesQuery) return false;
+        if (filter === "active" && completed) return false;
+        if (filter === "completed" && !completed) return false;
+        if (filter === "overdue" && !isOverdue) return false;
+        if (filter === "soon" && !isSoon) return false;
+        if (["high", "medium", "low"].includes(filter) && String(item.priority_level || "Medium").toLowerCase() !== filter) return false;
+        return true;
+    });
+
+    filtered.sort((a, b) => {
+        if (sort !== "recent" && Boolean(a.is_completed) !== Boolean(b.is_completed)) return a.is_completed ? 1 : -1;
+        if (sort === "deadline") return String(a.due_date || "9999-12-31").localeCompare(String(b.due_date || "9999-12-31"));
+        if (sort === "recent") return String(b.created_at || "").localeCompare(String(a.created_at || ""));
+        if (sort === "name") return String(a.title || "").localeCompare(String(b.title || ""));
+        const difference = (order[a.priority_level] ?? 1) - (order[b.priority_level] ?? 1);
+        return difference || String(a.due_date || "9999-12-31").localeCompare(String(b.due_date || "9999-12-31"));
+    });
+
+    const summary = document.getElementById("priority-results-summary");
+    if (summary) summary.textContent = "Showing " + filtered.length + " of " + priorityItems.length + " goals · " + overdue.length + " overdue";
+    if (!filtered.length) {
+        const hasFilters = query || filter !== "all";
+        container.innerHTML = '<div class="priority-empty"><span>★</span><h3>' + (hasFilters ? "No matching priorities" : "Your priority list is clear") + '</h3><p>' + (hasFilters ? "Try changing your search or filters." : "Add an important goal to give your attention a clear direction.") + '</p>' + (hasFilters ? '<button type="button" class="secondary-button" id="clear-priority-filters">Clear filters</button>' : '<button type="button" class="primary-button" id="empty-add-priority">+ Add your first priority</button>') + '</div>';
         return;
     }
 
-    const order = { High: 0, Medium: 1, Low: 2 };
-    const sorted = [...priorityItems].sort((a, b) => {
-        if (Boolean(a.is_completed) !== Boolean(b.is_completed)) return a.is_completed ? 1 : -1;
-        const levelDifference = (order[a.priority_level] ?? 1) - (order[b.priority_level] ?? 1);
-        if (levelDifference) return levelDifference;
-        return String(a.due_date || "9999-12-31").localeCompare(String(b.due_date || "9999-12-31"));
-    });
-
-    container.innerHTML = sorted.map(item => {
+    container.innerHTML = filtered.map(item => {
         const completed = item.is_completed === true;
         const level = ["High", "Medium", "Low"].includes(item.priority_level) ? item.priority_level : "Medium";
-        const overdue = !completed && item.due_date &&
-            new Date(item.due_date + "T23:59:59") < new Date();
-        return `<article class="priority-card ${completed ? "is-completed" : ""}">
-            <div class="priority-card-main">
-                <div class="priority-card-title">
-                    <h3>${escapeHTML(item.title)}</h3>
-                    <span class="priority-level ${level.toLowerCase()}">${level}</span>
-                    ${completed ? '<span class="priority-completed-label">Completed</span>' : ""}
-                    ${overdue ? '<span class="priority-overdue-label">Overdue</span>' : ""}
-                </div>
-                ${item.description ? `<p class="priority-description">${escapeHTML(item.description)}</p>` : ""}
-                <p class="priority-deadline">${item.due_date ? "Deadline: " + escapeHTML(formatDate(item.due_date)) : "No deadline set"}</p>
-            </div>
-            <div class="priority-card-actions">
-                <button type="button" class="secondary-button toggle-priority" data-id="${escapeHTML(item.id)}">${completed ? "Reopen" : "Complete"}</button>
-                <button type="button" class="secondary-button edit-priority" data-id="${escapeHTML(item.id)}">Edit</button>
-                <button type="button" class="secondary-button delete-priority" data-id="${escapeHTML(item.id)}">Delete</button>
-            </div>
-        </article>`;
+        const due = item.due_date ? new Date(item.due_date + "T00:00:00") : null;
+        const isOverdue = !completed && due && due < today;
+        const isDueToday = !completed && due && due.getTime() === today.getTime();
+        const dueLabel = !due ? "No deadline set" : isOverdue ? "Overdue · " + formatDate(item.due_date) : isDueToday ? "Due today" : "Deadline · " + formatDate(item.due_date);
+        return '<article class="priority-card priority-card-enhanced ' + (completed ? "is-completed" : "") + ' ' + (isOverdue ? "is-overdue" : "") + '">' +
+            '<div class="priority-card-main"><div class="priority-card-title"><h3>' + escapeHTML(item.title) + '</h3><span class="priority-level ' + level.toLowerCase() + '">' + level + '</span>' +
+            (completed ? '<span class="priority-completed-label">Completed</span>' : isOverdue ? '<span class="priority-overdue-label">Overdue</span>' : isDueToday ? '<span class="priority-due-today">Due today</span>' : '') +
+            '</div>' + (item.description ? '<p class="priority-description">' + escapeHTML(item.description) + '</p>' : '') +
+            '<p class="priority-deadline">' + escapeHTML(dueLabel) + '</p></div>' +
+            '<div class="priority-card-actions"><button type="button" class="secondary-button toggle-priority" data-id="' + escapeHTML(item.id) + '">' + (completed ? "Reopen" : "Complete") + '</button><button type="button" class="secondary-button edit-priority" data-id="' + escapeHTML(item.id) + '">Edit</button><button type="button" class="secondary-button delete-priority" data-id="' + escapeHTML(item.id) + '">Delete</button></div></article>';
     }).join("");
 }
 
@@ -1689,7 +1716,24 @@ function initializePriorityForm() {
     const cancel = document.getElementById("cancel-priority-button");
     const list = document.getElementById("priorities-list");
     const dashboardList = document.getElementById("dashboard-priorities");
+    const search = document.getElementById("priority-search");
+    const filter = document.getElementById("priority-filter");
+    const sort = document.getElementById("priority-sort");
     if (!form) return;
+    [search, filter, sort].forEach(control => {
+        if (!control) return;
+        control.addEventListener(control === search ? "input" : "change", renderPriorities);
+    });
+    const priorityList = document.getElementById("priorities-list");
+    if (priorityList) priorityList.addEventListener("click", event => {
+        if (event.target.closest("#clear-priority-filters")) {
+            if (search) search.value = "";
+            if (filter) filter.value = "all";
+            if (sort) sort.value = "importance";
+            renderPriorities();
+        }
+        if (event.target.closest("#empty-add-priority") && add) add.click();
+    });
 
     if (add) add.addEventListener("click", () => {
         form.reset();
