@@ -17,7 +17,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=student-hub-generative-ai-20261221-1">
+    <link rel="stylesheet" href="styles.css?v=student-hub-ai-workspace-20261221-1">
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
@@ -125,7 +125,7 @@
         window.studentHubAuthReady = protectDashboard();
     </script>
 
-    <script src="script.js?v=student-hub-generative-ai-20261221-1" defer></script>
+    <script src="script.js?v=student-hub-ai-workspace-20261221-1" defer></script>
 </head>
 
 <body>
@@ -1547,43 +1547,96 @@
 
             <!-- AI Assistant -->
             <section id="ai-assistant" class="placeholder-section assistant-workspace">
-                <div class="section-heading assistant-page-heading">
-                    <div><span class="assistant-eyebrow">YOUR PERSONAL STUDY COMPANION</span><h2>Study Assistant</h2><p>Turn the information in your Student Hub into clear next steps. Choose a focus below and get a practical, data-based review.</p></div>
-                </div>
-                <div class="assistant-trust-banner"><span aria-hidden="true"><svg class="hub-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></svg></span><p><strong>Your academic records stay private by default.</strong> General questions are sent to Student Hub’s AI service. Your academic information is included only when you explicitly select the consent option below.</p></div>
-                <div class="assistant-overview-grid">
-                    <article class="assistant-overview-card"><span>OPEN WORK</span><strong id="assistant-open-work">0</strong><small>Assignments and priorities</small></article>
-                    <article class="assistant-overview-card"><span>UPCOMING</span><strong id="assistant-upcoming-count">0</strong><small>Assignments and exams</small></article>
-                    <article class="assistant-overview-card"><span>RECORDED GRADES</span><strong id="assistant-grade-count">0</strong><small>Courses with a calculated average</small></article>
-                    <article class="assistant-overview-card"><span>STUDY TIME</span><strong id="assistant-study-time">0h</strong><small>Completed sessions this week</small></article>
-                </div>
-                <div class="assistant-section-title"><div><span class="assistant-eyebrow">CHOOSE YOUR NEXT MOVE</span><h3>What should we work on?</h3><p>Each tool uses your latest saved Student Hub data.</p></div></div>
-                <div class="assistant-action-grid">
-                    <button type="button" class="assistant-action-card assistant-action-primary" id="assistant-workload-button"><span class="assistant-action-icon" aria-hidden="true"><svg class="hub-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5m0 14h16"/><path d="m7 15 3-4 3 2 5-7"/></svg></span><span><strong>Analyze my workload</strong><small>Find deadline pressure, upcoming exams and planning gaps across your academic week.</small></span><b>→</b></button>
-                    <button type="button" class="assistant-action-card assistant-action-primary" id="assistant-plan-button"><span class="assistant-action-icon" aria-hidden="true"><svg class="hub-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M3.5 6l1 1 2-2M3.5 12l1 1 2-2M3.5 18l1 1 2-2"/></svg></span><span><strong>Build my study plan</strong><small>Distribute assignments, priorities and exam preparation across a realistic week.</small></span><b>→</b></button>
-                    <button type="button" class="assistant-action-card" id="assistant-deadlines-button"><span class="assistant-action-icon" aria-hidden="true"><svg class="hub-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></svg></span><span><strong>Review upcoming deadlines</strong><small>See what is approaching and what may already be overdue.</small></span><b>→</b></button>
-                    <button type="button" class="assistant-action-card" id="assistant-grade-button"><span class="assistant-action-icon" aria-hidden="true"><svg class="hub-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg></span><span><strong>Review my grades</strong><small>Compare course averages and identify where to focus revision.</small></span><b>→</b></button>
-                    <button type="button" class="assistant-action-card" id="assistant-habits-button"><span class="assistant-action-icon" aria-hidden="true"><svg class="hub-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></span><span><strong>Review my study habits</strong><small>Understand your recent study time, consistency and session length.</small></span><b>→</b></button>
-                </div>
-                <div class="assistant-response-panel">
-                    <div class="assistant-response-heading"><div><span class="assistant-eyebrow">YOUR PERSONAL REVIEW</span><h3 id="assistant-response-title">Ready when you are</h3></div><span class="assistant-response-status" id="assistant-response-status">WAITING</span></div>
-                    <div id="assistant-response" class="assistant-response" aria-live="polite"><div class="assistant-welcome"><span aria-hidden="true"><svg class="hub-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 1.8 6.2L20 11l-6.2 1.8L12 19l-1.8-6.2L4 11l6.2-1.8L12 3Z"/></svg></span><div><strong>Your next step starts here.</strong><p>Select one of the tools above. Your results will appear here, with clear actions you can take next.</p></div></div></div>
-                </div>
-                <form id="assistant-chat-form" class="assistant-chat-form">
-                    <label for="assistant-chat-message">Ask Student Hub AI</label>
-                    <textarea id="assistant-chat-message" rows="3" maxlength="2000" placeholder="Ask a question about a concept, an exercise or how to study..." required></textarea>
-                    <label class="assistant-context-consent" for="assistant-share-context">
-                        <input type="checkbox" id="assistant-share-context">
-                        <span><strong>Share my academic context for this question</strong><small>This may include my courses, assignments, exams, timetable, priorities, study sessions and recorded grades. It is optional and is not sent unless checked.</small></span>
-                    </label>
-                    <div class="assistant-chat-actions">
-                        <p id="assistant-chat-status" class="assistant-chat-status" role="status" aria-live="polite">Your question is sent securely after you submit it.</p>
-                        <button type="submit" id="assistant-chat-send" class="primary-button">Ask AI</button>
+                <div class="assistant-page-heading">
+                    <div>
+                        <span class="assistant-eyebrow">STUDENT HUB INTELLIGENCE</span>
+                        <h2>AI Assistant</h2>
+                        <p>A dedicated space to ask questions, understand difficult topics and work through your academic tasks.</p>
                     </div>
-                </form>
+                    <span class="assistant-model-badge"><span></span> Student Hub AI</span>
+                </div>
+
+                <div class="assistant-app-shell">
+                    <aside class="assistant-history-sidebar" aria-label="Conversation history">
+                        <div class="assistant-history-top">
+                            <div class="assistant-history-brand"><span class="assistant-brand-mark">S</span><div><strong>Student Hub</strong><small>AI workspace</small></div></div>
+                            <button type="button" class="assistant-new-chat" id="assistant-new-chat" aria-label="Start a new chat">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>New chat</span>
+                            </button>
+                            <label class="assistant-history-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg><input type="search" id="assistant-history-search" placeholder="Search conversations" aria-label="Search conversations" disabled><span class="assistant-search-hint">Soon</span></label>
+                        </div>
+                        <div class="assistant-history-content">
+                            <span class="assistant-history-label">RECENT</span>
+                            <div class="assistant-history-empty" id="assistant-history-empty">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21z"/><path d="M4 5.5v13A2.5 2.5 0 0 1 6.5 16H20"/></svg>
+                                <p>Your saved conversations will appear here.</p>
+                            </div>
+                        </div>
+                        <div class="assistant-history-footer"><span class="assistant-avatar-small">AI</span><div><strong>Student Hub AI</strong><small>Academic assistant</small></div></div>
+                    </aside>
+
+                    <div class="assistant-chat-main">
+                        <div class="assistant-chat-topbar">
+                            <div><span class="assistant-chat-topbar-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1m0-12.8-2.1 2.1m-8.6 8.6-2.1 2.1"/><circle cx="12" cy="12" r="4"/></svg></span><div><strong>New conversation</strong><small>Ask anything. Learn at your pace.</small></div></div>
+                            <span class="assistant-secure-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg> Private by default</span>
+                        </div>
+
+                        <div class="assistant-chat-scroll" id="assistant-chat-scroll">
+                            <div class="assistant-chat-welcome" id="assistant-chat-welcome">
+                                <span class="assistant-welcome-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 1.8 6.2L20 11l-6.2 1.8L12 19l-1.8-6.2L4 11l6.2-1.8L12 3Z"/></svg></span>
+                                <p class="assistant-welcome-kicker">YOUR STUDY COMPANION</p>
+                                <h3>What would you like to work on?</h3>
+                                <p>Ask a question, explore a difficult concept or get help planning your next study session.</p>
+                                <div class="assistant-prompt-grid">
+                                    <button type="button" data-assistant-prompt="Explain a difficult concept step by step."><strong>Understand a concept</strong><span>Get a clear, step-by-step explanation.</span></button>
+                                    <button type="button" data-assistant-prompt="Help me solve an exercise. Start by explaining the approach."><strong>Work through an exercise</strong><span>Break a problem into manageable steps.</span></button>
+                                    <button type="button" data-assistant-prompt="Help me prepare an effective revision plan for my next exams."><strong>Prepare for exams</strong><span>Organise your revision and priorities.</span></button>
+                                    <button type="button" data-assistant-prompt="Give me practical advice to improve my study routine."><strong>Improve my study routine</strong><span>Build better and more consistent habits.</span></button>
+                                </div>
+                            </div>
+                            <div class="assistant-chat-messages" id="assistant-chat-messages" aria-live="polite" aria-relevant="additions text"></div>
+                        </div>
+
+                        <form id="assistant-chat-form" class="assistant-composer">
+                            <textarea id="assistant-chat-message" rows="1" maxlength="2000" placeholder="Message Student Hub AI..." aria-label="Write your message" required></textarea>
+                            <div class="assistant-composer-bottom">
+                                <label class="assistant-context-consent" for="assistant-share-context">
+                                    <input type="checkbox" id="assistant-share-context">
+                                    <span><strong>Include my academic context</strong><small>Only shared for this request when selected.</small></span>
+                                </label>
+                                <div class="assistant-composer-submit"><span id="assistant-chat-status" role="status" aria-live="polite">Your academic records stay private by default.</span><button type="submit" id="assistant-chat-send" aria-label="Send message"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></div>
+                            </div>
+                        </form>
+                        <p class="assistant-chat-disclaimer">AI can make mistakes. Check important academic information before relying on it.</p>
+                    </div>
+                </div>
+
+                <details class="assistant-tools-drawer">
+                    <summary><span><strong>Academic intelligence tools</strong><small>Workload analysis and study planning based on your saved Student Hub data.</small></span><b>Explore tools</b></summary>
+                    <div class="assistant-tools-content">
+                        <div class="assistant-trust-banner"><span aria-hidden="true"><svg class="hub-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></svg></span><p><strong>Your academic records stay private by default.</strong> General questions are sent to Student Hub’s AI service. Your academic information is included only when you explicitly select the consent option in the chat.</p></div>
+                        <div class="assistant-overview-grid">
+                            <article class="assistant-overview-card"><span>OPEN WORK</span><strong id="assistant-open-work">0</strong><small>Assignments and priorities</small></article>
+                            <article class="assistant-overview-card"><span>UPCOMING</span><strong id="assistant-upcoming-count">0</strong><small>Assignments and exams</small></article>
+                            <article class="assistant-overview-card"><span>RECORDED GRADES</span><strong id="assistant-grade-count">0</strong><small>Courses with a calculated average</small></article>
+                            <article class="assistant-overview-card"><span>STUDY TIME</span><strong id="assistant-study-time">0h</strong><small>Completed sessions this week</small></article>
+                        </div>
+                        <div class="assistant-section-title"><div><span class="assistant-eyebrow">ACADEMIC INTELLIGENCE</span><h3>Choose a focused review</h3><p>These deterministic tools analyse your saved records without changing them.</p></div></div>
+                        <div class="assistant-action-grid">
+                            <button type="button" class="assistant-action-card assistant-action-primary" id="assistant-workload-button"><span class="assistant-action-icon" aria-hidden="true"><svg class="hub-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5m0 14h16"/><path d="m7 15 3-4 3 2 5-7"/></svg></span><span><strong>Analyze my workload</strong><small>Find deadline pressure, upcoming exams and planning gaps across your academic week.</small></span><b>→</b></button>
+                            <button type="button" class="assistant-action-card assistant-action-primary" id="assistant-plan-button"><span class="assistant-action-icon" aria-hidden="true"><svg class="hub-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M3.5 6l1 1 2-2M3.5 12l1 1 2-2M3.5 18l1 1 2-2"/></svg></span><span><strong>Build my study plan</strong><small>Distribute assignments, priorities and exam preparation across a realistic week.</small></span><b>→</b></button>
+                            <button type="button" class="assistant-action-card" id="assistant-deadlines-button"><span class="assistant-action-icon" aria-hidden="true"><svg class="hub-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></svg></span><span><strong>Review upcoming deadlines</strong><small>See what is approaching and what may already be overdue.</small></span><b>→</b></button>
+                            <button type="button" class="assistant-action-card" id="assistant-grade-button"><span class="assistant-action-icon" aria-hidden="true"><svg class="hub-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg></span><span><strong>Review my grades</strong><small>Compare course averages and identify where to focus revision.</small></span><b>→</b></button>
+                            <button type="button" class="assistant-action-card" id="assistant-habits-button"><span class="assistant-action-icon" aria-hidden="true"><svg class="hub-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3-3-3-9h18c0-2-3-2-3-9M10 21h4"/></svg></span><span><strong>Review my study habits</strong><small>Understand your recent study time, consistency and session length.</small></span><b>→</b></button>
+                        </div>
+                        <div class="assistant-response-panel">
+                            <div class="assistant-response-heading"><div><span class="assistant-eyebrow">YOUR PERSONAL REVIEW</span><h3 id="assistant-response-title">Ready when you are</h3></div><span class="assistant-response-status" id="assistant-response-status">WAITING</span></div>
+                            <div id="assistant-response" class="assistant-response" aria-live="polite"><div class="assistant-welcome"><span aria-hidden="true"><svg class="hub-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 1.8 6.2L20 11l-6.2 1.8L12 19l-1.8-6.2L4 11l6.2-1.8L12 3Z"/></svg></span><div><strong>Your next step starts here.</strong><p>Select one of the tools above. Your results will appear here, with clear actions you can take next.</p></div></div></div>
+                        </div>
+                    </div>
+                </details>
             </section>
 
-            
             <!-- Academic Period Settings -->
             <section id="academic-settings" class="academic-settings-page">
                 <div class="section-heading">
