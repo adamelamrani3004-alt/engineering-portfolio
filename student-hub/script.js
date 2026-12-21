@@ -3349,11 +3349,12 @@ function calendarIntegrationEndpoint() {
     return window.STUDENT_HUB_CALENDAR_FUNCTION_URL ||
         "https://chuurjchjbchblqchswl.supabase.co/functions/v1/calendar-integration";
 }
-async function callCalendarIntegration(action, provider, syncMode) {
+async function callCalendarIntegration(action, provider, syncMode, exportCategories) {
     const client=getSupabaseClient(), {data:{session}}=await client.auth.getSession();
     if(!session?.access_token) throw new Error("Please sign in again.");
     const payload={action,provider};
     if((action==="sync" || action==="save_preference") && provider) payload.sync_mode=syncMode||getCalendarSyncMode(provider);
+    if(action==="save_categories" && provider) payload.export_categories=exportCategories||calendarExportCategories[provider];
     const response=await fetch(calendarIntegrationEndpoint(),{
         method:"POST",
         headers:{"Content-Type":"application/json","Authorization":"Bearer "+session.access_token},
@@ -3367,6 +3368,11 @@ const CALENDAR_SYNC_MODES=["two_way","student_to_external","external_to_student"
 const DEFAULT_CALENDAR_SYNC_MODE="two_way";
 let calendarPreferenceStorageKey="studentHubCalendarSyncModes:guest";
 const calendarSyncModes={google:DEFAULT_CALENDAR_SYNC_MODE,outlook:DEFAULT_CALENDAR_SYNC_MODE};
+const DEFAULT_EXPORT_CATEGORIES={personal:true,timetable:true,exams:true,assignments:true,study_sessions:true};
+const calendarExportCategories={
+    google:{...DEFAULT_EXPORT_CATEGORIES},
+    outlook:{...DEFAULT_EXPORT_CATEGORIES}
+};
 
 function getCalendarSyncMode(provider) {
     return CALENDAR_SYNC_MODES.includes(calendarSyncModes[provider])
@@ -3403,6 +3409,31 @@ async function initializeCalendarSyncPreferences() {
         });
     });
 
+    document.querySelectorAll("[data-export-category-provider]").forEach(group=>{
+        group.addEventListener("change",async event=>{
+            const input=event.target.closest("[data-export-category]");
+            if(!input) return;
+            const provider=group.dataset.exportCategoryProvider;
+            const category=input.dataset.exportCategory;
+            if(!["google","outlook"].includes(provider) || !Object.prototype.hasOwnProperty.call(DEFAULT_EXPORT_CATEGORIES,category)) return;
+            const previous=calendarExportCategories[provider][category];
+            calendarExportCategories[provider][category]=input.checked;
+            const controls=group.querySelectorAll("input");
+            controls.forEach(control=>control.disabled=true);
+            try {
+                await callCalendarIntegration("save_categories",provider,null,calendarExportCategories[provider]);
+                if(message) message.textContent=(provider==="google"?"Google Calendar":"Outlook Calendar")+" export categories saved.";
+            } catch(error) {
+                calendarExportCategories[provider][category]=previous;
+                input.checked=previous;
+                if(message) message.textContent="Could not save export categories: "+error.message;
+                console.warn("Could not save export categories:",error);
+            } finally {
+                controls.forEach(control=>control.disabled=false);
+            }
+        });
+    });
+
     try {
         const client=getSupabaseClient();
         const {data:{session}}=await client.auth.getSession();
@@ -3415,6 +3446,10 @@ async function initializeCalendarSyncPreferences() {
                 calendarSyncModes[provider]=CALENDAR_SYNC_MODES.includes(mode)
                     ? mode
                     : DEFAULT_CALENDAR_SYNC_MODE;
+                calendarExportCategories[provider]={
+                    ...DEFAULT_EXPORT_CATEGORIES,
+                    ...(result.export_categories?.[provider]||{})
+                };
             });
             const saved={google:getCalendarSyncMode("google"),outlook:getCalendarSyncMode("outlook")};
             localStorage.setItem(calendarPreferenceStorageKey,JSON.stringify(saved));
@@ -3444,6 +3479,9 @@ async function initializeCalendarSyncPreferences() {
     ["google","outlook"].forEach(provider=>{
         const select=document.querySelector('[data-sync-mode-provider="'+provider+'"]');
         if(select) select.value=getCalendarSyncMode(provider);
+        document.querySelectorAll('[data-export-category-provider="'+provider+'"] [data-export-category]').forEach(input=>{
+            input.checked=calendarExportCategories[provider][input.dataset.exportCategory] !== false;
+        });
     });
 }
 
