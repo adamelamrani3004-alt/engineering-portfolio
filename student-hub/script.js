@@ -5765,6 +5765,70 @@ function initializeStudentHubNavigation() {
     const navigation = document.querySelector(".navigation");
     if (!main || !navigation) return;
 
+    const sidebar = document.querySelector(".sidebar");
+    const topbar = main.querySelector(".topbar");
+    let mobileMenuButton = document.getElementById("mobile-nav-toggle");
+    let mobileNavBackdrop = document.getElementById("mobile-nav-backdrop");
+
+    if (sidebar && topbar && !mobileMenuButton) {
+        mobileMenuButton = document.createElement("button");
+        mobileMenuButton.type = "button";
+        mobileMenuButton.id = "mobile-nav-toggle";
+        mobileMenuButton.className = "mobile-nav-toggle";
+        mobileMenuButton.setAttribute("aria-label", "Open navigation menu");
+        mobileMenuButton.setAttribute("aria-controls", "student-hub-sidebar");
+        mobileMenuButton.setAttribute("aria-expanded", "false");
+        mobileMenuButton.innerHTML = '<span aria-hidden="true">☰</span><span>Menu</span>';
+        topbar.insertBefore(mobileMenuButton, topbar.firstChild);
+
+        sidebar.id = "student-hub-sidebar";
+        mobileNavBackdrop = document.createElement("button");
+        mobileNavBackdrop.type = "button";
+        mobileNavBackdrop.id = "mobile-nav-backdrop";
+        mobileNavBackdrop.className = "mobile-nav-backdrop";
+        mobileNavBackdrop.setAttribute("aria-label", "Close navigation menu");
+        mobileNavBackdrop.hidden = true;
+        document.body.appendChild(mobileNavBackdrop);
+    }
+
+    function closeMobileNavigation(returnFocus = false) {
+        if (!sidebar || !mobileMenuButton) return;
+        sidebar.classList.remove("mobile-nav-open");
+        document.body.classList.remove("mobile-nav-visible");
+        mobileMenuButton.setAttribute("aria-expanded", "false");
+        mobileMenuButton.setAttribute("aria-label", "Open navigation menu");
+        if (mobileNavBackdrop) mobileNavBackdrop.hidden = true;
+        if (returnFocus) mobileMenuButton.focus();
+    }
+
+    function openMobileNavigation() {
+        if (!sidebar || !mobileMenuButton) return;
+        sidebar.classList.add("mobile-nav-open");
+        document.body.classList.add("mobile-nav-visible");
+        mobileMenuButton.setAttribute("aria-expanded", "true");
+        mobileMenuButton.setAttribute("aria-label", "Close navigation menu");
+        if (mobileNavBackdrop) mobileNavBackdrop.hidden = false;
+        const search = document.getElementById("nav-search");
+        if (window.matchMedia("(max-width: 650px)").matches && search) {
+            window.setTimeout(() => search.focus(), 120);
+        }
+    }
+
+    mobileMenuButton?.addEventListener("click", () => {
+        const isOpen = mobileMenuButton.getAttribute("aria-expanded") === "true";
+        if (isOpen) closeMobileNavigation();
+        else openMobileNavigation();
+    });
+    mobileNavBackdrop?.addEventListener("click", () => closeMobileNavigation(true));
+    document.addEventListener("keydown", event => {
+        if (event.key === "Escape" && document.body.classList.contains("mobile-nav-visible")) {
+            closeMobileNavigation(true);
+        }
+    });
+    window.addEventListener("resize", () => {
+        if (!window.matchMedia("(max-width: 650px)").matches) closeMobileNavigation();
+    });
+
     const dashboardIds = new Set(["welcome-section", "overview-section"]);
     Array.from(main.children).forEach(element => {
         if (element.classList.contains("topbar")) return;
@@ -5888,6 +5952,7 @@ function initializeStudentHubNavigation() {
     });
 
     navLinks.forEach(link => link.addEventListener("click", () => {
+        closeMobileNavigation();
         if (searchInput?.value) {
             searchInput.value = "";
             filterNavigation();
