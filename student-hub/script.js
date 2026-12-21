@@ -1106,31 +1106,107 @@ async function loadExams() {
     }
 }
 
+function getExamDateState(examDate, now = new Date()) {
+    const date = new Date(examDate);
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const examDay = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    const days = Math.round((examDay - today) / 86400000);
+    return { date, days, past: date < now, upcoming: date >= now };
+}
+
 function renderExams() {
     const container = document.getElementById("exams-list");
     const count = document.getElementById("exam-list-count");
     if (!container) return;
-    const exams = [...(studentData.exams || [])].sort(
-        (a, b) => new Date(a.exam_date) - new Date(b.exam_date)
-    );
-    if (count) count.textContent = exams.length;
-    if (!exams.length) {
-        container.innerHTML = `<div class="empty-state"><span>◷</span><p>No exams scheduled yet.</p><span>Add your exam dates to keep your semester organized.</span></div>`;
+
+    const allExams = [...(studentData.exams || [])];
+    const now = new Date();
+    const upcoming = allExams.filter(exam => getExamDateState(exam.exam_date, now).upcoming);
+    const withinWeek = upcoming.filter(exam => getExamDateState(exam.exam_date, now).days <= 7);
+    const past = allExams.filter(exam => !getExamDateState(exam.exam_date, now).upcoming);
+
+    const setText = (id, value) => {
+        const element = document.getElementById(id);
+        if (element) element.textContent = value;
+    };
+    setText("exam-stat-total", allExams.length);
+    setText("exam-stat-upcoming", upcoming.length);
+    setText("exam-stat-week", withinWeek.length);
+    setText("exam-stat-past", past.length);
+    if (count) count.textContent = allExams.length;
+
+    const search = (document.getElementById("exam-search")?.value || "").trim().toLowerCase();
+    const status = document.getElementById("exam-status-filter")?.value || "all";
+    const type = document.getElementById("exam-type-filter")?.value || "all";
+    const sort = document.getElementById("exam-sort")?.value || "soonest";
+
+    let exams = allExams.filter(exam => {
+        const state = getExamDateState(exam.exam_date, now);
+        const searchable = [
+            exam.title, getCourseName(exam.course_id), exam.exam_type,
+            exam.location, exam.notes
+        ].join(" ").toLowerCase();
+        if (search && !searchable.includes(search)) return false;
+        if (status === "upcoming" && !state.upcoming) return false;
+        if (status === "past" && state.upcoming) return false;
+        if (status === "week" && (!state.upcoming || state.days > 7)) return false;
+        if (type !== "all" && (exam.exam_type || "Exam") !== type) return false;
+        return true;
+    });
+
+    exams.sort((a, b) => {
+        if (sort === "title") return String(a.title || "").localeCompare(String(b.title || ""));
+        const difference = new Date(a.exam_date) - new Date(b.exam_date);
+        return sort === "latest" ? -difference : difference;
+    });
+
+    const typeFilter = document.getElementById("exam-type-filter");
+    if (typeFilter) {
+        const selected = typeFilter.value || "all";
+        const types = [...new Set(allExams.map(exam => exam.exam_type || "Exam"))].sort();
+        typeFilter.innerHTML = '<option value="all">All types</option>' +
+            types.map(value => '<option value="' + escapeHTML(value) + '">' + escapeHTML(value) + '</option>').join("");
+        typeFilter.value = types.includes(selected) ? selected : "all";
+    }
+
+    const summary = document.getElementById("exam-filter-summary");
+    if (summary) {
+        summary.textContent = exams.length === allExams.length
+            ? "Your exam schedule at a glance."
+            : "Showing " + exams.length + " of " + allExams.length + " exams.";
+    }
+
+    if (!allExams.length) {
+        container.innerHTML = '<div class="exam-empty-state"><span>◷</span><h3>No exams scheduled yet</h3><p>Add your exam dates to see countdowns and keep your revision organized.</p><button type="button" class="primary-button" id="exam-empty-add">+ Add your first exam</button></div>';
         return;
     }
-    const now = new Date();
+    if (!exams.length) {
+        container.innerHTML = '<div class="exam-empty-state"><span>⌕</span><h3>No matching exams</h3><p>Try changing your search or filters to find an exam.</p><button type="button" class="secondary-button" id="exam-clear-filters">Clear filters</button></div>';
+        return;
+    }
+
     container.innerHTML = exams.map(exam => {
-        const past = new Date(exam.exam_date) < now;
+        const state = getExamDateState(exam.exam_date, now);
+        let label = "Past";
+        let statusClass = "past";
+        let countdown = "Exam date has passed";
+        if (state.upcoming) {
+            statusClass = state.days === 0 ? "today" : state.days <= 7 ? "soon" : "upcoming";
+            label = state.days === 0 ? "Today" : state.days === 1 ? "Tomorrow" : "Upcoming";
+            countdown = state.days === 0 ? "Today" : state.days === 1 ? "In 1 day" : "In " + state.days + " days";
+        }
         return `
-            <article class="exam-card ${past ? "is-past" : ""}">
+            <article class="exam-card exam-card-enhanced ${state.upcoming ? "is-upcoming" : "is-past"}">
                 <div class="exam-card-main">
                     <div class="exam-card-title">
-                        <h3>${escapeHTML(exam.title)}</h3>
-                        <span class="exam-status ${past ? "past" : "upcoming"}">${past ? "Past" : "Upcoming"}</span>
+                        <div class="exam-title-copy"><h3>${escapeHTML(exam.title)}</h3><p class="exam-course">${escapeHTML(getCourseName(exam.course_id))} · ${escapeHTML(exam.exam_type || "Exam")}</p></div>
+                        <span class="exam-status ${statusClass}">${label}</span>
                     </div>
-                    <p class="exam-course">${escapeHTML(getCourseName(exam.course_id))} · ${escapeHTML(exam.exam_type || "Exam")}</p>
-                    <p class="exam-date">◷ ${escapeHTML(formatDateTime(exam.exam_date))}</p>
-                    ${exam.location ? `<p class="exam-detail">Location: ${escapeHTML(exam.location)}</p>` : ""}
+                    <div class="exam-card-meta">
+                        <p class="exam-date">◷ ${escapeHTML(formatDateTime(exam.exam_date))}</p>
+                        <span class="exam-countdown ${statusClass}">${countdown}</span>
+                    </div>
+                    ${exam.location ? `<p class="exam-detail">⌖ ${escapeHTML(exam.location)}</p>` : ""}
                     ${exam.notes ? `<p class="exam-notes">${escapeHTML(exam.notes)}</p>` : ""}
                 </div>
                 <div class="exam-card-actions">
@@ -1140,7 +1216,6 @@ function renderExams() {
             </article>`;
     }).join("");
 }
-
 function initializeExamForm() {
     const form = document.getElementById("exam-form");
     const add = document.getElementById("add-exam-button");
@@ -1166,6 +1241,17 @@ function initializeExamForm() {
         const remove = event.target.closest(".delete-exam");
         if (edit) editExam(edit.dataset.id);
         if (remove) await deleteExam(remove.dataset.id);
+        if (event.target.closest("#exam-empty-add")) add?.click();
+        if (event.target.closest("#exam-clear-filters")) {
+            document.getElementById("exam-search").value = "";
+            document.getElementById("exam-status-filter").value = "all";
+            document.getElementById("exam-type-filter").value = "all";
+            document.getElementById("exam-sort").value = "soonest";
+            renderExams();
+        }
+    });
+    ["exam-search", "exam-status-filter", "exam-type-filter", "exam-sort"].forEach(id => {
+        document.getElementById(id)?.addEventListener(id === "exam-search" ? "input" : "change", renderExams);
     });
 }
 
