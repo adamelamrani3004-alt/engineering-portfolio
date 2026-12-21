@@ -5971,7 +5971,7 @@ function initializeStudyAssistant() {
         showReview("Your study habits", markup);
     });
 
-    // Generative AI chat workspace. Conversation persistence is added in the next phase.
+    // Persistent AI conversations. All reads and writes are scoped by Supabase RLS.
     const chatForm = document.getElementById("assistant-chat-form");
     const chatInput = document.getElementById("assistant-chat-message");
     const shareContextCheckbox = document.getElementById("assistant-share-context");
@@ -5981,51 +5981,42 @@ function initializeStudyAssistant() {
     const chatWelcome = document.getElementById("assistant-chat-welcome");
     const chatScroll = document.getElementById("assistant-chat-scroll");
     const newChatButton = document.getElementById("assistant-new-chat");
+    const historyList = document.getElementById("assistant-history-list");
+    const historyEmpty = document.getElementById("assistant-history-empty");
+    const historySearch = document.getElementById("assistant-history-search");
+    const historyCount = document.getElementById("assistant-history-count");
+    const activeTitle = document.getElementById("assistant-active-title");
+    const activeSubtitle = document.getElementById("assistant-active-subtitle");
     let chatRequestInProgress = false;
+    let activeConversationId = null;
+    let conversationMessages = [];
+    let savedConversations = [];
+    let conversationLoadToken = 0;
 
     const buildApprovedAcademicContext = () => {
         const limit = (items, count = 30) => (Array.isArray(items) ? items : []).slice(0, count);
         return {
             courses: limit(studentData.courses).map(item => ({ name: item.name || item.title || "Untitled course" })),
-            assignments: limit(studentData.assignments).map(item => ({
-                title: item.title || "Untitled assignment",
-                due_date: item.due_date || null,
-                completed: item.completed === true,
-                course_id: item.course_id || null
-            })),
-            exams: limit(studentData.exams).map(item => ({
-                title: item.title || "Untitled exam",
-                exam_date: item.exam_date || null,
-                course_id: item.course_id || null
-            })),
-            timetable: limit(studentData.timetable, 50).map(item => ({
-                day: item.day_of_week || null,
-                start_time: item.start_time || null,
-                end_time: item.end_time || null,
-                course_id: item.course_id || null
-            })),
-            priorities: limit(priorityItems).map(item => ({
-                title: item.title || "Untitled priority",
-                priority: item.priority_level || null,
-                due_date: item.due_date || null,
-                completed: item.is_completed === true
-            })),
-            study_sessions: limit(studySessions, 50).map(item => ({
-                study_date: item.study_date || null,
-                start_time: item.start_time || null,
-                end_time: item.end_time || null,
-                completed: item.is_completed === true
-            })),
-            grades: limit(gradeEntries, 50).map(item => ({
-                course_id: item.course_id || null,
-                title: item.title || item.assessment_name || null,
-                grade: item.grade ?? item.score ?? null,
-                weight: item.weight ?? null
-            }))
+            assignments: limit(studentData.assignments).map(item => ({ title: item.title || "Untitled assignment", due_date: item.due_date || null, completed: item.completed === true, course_id: item.course_id || null })),
+            exams: limit(studentData.exams).map(item => ({ title: item.title || "Untitled exam", exam_date: item.exam_date || null, course_id: item.course_id || null })),
+            timetable: limit(studentData.timetable, 50).map(item => ({ day: item.day_of_week || null, start_time: item.start_time || null, end_time: item.end_time || null, course_id: item.course_id || null })),
+            priorities: limit(priorityItems).map(item => ({ title: item.title || "Untitled priority", priority: item.priority_level || null, due_date: item.due_date || null, completed: item.is_completed === true })),
+            study_sessions: limit(studySessions, 50).map(item => ({ study_date: item.study_date || null, start_time: item.start_time || null, end_time: item.end_time || null, completed: item.is_completed === true })),
+            grades: limit(gradeEntries, 50).map(item => ({ course_id: item.course_id || null, title: item.title || item.assessment_name || null, grade: item.grade ?? item.score ?? null, weight: item.weight ?? null }))
         };
     };
 
-    const appendChatMessage = (role, content, state = "") => {
+    const setChatStatus = message => { if (chatStatus) chatStatus.textContent = message; };
+    const escapeText = value => String(value ?? "");
+    const formatConversationDate = value => {
+        const date = new Date(value);
+        if (Number.isNaN(date.getTime())) return "";
+        const now = new Date();
+        const sameDay = date.toDateString() === now.toDateString();
+        return sameDay ? date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : date.toLocaleDateString([], { month: "short", day: "numeric" });
+    };
+
+    const appendChatMessage = (role, content, state = "", createdAt = null) => {
         if (!chatMessages) return null;
         const message = document.createElement("article");
         message.className = "assistant-message assistant-message-" + role + (state ? " " + state : "");
@@ -6038,10 +6029,16 @@ function initializeStudyAssistant() {
         meta.className = "assistant-message-meta";
         const author = document.createElement("strong");
         author.textContent = role === "user" ? "You" : "Student Hub AI";
+        const time = document.createElement("time");
+        time.className = "assistant-message-time";
+        if (createdAt) {
+            time.dateTime = createdAt;
+            time.textContent = formatConversationDate(createdAt);
+        }
         const text = document.createElement("p");
         text.className = "assistant-message-content";
-        text.textContent = content;
-        meta.appendChild(author);
+        text.textContent = escapeText(content);
+        meta.append(author, time);
         body.append(meta, text);
         message.append(avatar, body);
         chatMessages.appendChild(message);
@@ -6050,22 +6047,156 @@ function initializeStudyAssistant() {
         return { message, text };
     };
 
-    const resetChatWorkspace = () => {
-        if (chatRequestInProgress) return;
+    const renderConversationMessages = messages => {
         if (chatMessages) chatMessages.replaceChildren();
-        if (chatWelcome) chatWelcome.hidden = false;
-        if (chatInput) {
-            chatInput.value = "";
-            chatInput.style.height = "auto";
-            chatInput.focus();
-        }
-        if (shareContextCheckbox) shareContextCheckbox.checked = false;
-        if (chatStatus) chatStatus.textContent = "New conversation. Your academic records stay private by default.";
-        const heading = document.querySelector(".assistant-chat-topbar strong");
-        if (heading) heading.textContent = "New conversation";
+        conversationMessages = (messages || []).map(item => ({ role: item.role, content: item.content, created_at: item.created_at }));
+        if (chatWelcome) chatWelcome.hidden = conversationMessages.length > 0;
+        conversationMessages.forEach(item => appendChatMessage(item.role, item.content, "", item.created_at));
     };
 
-    newChatButton?.addEventListener("click", resetChatWorkspace);
+    const renderConversationHistory = () => {
+        if (!historyList) return;
+        const query = (historySearch?.value || "").trim().toLocaleLowerCase();
+        const filtered = savedConversations.filter(item => (item.title || "New chat").toLocaleLowerCase().includes(query));
+        historyList.replaceChildren();
+        if (historyCount) historyCount.textContent = String(filtered.length);
+        if (historyEmpty) {
+            historyEmpty.hidden = filtered.length > 0;
+            const p = historyEmpty.querySelector("p");
+            if (p) p.textContent = query ? "No conversations match your search." : "Your conversations will appear here after your first message.";
+        }
+        filtered.forEach(conversation => {
+            const row = document.createElement("div");
+            row.className = "assistant-history-row" + (conversation.id === activeConversationId ? " is-active" : "");
+            const open = document.createElement("button");
+            open.type = "button";
+            open.className = "assistant-history-item";
+            open.title = conversation.title || "New chat";
+            const title = document.createElement("strong");
+            title.textContent = conversation.title || "New chat";
+            const date = document.createElement("small");
+            date.textContent = formatConversationDate(conversation.updated_at || conversation.created_at);
+            open.append(title, date);
+            open.addEventListener("click", () => openConversation(conversation.id));
+            const actions = document.createElement("div");
+            actions.className = "assistant-history-actions";
+            const rename = document.createElement("button");
+            rename.type = "button"; rename.className = "assistant-history-action";
+            rename.setAttribute("aria-label", "Rename conversation");
+            rename.title = "Rename";
+            rename.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 5 5 5M4 20l4.2-.8L19 8.4 15.6 5 4.8 15.8 4 20Z"/></svg>';
+            rename.addEventListener("click", async () => {
+                const nextTitle = window.prompt("Rename conversation", conversation.title || "New chat");
+                if (nextTitle === null) return;
+                const titleValue = nextTitle.trim().slice(0, 80);
+                if (!titleValue) { setChatStatus("A conversation title cannot be empty."); return; }
+                const { error } = await getSupabaseClient().from("ai_conversations").update({ title: titleValue }).eq("id", conversation.id);
+                if (error) { setChatStatus("Could not rename this conversation: " + error.message); return; }
+                conversation.title = titleValue;
+                if (activeConversationId === conversation.id && activeTitle) activeTitle.textContent = titleValue;
+                renderConversationHistory();
+                setChatStatus("Conversation renamed.");
+            });
+            const remove = document.createElement("button");
+            remove.type = "button"; remove.className = "assistant-history-action is-danger";
+            remove.setAttribute("aria-label", "Delete conversation");
+            remove.title = "Delete conversation";
+            remove.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m-9 0 1 13h10l1-13M10 11v5m4-5v5"/></svg>';
+            remove.addEventListener("click", async () => {
+                if (!window.confirm("Delete this conversation and all its messages? This cannot be undone.")) return;
+                const { error } = await getSupabaseClient().from("ai_conversations").delete().eq("id", conversation.id);
+                if (error) { setChatStatus("Could not delete this conversation: " + error.message); return; }
+                savedConversations = savedConversations.filter(item => item.id !== conversation.id);
+                if (activeConversationId === conversation.id) startNewConversation();
+                renderConversationHistory();
+                setChatStatus("Conversation deleted.");
+            });
+            actions.append(rename, remove);
+            row.append(open, actions);
+            historyList.appendChild(row);
+        });
+    };
+
+    const loadConversationHistory = async () => {
+        const client = getSupabaseClient();
+        if (!client) return;
+        if (historyEmpty) {
+            historyEmpty.hidden = false;
+            const p = historyEmpty.querySelector("p");
+            if (p) p.textContent = "Loading your saved conversations…";
+        }
+        const { data, error } = await client.from("ai_conversations")
+            .select("id,title,created_at,updated_at")
+            .order("updated_at", { ascending: false })
+            .limit(100);
+        if (error) {
+            if (historyEmpty) {
+                historyEmpty.hidden = false;
+                const p = historyEmpty.querySelector("p");
+                if (p) p.textContent = "Conversation history could not be loaded. " + error.message;
+            }
+            setChatStatus("History could not be loaded. Refresh the page to retry.");
+            return;
+        }
+        savedConversations = data || [];
+        renderConversationHistory();
+    };
+
+    const openConversation = async id => {
+        if (chatRequestInProgress) { setChatStatus("Wait for the current answer before switching conversations."); return; }
+        const token = ++conversationLoadToken;
+        const conversation = savedConversations.find(item => item.id === id);
+        if (!conversation) return;
+        activeConversationId = id;
+        if (activeTitle) activeTitle.textContent = conversation.title || "Conversation";
+        if (activeSubtitle) activeSubtitle.textContent = "Saved conversation · " + formatConversationDate(conversation.updated_at || conversation.created_at);
+        renderConversationHistory();
+        setChatStatus("Loading conversation…");
+        const { data, error } = await getSupabaseClient().from("ai_messages")
+            .select("id,role,content,created_at,context_shared,model")
+            .eq("conversation_id", id)
+            .order("created_at", { ascending: true });
+        if (token !== conversationLoadToken) return;
+        if (error) { setChatStatus("Could not load messages: " + error.message); return; }
+        renderConversationMessages(data || []);
+        setChatStatus("Conversation loaded. Continue where you left off.");
+    };
+
+    const startNewConversation = () => {
+        if (chatRequestInProgress) return;
+        ++conversationLoadToken;
+        activeConversationId = null;
+        conversationMessages = [];
+        if (chatMessages) chatMessages.replaceChildren();
+        if (chatWelcome) chatWelcome.hidden = false;
+        if (chatInput) { chatInput.value = ""; chatInput.style.height = "auto"; chatInput.focus(); }
+        if (shareContextCheckbox) shareContextCheckbox.checked = false;
+        if (activeTitle) activeTitle.textContent = "New conversation";
+        if (activeSubtitle) activeSubtitle.textContent = "Ask anything. Learn at your pace.";
+        setChatStatus("New conversation. Your academic records stay private by default.");
+        renderConversationHistory();
+    };
+
+    const createConversation = async firstMessage => {
+        const client = getSupabaseClient();
+        const { data: { session }, error: sessionError } = await client.auth.getSession();
+        if (sessionError) throw sessionError;
+        if (!session?.user?.id) throw new Error("Your session has expired. Please sign in again.");
+        const title = firstMessage.replace(/\s+/g, " ").trim().slice(0, 58) || "New chat";
+        const { data, error } = await client.from("ai_conversations")
+            .insert({ user_id: session.user.id, title })
+            .select("id,title,created_at,updated_at").single();
+        if (error) throw error;
+        activeConversationId = data.id;
+        savedConversations.unshift(data);
+        if (activeTitle) activeTitle.textContent = title;
+        if (activeSubtitle) activeSubtitle.textContent = "Saved conversation";
+        renderConversationHistory();
+        return data;
+    };
+
+    newChatButton?.addEventListener("click", startNewConversation);
+    historySearch?.addEventListener("input", renderConversationHistory);
 
     document.querySelectorAll("[data-assistant-prompt]").forEach(button => {
         button.addEventListener("click", () => {
@@ -6075,12 +6206,10 @@ function initializeStudyAssistant() {
             chatInput.dispatchEvent(new Event("input", { bubbles: true }));
         });
     });
-
     chatInput?.addEventListener("input", () => {
         chatInput.style.height = "auto";
         chatInput.style.height = Math.min(chatInput.scrollHeight, 180) + "px";
     });
-
     chatInput?.addEventListener("keydown", event => {
         if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
             event.preventDefault();
@@ -6091,92 +6220,79 @@ function initializeStudyAssistant() {
     chatForm?.addEventListener("submit", async event => {
         event.preventDefault();
         if (chatRequestInProgress) return;
-
         const message = (chatInput?.value || "").trim();
-        if (!message) {
-            if (chatStatus) chatStatus.textContent = "Write a message before sending.";
-            chatInput?.focus();
-            return;
-        }
-
+        if (!message) { setChatStatus("Write a message before sending."); chatInput?.focus(); return; }
         const client = getSupabaseClient();
-        if (!client) {
-            if (chatStatus) chatStatus.textContent = "The sign-in service is unavailable. Refresh and try again.";
-            return;
-        }
+        if (!client) { setChatStatus("The sign-in service is unavailable. Refresh and try again."); return; }
 
         chatRequestInProgress = true;
         if (sendButton) sendButton.disabled = true;
-        if (chatInput) {
-            chatInput.disabled = true;
-            chatInput.value = "";
-            chatInput.style.height = "auto";
-        }
+        if (chatInput) { chatInput.disabled = true; chatInput.value = ""; chatInput.style.height = "auto"; }
         if (shareContextCheckbox) shareContextCheckbox.disabled = true;
         const includeContext = shareContextCheckbox?.checked === true;
-        if (chatStatus) chatStatus.textContent = includeContext
-            ? "Sending your message with the academic context you approved..."
-            : "Sending your message without academic records.";
-
-        appendChatMessage("user", message);
-        const pending = appendChatMessage("assistant", "Thinking...", "assistant-message-pending");
+        setChatStatus(includeContext ? "Saving your message and sharing the context you approved…" : "Saving your message…");
+        let pending = null;
 
         try {
             const { data: { session }, error: sessionError } = await client.auth.getSession();
             if (sessionError) throw sessionError;
-            if (!session?.access_token) throw new Error("Your session has expired. Please sign in again.");
+            if (!session?.user?.id || !session.access_token) throw new Error("Your session has expired. Please sign in again.");
+            if (!activeConversationId) await createConversation(message);
 
-            const payload = { message };
+            const { data: userRow, error: userInsertError } = await client.from("ai_messages")
+                .insert({ conversation_id: activeConversationId, user_id: session.user.id, role: "user", content: message, context_shared: includeContext })
+                .select("id,role,content,created_at").single();
+            if (userInsertError) throw userInsertError;
+            conversationMessages.push(userRow);
+            appendChatMessage("user", message, "", userRow.created_at);
+            pending = appendChatMessage("assistant", "Thinking…", "assistant-message-pending");
+
+            const payload = {
+                messages: conversationMessages.slice(-12).map(item => ({ role: item.role, content: item.content }))
+            };
             if (includeContext) payload.context = buildApprovedAcademicContext();
 
-            const response = await fetch(
-                "https://student-hub-ai.adamelamrani3004.workers.dev/",
-                {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json",
-                        "Authorization": "Bearer " + session.access_token
-                    },
-                    body: JSON.stringify(payload)
-                }
-            );
-
+            const response = await fetch("https://student-hub-ai.adamelamrani3004.workers.dev/", {
+                method: "POST",
+                headers: { "Content-Type": "application/json", "Authorization": "Bearer " + session.access_token },
+                body: JSON.stringify(payload)
+            });
             let result;
-            try {
-                result = await response.json();
-            } catch {
-                throw new Error("The AI service returned an unreadable response.");
-            }
+            try { result = await response.json(); } catch { throw new Error("The AI service returned an unreadable response."); }
             if (!response.ok) throw new Error(result?.error || "The AI service could not answer right now.");
-            if (typeof result?.answer !== "string" || !result.answer.trim()) {
-                throw new Error("The AI service returned an empty answer.");
-            }
+            if (typeof result?.answer !== "string" || !result.answer.trim()) throw new Error("The AI service returned an empty answer.");
 
-            if (pending) {
-                pending.message.classList.remove("assistant-message-pending");
-                pending.text.textContent = result.answer.trim();
-            }
-            if (chatStatus) chatStatus.textContent = includeContext
-                ? "Academic context was shared for this request only."
-                : "No academic records were shared.";
+            const answer = result.answer.trim();
+            const { data: assistantRow, error: assistantInsertError } = await client.from("ai_messages")
+                .insert({ conversation_id: activeConversationId, user_id: session.user.id, role: "assistant", content: answer, model: result.model || null, context_shared: includeContext })
+                .select("id,role,content,created_at").single();
+            if (assistantInsertError) throw new Error("The AI answered, but the reply could not be saved: " + assistantInsertError.message);
+            conversationMessages.push(assistantRow);
+            if (pending) { pending.message.classList.remove("assistant-message-pending"); pending.text.textContent = answer; }
+            const conversation = savedConversations.find(item => item.id === activeConversationId);
+            if (conversation) conversation.updated_at = assistantRow.created_at;
+            savedConversations.sort((a,b) => new Date(b.updated_at) - new Date(a.updated_at));
+            renderConversationHistory();
+            setChatStatus(includeContext ? "Reply saved. Your academic context was shared for this request only." : "Reply saved. No academic records were shared.");
         } catch (error) {
             if (pending) {
                 pending.message.classList.remove("assistant-message-pending");
                 pending.message.classList.add("assistant-message-error");
-                pending.text.textContent = error?.message || "Something went wrong while contacting the AI service.";
+                pending.text.textContent = error?.message || "Something went wrong.";
+            } else {
+                appendChatMessage("user", message);
+                appendChatMessage("assistant", error?.message || "Your message could not be saved.", "assistant-message-error");
             }
-            if (chatStatus) chatStatus.textContent = "The request could not be completed. Your academic records were not changed.";
+            setChatStatus("The request could not be completed. Any saved message remains in your history.");
         } finally {
             chatRequestInProgress = false;
             if (sendButton) sendButton.disabled = false;
-            if (chatInput) {
-                chatInput.disabled = false;
-                chatInput.focus();
-            }
+            if (chatInput) { chatInput.disabled = false; chatInput.focus(); }
             if (shareContextCheckbox) shareContextCheckbox.disabled = false;
         }
     });
 
+    loadConversationHistory();
 }
 
 /* ==========================================
@@ -6200,7 +6316,8 @@ const studentHubPages = {
     calendar: { title: "Calendar", section: "calendar" },
     "academic-settings": { title: "Academic Periods", section: "academic-settings" },
     projects: { title: "My Projects", section: "projects" },
-    "ai-assistant": { title: "Study Assistant", section: "ai-assistant" }
+    "ai-assistant": { title: "AI Assistant", section: "ai-assistant" },
+    "academic-intelligence": { title: "Academic Intelligence", section: "academic-intelligence" }
 };
 
 function getStudentHubPageFromHash() {
