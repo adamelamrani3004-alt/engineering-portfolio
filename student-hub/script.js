@@ -1893,45 +1893,69 @@ function renderTodoTasks() {
     const count = document.getElementById("todo-count");
     if (!container) return;
 
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const tomorrow = new Date(today);
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    const pending = todoItems.filter(item => item.is_completed !== true);
+    const overdue = pending.filter(item => item.due_date && new Date(item.due_date + "T00:00:00") < today);
+    const completed = todoItems.filter(item => item.is_completed === true);
+    const percent = todoItems.length ? Math.round(completed.length / todoItems.length * 100) : 0;
+    const setStat = (id, value) => { const el = document.getElementById(id); if (el) el.textContent = value; };
+    setStat("todo-total-stat", todoItems.length);
+    setStat("todo-pending-stat", pending.length);
+    setStat("todo-overdue-stat", overdue.length);
+    setStat("todo-completed-stat", completed.length);
     if (count) count.textContent = todoItems.length;
-    const filtered = todoItems.filter(item => {
-        if (activeTodoFilter === "pending") return item.is_completed !== true;
-        if (activeTodoFilter === "completed") return item.is_completed === true;
+    const progressLabel = document.getElementById("todo-progress-label");
+    const progressBar = document.getElementById("todo-progress-bar");
+    if (progressLabel) progressLabel.textContent = percent + "% complete";
+    if (progressBar) progressBar.style.width = percent + "%";
+
+    const query = (document.getElementById("todo-search")?.value || "").trim().toLowerCase();
+    const sort = document.getElementById("todo-sort")?.value || "deadline";
+    let filtered = todoItems.filter(item => {
+        const done = item.is_completed === true;
+        const due = item.due_date ? new Date(item.due_date + "T00:00:00") : null;
+        const isOverdue = !done && due && due < today;
+        const isToday = !done && due && due.getTime() === today.getTime();
+        const matchesQuery = [item.title, item.description].some(value => String(value || "").toLowerCase().includes(query));
+        if (!matchesQuery) return false;
+        if (activeTodoFilter === "pending" && done) return false;
+        if (activeTodoFilter === "completed" && !done) return false;
+        if (activeTodoFilter === "overdue" && !isOverdue) return false;
+        if (activeTodoFilter === "today" && !isToday) return false;
         return true;
     });
-
+    filtered.sort((a, b) => {
+        if (sort !== "recent" && Boolean(a.is_completed) !== Boolean(b.is_completed)) return a.is_completed ? 1 : -1;
+        if (sort === "recent") return String(b.created_at || "").localeCompare(String(a.created_at || ""));
+        if (sort === "name") return String(a.title || "").localeCompare(String(b.title || ""));
+        const comparison = String(a.due_date || "9999-12-31").localeCompare(String(b.due_date || "9999-12-31"));
+        return sort === "oldest" ? -comparison : comparison;
+    });
+    const summary = document.getElementById("todo-results-summary");
+    if (summary) summary.textContent = "Showing " + filtered.length + " of " + todoItems.length + " tasks · " + overdue.length + " overdue";
     if (!filtered.length) {
-        const message = activeTodoFilter === "completed"
-            ? "No completed tasks yet."
-            : activeTodoFilter === "pending"
-                ? "You have no pending tasks."
-                : "Your to-do list is empty.";
-        container.innerHTML = '<div class="empty-state"><span>☑</span><p>' + message + '</p><span>Add a task to get started.</span></div>';
+        const hasFilters = query || activeTodoFilter !== "all";
+        const message = activeTodoFilter === "completed" ? "No completed tasks yet." : activeTodoFilter === "pending" ? "You have no pending tasks." : activeTodoFilter === "overdue" ? "Nothing overdue. Keep it that way!" : activeTodoFilter === "today" ? "No tasks are due today." : "Your to-do list is empty.";
+        container.innerHTML = '<div class="todo-empty"><span>☑</span><h3>' + (hasFilters ? "No matching tasks" : message) + '</h3><p>' + (hasFilters ? "Try another search or filter, or clear them to see all your tasks." : "Break your work into small steps and add your first task.") + '</p>' + (hasFilters ? '<button type="button" class="secondary-button" id="clear-todo-filters">Clear search and filters</button>' : '<button type="button" class="primary-button" id="empty-add-todo">+ Add your first task</button>') + '</div>';
         return;
     }
 
-    const sorted = [...filtered].sort((a, b) => {
-        if (Boolean(a.is_completed) !== Boolean(b.is_completed)) return a.is_completed ? 1 : -1;
-        return String(a.due_date || "9999-12-31").localeCompare(String(b.due_date || "9999-12-31"));
-    });
-
-    container.innerHTML = sorted.map(item => {
-        const completed = item.is_completed === true;
-        const overdue = !completed && item.due_date && new Date(item.due_date + "T23:59:59") < new Date();
-        return '<article class="todo-card ' + (completed ? "is-completed" : "") + '">' +
-            '<div class="todo-card-main">' +
-                '<div class="todo-card-title"><h3>' + escapeHTML(item.title) + '</h3>' +
-                (completed ? '<span class="todo-status completed">Completed</span>' : overdue ? '<span class="todo-status overdue">Overdue</span>' : '<span class="todo-status pending">Pending</span>') +
-                '</div>' +
-                (item.description ? '<p class="todo-description">' + escapeHTML(item.description) + '</p>' : '') +
-                '<p class="todo-deadline">' + (item.due_date ? "Due: " + escapeHTML(formatDate(item.due_date)) : "No due date") + '</p>' +
-            '</div>' +
-            '<div class="todo-card-actions">' +
-                '<button type="button" class="secondary-button toggle-todo" data-id="' + escapeHTML(item.id) + '">' + (completed ? "Reopen" : "Complete") + '</button>' +
-                '<button type="button" class="secondary-button edit-todo" data-id="' + escapeHTML(item.id) + '">Edit</button>' +
-                '<button type="button" class="secondary-button delete-todo" data-id="' + escapeHTML(item.id) + '">Delete</button>' +
-            '</div>' +
-        '</article>';
+    container.innerHTML = filtered.map(item => {
+        const done = item.is_completed === true;
+        const due = item.due_date ? new Date(item.due_date + "T00:00:00") : null;
+        const isOverdue = !done && due && due < today;
+        const isToday = !done && due && due.getTime() === today.getTime();
+        const status = done ? "Completed" : isOverdue ? "Overdue" : isToday ? "Due today" : "Pending";
+        const statusClass = done ? "completed" : isOverdue ? "overdue" : isToday ? "today" : "pending";
+        const deadline = !due ? "No due date" : isOverdue ? "Overdue · " + formatDate(item.due_date) : isToday ? "Due today" : "Due " + formatDate(item.due_date);
+        return '<article class="todo-card todo-card-enhanced ' + (done ? "is-completed" : "") + ' ' + (isOverdue ? "is-overdue" : "") + '">' +
+            '<div class="todo-card-main"><div class="todo-card-title"><h3>' + escapeHTML(item.title) + '</h3><span class="todo-status ' + statusClass + '">' + status + '</span></div>' +
+            (item.description ? '<p class="todo-description">' + escapeHTML(item.description) + '</p>' : '') +
+            '<p class="todo-deadline">' + escapeHTML(deadline) + '</p></div>' +
+            '<div class="todo-card-actions"><button type="button" class="secondary-button toggle-todo" data-id="' + escapeHTML(item.id) + '">' + (done ? "Reopen" : "✓ Complete") + '</button><button type="button" class="secondary-button edit-todo" data-id="' + escapeHTML(item.id) + '">Edit</button><button type="button" class="secondary-button delete-todo" data-id="' + escapeHTML(item.id) + '">Delete</button></div></article>';
     }).join("");
 }
 
@@ -1969,7 +1993,24 @@ function initializeTodoForm() {
     const list = document.getElementById("todo-list-items");
     const dashboardList = document.getElementById("dashboard-todos");
     const filters = document.querySelectorAll(".todo-filter");
+    const search = document.getElementById("todo-search");
+    const sort = document.getElementById("todo-sort");
     if (!form) return;
+    if (search) search.addEventListener("input", renderTodoTasks);
+    if (sort) sort.addEventListener("change", renderTodoTasks);
+    if (list) list.addEventListener("click", event => {
+        if (event.target.closest("#clear-todo-filters")) {
+            if (search) search.value = "";
+            activeTodoFilter = "all";
+            filters.forEach(button => {
+                const active = button.dataset.filter === "all";
+                button.classList.toggle("active", active);
+                button.setAttribute("aria-pressed", String(active));
+            });
+            renderTodoTasks();
+        }
+        if (event.target.closest("#empty-add-todo") && add) add.click();
+    });
 
     if (add) add.addEventListener("click", () => {
         form.reset();
