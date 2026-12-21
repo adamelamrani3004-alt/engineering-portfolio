@@ -1954,35 +1954,29 @@ function displayUpcomingAssignments() {
             return new Date(a.due_date) - new Date(b.due_date);
         });
 
-    const overdue = pending.filter(assignment =>
-        assignment.due_date && new Date(assignment.due_date) < now
-    );
-    const upcoming = pending.filter(assignment =>
-        !assignment.due_date || new Date(assignment.due_date) >= now
-    ).slice(0, 5);
+    const upcoming = pending.filter(assignment => {
+        if (!assignment.due_date) return false;
+        const deadline = new Date(assignment.due_date);
+        return Number.isFinite(deadline.getTime()) && deadline >= now;
+    }).slice(0, 5);
 
     if (summary) {
-        summary.textContent = pending.length
-            ? overdue.length
-                ? pending.length + " pending · " + overdue.length + " overdue"
-                : pending.length + " pending assignment" + (pending.length === 1 ? "" : "s")
-            : "You're all caught up";
-        summary.classList.toggle("is-overdue", overdue.length > 0);
+        summary.textContent = upcoming.length
+            ? upcoming.length + " upcoming"
+            : "No upcoming assignments";
+        summary.classList.remove("is-overdue");
     }
 
-    if (overdueSection) overdueSection.hidden = overdue.length === 0;
-    if (overdueContainer) {
-        overdueContainer.innerHTML = overdue.length
-            ? overdue.map(assignment => renderDashboardAssignmentItem(assignment, now, todayKey, true)).join("")
-            : "";
-    }
+    // Keep overdue assignments out of the Upcoming Assignments dashboard card.
+    if (overdueSection) overdueSection.hidden = true;
+    if (overdueContainer) overdueContainer.innerHTML = "";
 
     if (!upcoming.length) {
         container.innerHTML = `
             <div class="empty-state">
                 <span>✓</span>
                 <p>No upcoming assignments.</p>
-                <span>${overdue.length ? "Your overdue assignments are listed separately above." : "You're all caught up!"}</span>
+                <span>You're all caught up!</span>
             </div>
         `;
         return;
