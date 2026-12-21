@@ -4324,6 +4324,7 @@ let pomodoroInterval = null;
 let pomodoroRunning = false;
 let pomodoroCompletedInCycle = 0;
 let pomodoroTodaySessions = [];
+let pomodoroDailyGoal = Number(localStorage.getItem("studentHubPomodoroDailyGoal")) || 120;
 
 function getPomodoroDuration(mode) {
     return (pomodoroDurations[mode] || pomodoroDefaults[mode]) * 60;
@@ -4341,7 +4342,9 @@ function renderPomodoroTimer() {
     time.setAttribute("aria-label", minutes + " minutes and " + seconds + " seconds remaining");
     const labels = { focus: "Ready to focus", short_break: "Take a short break", long_break: "Enjoy your long break" };
     if (status) status.textContent = pomodoroRunning ? (pomodoroMode === "focus" ? "Stay focused" : "Break time") : labels[pomodoroMode];
-    if (start) start.textContent = pomodoroRunning ? "Pause" : "Start";
+    if (start) start.textContent = pomodoroRunning ? "Pause" : (pomodoroMode === "focus" ? "Start focus" : "Start break");
+    const hint = document.getElementById("pomodoro-session-hint");
+    if (hint) hint.textContent = pomodoroRunning ? "Keep going — one minute at a time" : (pomodoroMode === "focus" ? "Silence distractions and focus on one task" : "Step away from your screen for a moment");
     const total = getPomodoroDuration(pomodoroMode);
     const progress = total ? pomodoroRemaining / total : 1;
     const circumference = 2 * Math.PI * 108;
@@ -4361,6 +4364,18 @@ function renderPomodoroStats() {
     if (count) count.textContent = sessions.length;
     if (minutes) minutes.textContent = sessions.reduce((sum, item) => sum + Number(item.duration_minutes || 0), 0);
     if (cycle) cycle.textContent = (pomodoroCompletedInCycle % 4) + " / 4";
+    const completedInCycle = pomodoroCompletedInCycle % 4;
+    document.querySelectorAll("#pomodoro-cycle-dots i").forEach((dot, index) => dot.classList.toggle("done", index < completedInCycle));
+    const cycleCaption = document.getElementById("pomodoro-cycle-caption");
+    if (cycleCaption) cycleCaption.textContent = completedInCycle === 0 ? "Complete 4 focus sessions to earn a long break." : (4 - completedInCycle) + " more focus " + (4 - completedInCycle === 1 ? "session" : "sessions") + " until your long break.";
+    const totalMinutes = sessions.reduce((sum, item) => sum + Number(item.duration_minutes || 0), 0);
+    const goal = Math.max(15, Math.min(720, pomodoroDailyGoal));
+    const goalLabel = document.getElementById("pomodoro-goal-label");
+    const goalFill = document.getElementById("pomodoro-goal-fill");
+    if (goalLabel) goalLabel.textContent = totalMinutes + " / " + goal + " min";
+    if (goalFill) goalFill.style.width = Math.min(100, totalMinutes / goal * 100) + "%";
+    const goalInput = document.getElementById("pomodoro-daily-goal");
+    if (goalInput && document.activeElement !== goalInput) goalInput.value = goal;
 }
 
 async function loadPomodoroSessions() {
@@ -4504,6 +4519,22 @@ function initializePomodoro() {
         selectPomodoroMode(pomodoroMode === "focus" ? "short_break" : "focus");
     });
     document.getElementById("pomodoro-apply-settings")?.addEventListener("click", applyPomodoroSettings);
+    const goalInput = document.getElementById("pomodoro-daily-goal");
+    if (goalInput) {
+        goalInput.value = pomodoroDailyGoal;
+        goalInput.addEventListener("change", () => {
+            const value = Number(goalInput.value);
+            if (!Number.isInteger(value) || value < 15 || value > 720) {
+                showMessage(document.getElementById("pomodoro-message"), "Choose a daily goal between 15 and 720 minutes.", "error");
+                goalInput.value = pomodoroDailyGoal;
+                return;
+            }
+            pomodoroDailyGoal = value;
+            localStorage.setItem("studentHubPomodoroDailyGoal", String(value));
+            renderPomodoroStats();
+            showMessage(document.getElementById("pomodoro-message"), "Daily focus goal updated.");
+        });
+    }
     renderPomodoroTimer();
     loadPomodoroSessions();
     window.addEventListener("beforeunload", stopPomodoroInterval);
