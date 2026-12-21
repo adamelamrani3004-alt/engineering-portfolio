@@ -1031,66 +1031,38 @@
 
             <!-- Study Planner -->
             <section id="study-planner" class="placeholder-section">
-                <div class="section-heading">
-                    <h2>Study Planner</h2>
-                    <p>Plan focused study sessions, set clear goals and track what you complete.</p>
-                </div>
-
+                <div class="section-heading"><h2>Study Planner</h2><p>Turn your study goals into focused sessions and see how consistently you follow your plan.</p></div>
                 <div class="study-summary-grid">
-                    <article class="overview-card"><p>Planned sessions</p><h3 id="study-planned-count">0</h3></article>
-                    <article class="overview-card"><p>Completed sessions</p><h3 id="study-completed-count">0</h3></article>
-                    <article class="overview-card"><p>Completion rate</p><h3 id="study-completion-rate">0%</h3></article>
+                    <article class="study-stat-card"><span class="study-stat-icon">◫</span><div><small>Planned sessions</small><strong id="study-planned-count">0</strong><span>Sessions in your planner</span></div></article>
+                    <article class="study-stat-card"><span class="study-stat-icon">✓</span><div><small>Completed</small><strong id="study-completed-count">0</strong><span>Sessions you finished</span></div></article>
+                    <article class="study-stat-card"><span class="study-stat-icon">◷</span><div><small>Study time completed</small><strong id="study-hours-total">0h</strong><span>Total focused time</span></div></article>
+                    <article class="study-stat-card"><span class="study-stat-icon">↗</span><div><small>Completion rate</small><strong id="study-completion-rate">0%</strong><span>Completed out of all sessions</span></div></article>
                 </div>
-
-                <div class="study-planner-toolbar">
-                    <p><span id="study-session-count">0</span> study sessions</p>
-                    <button type="button" id="add-study-session-button" class="primary-button">+ Plan a Session</button>
-                </div>
+                <div class="study-progress-panel"><div><div><strong>Your study progress</strong><span id="study-progress-caption">No sessions completed yet</span></div><strong id="study-progress-percent">0%</strong></div><div class="study-progress-track"><span id="study-progress-fill"></span></div></div>
+                <div class="study-planner-toolbar"><div><p><strong id="study-session-count">0</strong> study sessions</p><small>Plan a realistic workload and keep each session focused.</small></div><button type="button" id="add-study-session-button" class="primary-button">+ Plan a Session</button></div>
                 <div id="study-session-message" class="form-message" role="status"></div>
-
                 <form id="study-session-form" class="course-form" hidden>
                     <input type="hidden" id="study-session-id">
-                    <div class="form-heading">
-                        <h3 id="study-session-form-title">Plan a Study Session</h3>
-                        <button type="button" id="cancel-study-session-button" class="secondary-button">Cancel</button>
-                    </div>
+                    <div class="form-heading"><h3 id="study-session-form-title">Plan a Study Session</h3><button type="button" id="cancel-study-session-button" class="secondary-button">Cancel</button></div>
                     <div class="form-grid">
-                        <div class="form-group">
-                            <label for="study-session-title">Session title *</label>
-                            <input id="study-session-title" type="text" maxlength="150" placeholder="e.g. Revise matrix operations" required>
-                        </div>
-                        <div class="form-group">
-                            <label for="study-session-course">Course</label>
-                            <select id="study-session-course"><option value="">Personal study</option></select>
-                        </div>
-                        <div class="form-group">
-                            <label for="study-session-date">Date *</label>
-                            <input id="study-session-date" type="date" required>
-                        </div>
-                        <div class="form-group">
-                            <label for="study-session-start">Start time *</label>
-                            <input id="study-session-start" type="time" required>
-                        </div>
-                        <div class="form-group">
-                            <label for="study-session-end">End time *</label>
-                            <input id="study-session-end" type="time" required>
-                        </div>
-                        <div class="form-group study-session-description">
-                            <label for="study-session-description">Goals / notes</label>
-                            <textarea id="study-session-description" rows="3" maxlength="1500" placeholder="What do you want to achieve in this session?"></textarea>
-                        </div>
+                        <div class="form-group"><label for="study-session-title">Session title *</label><input id="study-session-title" type="text" maxlength="150" placeholder="e.g. Revise matrix operations" required></div>
+                        <div class="form-group"><label for="study-session-course">Course</label><select id="study-session-course"><option value="">Personal study</option></select></div>
+                        <div class="form-group"><label for="study-session-date">Date *</label><input id="study-session-date" type="date" required></div>
+                        <div class="form-group"><label for="study-session-start">Start time *</label><input id="study-session-start" type="time" required></div>
+                        <div class="form-group"><label for="study-session-end">End time *</label><input id="study-session-end" type="time" required></div>
+                        <div class="form-group study-session-description"><label for="study-session-description">Goals / notes</label><textarea id="study-session-description" rows="3" maxlength="1500" placeholder="What do you want to achieve in this session?"></textarea></div>
                     </div>
                     <button type="submit" class="primary-button" id="save-study-session-button">Save Session</button>
                 </form>
-
-                <div class="study-session-filters">
-                    <button type="button" class="study-filter active" data-study-filter="all">All</button>
-                    <button type="button" class="study-filter" data-study-filter="upcoming">Upcoming</button>
-                    <button type="button" class="study-filter" data-study-filter="completed">Completed</button>
+                <div class="study-browse-toolbar">
+                    <label class="study-search" for="study-session-search"><span aria-hidden="true">⌕</span><input id="study-session-search" type="search" placeholder="Search sessions, courses or goals..." autocomplete="off"></label>
+                    <label class="study-sort" for="study-session-sort"><span>Sort by</span><select id="study-session-sort"><option value="date">Soonest first</option><option value="latest">Latest first</option><option value="recent">Recently added</option><option value="name">Session name</option><option value="duration">Longest session</option></select></label>
                 </div>
-                <div id="study-sessions-list" class="study-sessions-list">
-                    <div class="empty-state"><span>◫</span><p>Your planned study sessions will appear here.</p></div>
+                <div class="study-session-filters" role="group" aria-label="Filter study sessions">
+                    <button type="button" class="study-filter active" data-study-filter="all" aria-pressed="true">All</button><button type="button" class="study-filter" data-study-filter="upcoming" aria-pressed="false">Upcoming</button><button type="button" class="study-filter" data-study-filter="completed" aria-pressed="false">Completed</button><button type="button" class="study-filter" data-study-filter="past" aria-pressed="false">Past due</button>
                 </div>
+                <p id="study-results-summary" class="study-results-summary" aria-live="polite">Showing all study sessions</p>
+                <div id="study-sessions-list" class="study-sessions-list"><div class="empty-state"><span>◫</span><p>Your planned study sessions will appear here.</p></div></div>
             </section>
 
             <!-- Pomodoro -->
