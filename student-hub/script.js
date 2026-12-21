@@ -3546,7 +3546,7 @@ async function checkAcademicReminders() {
                 status:"sent"
             });
             if(logError){console.warn("Could not save reminder history:",logError.message);continue;}
-            try{new Notification("Student Hub",{body,tag:eventKey});}
+            try{new Notification("Student Hub",{body,tag:"student-hub:"+eventType+":"+eventId});}
             catch(notificationError){console.warn("Could not display browser reminder:",notificationError);}
         }
         await loadNotificationHistory();
@@ -3573,7 +3573,7 @@ async function loadNotificationHistory() {
     try {
         const user = await getCurrentUser();
         const { data, error } = await client.from("notification_logs")
-            .select("event_type, channel, scheduled_for, sent_at, status, error_message, created_at")
+            .select("event_type, event_id, channel, scheduled_for, sent_at, status, error_message, created_at")
             .eq("user_id", user.id).order("created_at", { ascending: false }).limit(50);
         if (error) throw error;
         notificationHistoryLogs = data || [];
@@ -3615,11 +3615,14 @@ function displayNotificationHistory(logs) {
     const statusLabels = { sent: "Sent", pending: "Pending", failed: "Failed" };
     container.innerHTML = filtered.map(log => {
         const status = String(log.status || "pending").toLowerCase();
-        const parts = String(log.event_type || "").split(":");
-        const type = parts[0] === "exam" ? "Exam reminder" : parts[0] === "assignment" ? "Assignment reminder" : "Notification";
-        const days = Number(parts[2]);
-        const timing = parts.length >= 4 && Number.isFinite(days) ? (days === 0 ? "Due today" : days + " day" + (days === 1 ? "" : "s") + " before due date") : "Academic reminder";
-        const icon = parts[0] === "exam" ? "◷" : parts[0] === "assignment" ? "✓" : "◉";
+        const legacyParts = String(log.event_type || "").split(":");
+        const eventType = legacyParts[0];
+        const eventIdParts = String(log.event_id || "").split(":");
+        const type = eventType === "exam" ? "Exam reminder" : eventType === "assignment" ? "Assignment reminder" : "Notification";
+        const days = Number(legacyParts.length >= 4 ? legacyParts[2] : eventIdParts[1]);
+        const hasReminderTiming = legacyParts.length >= 4 || eventIdParts.length >= 3;
+        const timing = hasReminderTiming && Number.isFinite(days) ? (days === 0 ? "Due today" : days + " day" + (days === 1 ? "" : "s") + " before due date") : "Academic reminder";
+        const icon = eventType === "exam" ? "◷" : eventType === "assignment" ? "✓" : "◉";
         return '<article class="notification-history-item"><span class="notification-history-icon" aria-hidden="true">' + icon + '</span><div class="notification-history-copy"><strong>' + escapeHTML(type) + '</strong><span>' + escapeHTML(timing) + ' · ' + escapeHTML(log.channel || "Unknown channel") + '</span>' + (log.error_message ? '<small>' + escapeHTML(log.error_message) + '</small>' : '') + '</div><div class="notification-history-meta"><span class="notification-history-status status-' + escapeHTML(status) + '">' + escapeHTML(statusLabels[status] || status) + '</span><time>' + escapeHTML(formatDateTime(log.sent_at || log.scheduled_for || log.created_at)) + '</time></div></article>';
     }).join("");
 }
