@@ -4543,50 +4543,177 @@ function initializePomodoro() {
 
 let userNotes = [], userProjects = [], noteSearchTerm = "";
 function populateFeatureCourseSelects(){["note-course","project-course"].forEach(id=>{const el=document.getElementById(id);if(!el)return;const value=el.value;el.innerHTML='<option value="">Personal / no course</option>'+studentData.courses.map(c=>'<option value="'+escapeHTML(c.id)+'">'+escapeHTML(c.name)+'</option>').join("");el.value=value;});}
-async function loadNotes(){try{const u=await getCurrentUser();const {data,error}=await getSupabaseClient().from("notes").select("*").eq("user_id",u.id).order("updated_at",{ascending:false});if(error)throw error;userNotes=data||[];renderNotes();}catch(e){showMessage(document.getElementById("notes-message"),"Could not load notes: "+e.message,"error");}}
+let activeNoteFilter = "all";
+function updateNotesSummary() {
+    const total = userNotes.length;
+    const recentCutoff = Date.now() - 7 * 24 * 60 * 60 * 1000;
+    const recent = userNotes.filter(note => {
+        const date = new Date(note.updated_at || note.created_at || 0).getTime();
+        return Number.isFinite(date) && date >= recentCutoff;
+    }).length;
+    const categories = new Set(userNotes.map(note => note.category || "Note"));
+    const set = (id, value) => { const el = document.getElementById(id); if (el) el.textContent = value; };
+    set("notes-total-count", total);
+    set("notes-lecture-count", userNotes.filter(note => (note.category || "").toLowerCase() === "lecture").length);
+    set("notes-recent-count", recent);
+    set("notes-category-count", categories.size);
+    set("notes-results-summary", total + (total === 1 ? " saved note" : " saved notes"));
+}
+async function loadNotes() {
+    try {
+        const user = await getCurrentUser();
+        const { data, error } = await getSupabaseClient().from("notes").select("*")
+            .eq("user_id", user.id).order("updated_at", { ascending: false });
+        if (error) throw error;
+        userNotes = data || [];
+        updateNotesSummary();
+        renderNotes();
+    } catch (error) {
+        console.error("Unable to load notes:", error);
+        showMessage(document.getElementById("notes-message"), "Could not load notes: " + error.message, "error");
+    }
+}
 function renderNotes() {
     const container = document.getElementById("notes-list");
     if (!container) return;
-
-    const courseNames = new Map(
-        studentData.courses.map(course => [String(course.id), course.name])
-    );
-    const rows = userNotes.filter(note => {
-        const courseName = courseNames.get(String(note.course_id)) || "";
-        return [note.title, note.content, note.category, courseName]
-            .join(" ").toLowerCase().includes(noteSearchTerm);
+    const courseNames = new Map(studentData.courses.map(course => [String(course.id), course.name]));
+    const search = noteSearchTerm.trim().toLowerCase();
+    const sort = document.getElementById("notes-sort")?.value || "updated";
+    let rows = userNotes.filter(note => {
+        const course = note.course_id ? (courseNames.get(String(note.course_id)) || "Course") : "Personal note";
+        const matchesSearch = [note.title, note.content, note.category, course].join(" ").toLowerCase().includes(search);
+        const matchesCategory = activeNoteFilter === "all" || (note.category || "Note") === activeNoteFilter;
+        return matchesSearch && matchesCategory;
     });
-
-    container.innerHTML = rows.length ? rows.map(note => {
-        const courseName = note.course_id
-            ? (courseNames.get(String(note.course_id)) || "Course")
-            : "Personal note";
-
-        return `
-            <article class="note-card">
-                <div class="note-card-heading">
-                    <span class="note-category">${escapeHTML(note.category || "Note")}</span>
-                    <span class="note-date">${escapeHTML(formatDate(note.updated_at || note.created_at))}</span>
-                </div>
-                <h3>${escapeHTML(note.title)}</h3>
-                <p class="note-course">${escapeHTML(courseName)}</p>
-                <p class="note-content">${escapeHTML(note.content)}</p>
-                <div class="note-actions">
-                    <button type="button" class="secondary-button" data-note-action="edit" data-id="${escapeHTML(note.id)}">Edit</button>
-                    <button type="button" class="danger-button" data-note-action="delete" data-id="${escapeHTML(note.id)}">Delete</button>
-                </div>
-            </article>
-        `;
-    }).join("") : `
-        <div class="empty-state">
-            <p>${userNotes.length ? "No matching notes." : "Your notes will appear here."}</p>
-        </div>
-    `;
+    rows.sort((a, b) => {
+        if (sort === "title") return String(a.title || "").localeCompare(String(b.title || ""));
+        if (sort === "category") return String(a.category || "").localeCompare(String(b.category || ""));
+        const aDate = new Date(sort === "created" ? (a.created_at || a.updated_at) : (a.updated_at || a.created_at)).getTime() || 0;
+        const bDate = new Date(sort === "created" ? (b.created_at || b.updated_at) : (b.updated_at || b.created_at)).getTime() || 0;
+        return bDate - aDate;
+    });
+    const summary = document.getElementById("notes-empty-filter");
+    if (summary) summary.textContent = search || activeNoteFilter !== "all"
+        ? "Showing " + rows.length + " of " + userNotes.length + " notes"
+        : "Browse all " + userNotes.length + " saved notes.";
+    if (!rows.length) {
+        const message = userNotes.length ? "No notes match these filters. Try another search or category." : "Start building your knowledge library by saving your first note.";
+        container.innerHTML = `<div class="notes-empty-state"><span>▤</span><h3>${userNotes.length ? "No matching notes" : "Your library is waiting"}</h3><p>${escapeHTML(message)}</p>${!userNotes.length ? '<button type="button" class="primary-button" data-note-empty-add>Create your first note</button>' : ""}</div>`;
+        return;
+    }
+    container.innerHTML = rows.map(note => {
+        const course = note.course_id ? (courseNames.get(String(note.course_id)) || "Course") : "Personal note";
+        const content = String(note.content || "");
+        const preview = content.length > 360 ? content.slice(0, 360).trimEnd() + "…" : content;
+        return `<article class="note-card">
+            <div class="note-card-heading"><span class="note-category">${escapeHTML(note.category || "Note")}</span><span class="note-date">${escapeHTML(formatDate(note.updated_at || note.created_at))}</span></div>
+            <h3>${escapeHTML(note.title)}</h3>
+            <p class="note-course"><span aria-hidden="true">▱</span> ${escapeHTML(course)}</p>
+            <p class="note-content">${escapeHTML(preview)}</p>
+            <div class="note-card-footer"><span>${content.trim() ? content.trim().split(/\s+/).length + " words" : "Empty note"}</span><div class="note-actions"><button type="button" class="secondary-button" data-note-action="edit" data-id="${escapeHTML(note.id)}">Open & edit</button><button type="button" class="danger-button" data-note-action="delete" data-id="${escapeHTML(note.id)}" aria-label="Delete ${escapeHTML(note.title)}">Delete</button></div></div>
+        </article>`;
+    }).join("");
 }
-function resetNoteForm(){const f=document.getElementById("note-form");if(!f)return;f.reset();document.getElementById("note-id").value="";document.getElementById("note-form-title").textContent="New Note";document.getElementById("save-note-button").textContent="Save Note";f.hidden=true;}
-async function saveNote(e){e.preventDefault();const b=document.getElementById("save-note-button");b.disabled=true;try{const u=await getCurrentUser(),id=document.getElementById("note-id").value;const p={user_id:u.id,course_id:document.getElementById("note-course").value||null,title:document.getElementById("note-title").value.trim(),category:document.getElementById("note-category").value,content:document.getElementById("note-content").value.trim(),updated_at:new Date().toISOString()};if(!p.title||!p.content)throw Error("Enter a title and some note content.");const q=id?getSupabaseClient().from("notes").update(p).eq("id",id).eq("user_id",u.id):getSupabaseClient().from("notes").insert(p);const {error}=await q;if(error)throw error;resetNoteForm();showMessage(document.getElementById("notes-message"),id?"Note updated.":"Note saved.");await loadNotes();}catch(e){showMessage(document.getElementById("notes-message"),e.message,"error");}finally{b.disabled=false;}}
-async function handleNoteAction(e){const b=e.target.closest("[data-note-action]");if(!b)return;const n=userNotes.find(x=>String(x.id)===b.dataset.id);if(!n)return;if(b.dataset.noteAction==="edit"){document.getElementById("note-id").value=n.id;document.getElementById("note-title").value=n.title||"";document.getElementById("note-course").value=n.course_id||"";document.getElementById("note-category").value=n.category||"Lecture";document.getElementById("note-content").value=n.content||"";document.getElementById("note-form-title").textContent="Edit Note";document.getElementById("save-note-button").textContent="Update Note";document.getElementById("note-form").hidden=false;return;}if(!confirm("Delete this note?"))return;try{const u=await getCurrentUser();const {error}=await getSupabaseClient().from("notes").delete().eq("id",n.id).eq("user_id",u.id);if(error)throw error;await loadNotes();showMessage(document.getElementById("notes-message"),"Note deleted.");}catch(e){showMessage(document.getElementById("notes-message"),e.message,"error");}}
-function initializeNotes(){document.getElementById("add-note-button")?.addEventListener("click",()=>{resetNoteForm();document.getElementById("note-form").hidden=false;});document.getElementById("cancel-note-button")?.addEventListener("click",resetNoteForm);document.getElementById("note-form")?.addEventListener("submit",saveNote);document.getElementById("notes-list")?.addEventListener("click",handleNoteAction);document.getElementById("notes-search")?.addEventListener("input",e=>{noteSearchTerm=e.target.value.trim().toLowerCase();renderNotes();});}
+function resetNoteForm() {
+    const form = document.getElementById("note-form");
+    if (!form) return;
+    form.reset();
+    document.getElementById("note-id").value = "";
+    document.getElementById("note-form-title").textContent = "New Note";
+    document.getElementById("save-note-button").textContent = "Save Note";
+    form.hidden = true;
+}
+async function saveNote(event) {
+    event.preventDefault();
+    const button = document.getElementById("save-note-button");
+    button.disabled = true;
+    try {
+        const user = await getCurrentUser();
+        const id = document.getElementById("note-id").value;
+        const payload = {
+            user_id: user.id,
+            course_id: document.getElementById("note-course").value || null,
+            title: document.getElementById("note-title").value.trim(),
+            category: document.getElementById("note-category").value,
+            content: document.getElementById("note-content").value.trim(),
+            updated_at: new Date().toISOString()
+        };
+        if (!payload.title || !payload.content) throw new Error("Enter a title and some note content.");
+        const query = id
+            ? getSupabaseClient().from("notes").update(payload).eq("id", id).eq("user_id", user.id)
+            : getSupabaseClient().from("notes").insert(payload);
+        const { error } = await query;
+        if (error) throw error;
+        resetNoteForm();
+        showMessage(document.getElementById("notes-message"), id ? "Note updated." : "Note saved.");
+        await loadNotes();
+    } catch (error) {
+        showMessage(document.getElementById("notes-message"), error.message, "error");
+    } finally {
+        button.disabled = false;
+    }
+}
+async function handleNoteAction(event) {
+    const button = event.target.closest("[data-note-action]");
+    if (!button) return;
+    const note = userNotes.find(item => String(item.id) === button.dataset.id);
+    if (!note) return;
+    if (button.dataset.noteAction === "edit") {
+        document.getElementById("note-id").value = note.id;
+        document.getElementById("note-title").value = note.title || "";
+        document.getElementById("note-course").value = note.course_id || "";
+        document.getElementById("note-category").value = note.category || "Lecture";
+        document.getElementById("note-content").value = note.content || "";
+        document.getElementById("note-form-title").textContent = "Edit Note";
+        document.getElementById("save-note-button").textContent = "Update Note";
+        const form = document.getElementById("note-form");
+        form.hidden = false;
+        form.scrollIntoView({ behavior: "smooth", block: "start" });
+        document.getElementById("note-title").focus();
+        return;
+    }
+    if (!confirm("Delete this note?")) return;
+    try {
+        const user = await getCurrentUser();
+        const { error } = await getSupabaseClient().from("notes").delete().eq("id", note.id).eq("user_id", user.id);
+        if (error) throw error;
+        await loadNotes();
+        showMessage(document.getElementById("notes-message"), "Note deleted.");
+    } catch (error) {
+        showMessage(document.getElementById("notes-message"), error.message, "error");
+    }
+}
+function initializeNotes() {
+    const form = document.getElementById("note-form");
+    const open = document.getElementById("add-note-button");
+    open?.addEventListener("click", () => {
+        resetNoteForm();
+        form.hidden = false;
+        form.scrollIntoView({ behavior: "smooth", block: "start" });
+        document.getElementById("note-title").focus();
+    });
+    document.getElementById("cancel-note-button")?.addEventListener("click", resetNoteForm);
+    form?.addEventListener("submit", saveNote);
+    document.getElementById("notes-list")?.addEventListener("click", event => {
+        if (event.target.closest("[data-note-empty-add]")) { open?.click(); return; }
+        handleNoteAction(event);
+    });
+    document.getElementById("notes-search")?.addEventListener("input", event => {
+        noteSearchTerm = event.target.value.trim().toLowerCase();
+        renderNotes();
+    });
+    document.getElementById("notes-sort")?.addEventListener("change", renderNotes);
+    document.querySelectorAll("[data-note-filter]").forEach(button => button.addEventListener("click", () => {
+        activeNoteFilter = button.dataset.noteFilter;
+        document.querySelectorAll("[data-note-filter]").forEach(item => {
+            const active = item === button;
+            item.classList.toggle("active", active);
+            item.setAttribute("aria-pressed", String(active));
+        });
+        renderNotes();
+    }));
+    resetNoteForm();
+}
 let userProjectTasks = [];
 async function loadProjects(){
     try {
