@@ -1079,53 +1079,27 @@ async function saveTimetableEntry(event) {
                 end_time: schedules[0].end
             }).eq("id", entryId).eq("user_id", user.id);
             if (error) throw error;
+        } else if (editingWholeGroup) {
+            const { error } = await client.rpc("update_timetable_group", {
+                p_group_id: groupId,
+                p_title: title,
+                p_course_id: commonEntry.course_id,
+                p_room: room,
+                p_schedules: schedules
+            });
+            if (error) throw error;
         } else {
-            const existingGroupEntries = editingWholeGroup
-                ? (studentData.timetable || []).filter(item => item.schedule_group_id === groupId)
-                : [];
-            const existingByDay = new Map(existingGroupEntries.map(item => [item.day_of_week, item]));
-            const selectedDays = new Set(schedules.map(item => item.day));
-
-            if (editingWholeGroup) {
-                const removedIds = existingGroupEntries
-                    .filter(item => !selectedDays.has(item.day_of_week))
-                    .map(item => item.id);
-
-                for (const schedule of schedules) {
-                    const existing = existingByDay.get(schedule.day);
-                    const row = {
-                        ...commonEntry,
-                        day_of_week: schedule.day,
-                        start_time: schedule.start,
-                        end_time: schedule.end,
-                        schedule_group_id: groupId,
-                        user_id: user.id
-                    };
-
-                    const result = existing
-                        ? await client.from("timetable_entries").update(row).eq("id", existing.id).eq("user_id", user.id)
-                        : await client.from("timetable_entries").insert(row);
-                    if (result.error) throw result.error;
-                }
-
-                if (removedIds.length) {
-                    const { error } = await client.from("timetable_entries")
-                        .delete().eq("user_id", user.id).in("id", removedIds);
-                    if (error) throw error;
-                }
-            } else {
-                const newGroupId = crypto.randomUUID();
-                const entries = schedules.map(item => ({
-                    ...commonEntry,
-                    day_of_week: item.day,
-                    start_time: item.start,
-                    end_time: item.end,
-                    schedule_group_id: newGroupId,
-                    user_id: user.id
-                }));
-                const { error } = await client.from("timetable_entries").insert(entries);
-                if (error) throw error;
-            }
+            const newGroupId = crypto.randomUUID();
+            const entries = schedules.map(item => ({
+                ...commonEntry,
+                day_of_week: item.day,
+                start_time: item.start,
+                end_time: item.end,
+                schedule_group_id: newGroupId,
+                user_id: user.id
+            }));
+            const { error } = await client.from("timetable_entries").insert(entries);
+            if (error) throw error;
         }
 
         showMessage(message, editingWholeGroup
