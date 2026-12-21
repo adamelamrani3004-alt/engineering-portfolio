@@ -5784,29 +5784,105 @@ function initializeStudyAssistant() {
     });
 
     document.getElementById("assistant-plan-button")?.addEventListener("click", () => {
-        const assignments = (studentData.assignments || []).filter(item => !item.completed).map(item => ({
-            title: item.title, kind: "Assignment", date: item.due_date || "", priority: "Due date"
-        }));
-        const priorities = (priorityItems || []).filter(item => !item.is_completed).map(item => ({
-            title: item.title, kind: "Personal priority", date: item.due_date || "",
-            priority: item.priority_level || "Medium"
-        }));
-        const items = [...assignments, ...priorities].sort((a, b) => {
-            const ad = daysUntil(a.date), bd = daysUntil(b.date);
-            const av = ad === null ? 99999 : ad, bv = bd === null ? 99999 : bd;
-            if (av !== bv) return av - bv;
-            const rank = { High: 0, high: 0, Medium: 1, medium: 1, Low: 2, low: 2 };
-            return (rank[a.priority] ?? 1) - (rank[b.priority] ?? 1);
-        }).slice(0, 8);
-        const markup = items.length
-            ? '<p class="assistant-result-intro">Start with the earliest deadline. If two tasks are equally urgent, tackle the higher-priority item first.</p><ol class="assistant-result-list">' +
-                items.map((item, index) => {
-                    const days = daysUntil(item.date);
-                    const timing = !item.date ? "No deadline set" : days < 0 ? Math.abs(days) + " day(s) overdue" : days === 0 ? "Due today" : days === 1 ? "Due tomorrow" : "Due in " + days + " days";
-                    return '<li><span class="assistant-step-number">' + (index + 1) + '</span><div><strong>' + escapeHTML(item.title || "Untitled task") + '</strong><small>' + escapeHTML(item.kind + " · " + item.priority) + '</small></div><em>' + escapeHTML(timing) + '</em></li>';
-                }).join("") + '</ol><div class="assistant-next-step"><strong>Try this:</strong> Choose one task, define the smallest useful action you can finish in 25 minutes, then take a short break.</div>'
-            : '<div class="assistant-empty-state"><strong>You have no open assignments or priorities.</strong><p>Add an assignment or a personal priority when a new task comes up. You can use this time to review your notes or prepare for upcoming classes.</p></div>';
-        showReview("Your suggested priorities", markup);
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        const addDays = (date, amount) => {
+            const next = new Date(date);
+            next.setDate(next.getDate() + amount);
+            return next;
+        };
+        const dateKey = date => [date.getFullYear(), String(date.getMonth() + 1).padStart(2, "0"), String(date.getDate()).padStart(2, "0")].join("-");
+        const week = Array.from({ length: 7 }, (_, index) => {
+            const date = addDays(today, index);
+            const key = dateKey(date);
+            const dayName = date.toLocaleDateString("en-US", { weekday: "long" });
+            const classMinutes = (studentData.timetable || [])
+                .filter(entry => entry.day_of_week === dayName)
+                .reduce((total, entry) => total + getTimetableDurationMinutes(entry), 0);
+            const existingSessions = (studySessions || [])
+                .filter(session => session.study_date === key && session.is_completed !== true)
+                .reduce((total, session) => total + getStudySessionDuration(session), 0);
+            return { date, key, dayName, classMinutes, existingSessions, proposedMinutes: 0, tasks: [] };
+        });
+
+        const tasks = [
+            ...(studentData.assignments || []).filter(item => item.completed !== true).map(item => ({
+                title: item.title || "Untitled assignment", kind: "Assignment",
+                date: item.due_date || "", priority: "Medium", minutes: 45
+            })),
+            ...(priorityItems || []).filter(item => item.is_completed !== true).map(item => ({
+                title: item.title || "Untitled priority", kind: "Personal priority",
+                date: item.due_date || "", priority: item.priority_level || "Medium",
+                minutes: String(item.priority_level || "medium").toLowerCase() === "high" ? 45 : 30
+            })),
+            ...(studentData.exams || []).filter(item => item.exam_date).map(item => ({
+                title: item.title || "Untitled exam", kind: "Exam",
+                date: item.exam_date, priority: "High", minutes: 60
+            }))
+        ].map((item, index) => ({ ...item, days: daysUntil(item.date), originalIndex: index }));
+
+        const priorityRank = value => {
+            const key = String(value || "").toLowerCase();
+            return key === "high" ? 0 : key === "low" ? 2 : 1;
+        };
+        tasks.sort((a, b) => {
+            const ad = a.days === null ? 99999 : a.days;
+            const bd = b.days === null ? 99999 : b.days;
+            return ad - bd || priorityRank(a.priority) - priorityRank(b.priority) || a.originalIndex - b.originalIndex;
+        });
+
+        const unplaced = [];
+        tasks.forEach(task => {
+            const latest = task.days === null ? 6 : Math.max(0, Math.min(6, task.days));
+            const candidates = week.slice(0, latest + 1).filter(day => day.proposedMinutes + task.minutes <= 120);
+            if (!candidates.length) {
+                unplaced.push(task);
+                return;
+            }
+            candidates.sort((a, b) => {
+                const loadA = a.existingSessions + a.proposedMinutes + a.classMinutes * 0.3;
+                const loadB = b.existingSessions + b.proposedMinutes + b.classMinutes * 0.3;
+                return loadA - loadB || a.date - b.date;
+            });
+            const chosen = candidates[0];
+            chosen.tasks.push(task);
+            chosen.proposedMinutes += task.minutes;
+        });
+
+        const plannedCount = week.reduce((total, day) => total + day.tasks.length, 0);
+        const totalMinutes = week.reduce((total, day) => total + day.proposedMinutes, 0);
+        const formatDuration = minutes => minutes >= 60
+            ? Math.floor(minutes / 60) + "h" + (minutes % 60 ? " " + minutes % 60 + "m" : "")
+            : minutes + " min";
+        const dayCards = week.map(day => {
+            const classLabel = day.classMinutes ? formatDuration(day.classMinutes) + " of classes" : "No classes recorded";
+            const existingLabel = day.existingSessions ? formatDuration(day.existingSessions) + " already planned" : "No study sessions booked";
+            const tasksMarkup = day.tasks.length
+                ? '<ol class="assistant-plan-task-list">' + day.tasks.map(task => {
+                    const timing = task.days === null ? "No deadline" : task.days < 0 ? Math.abs(task.days) + "d overdue" : task.days === 0 ? "Due today" : task.days === 1 ? "Due tomorrow" : "Due in " + task.days + "d";
+                    return '<li><div><strong>' + escapeHTML(task.title) + '</strong><small>' + escapeHTML(task.kind + " · " + timing) + '</small></div><span>' + task.minutes + ' min</span></li>';
+                }).join("") + '</ol>'
+                : '<p class="assistant-plan-empty">No new focus block suggested for this day.</p>';
+            return '<article class="assistant-plan-day"><div class="assistant-plan-day-heading"><div><strong>' +
+                escapeHTML(day.dayName) + '</strong><small>' + escapeHTML(day.date.toLocaleDateString("en-US", { month: "short", day: "numeric" })) +
+                '</small></div><span>' + (day.tasks.length ? formatDuration(day.proposedMinutes) : "Open") +
+                '</span></div><div class="assistant-plan-day-context">' + escapeHTML(classLabel + " · " + existingLabel) +
+                '</div>' + tasksMarkup + '</article>';
+        }).join("");
+
+        const summary = '<div class="assistant-plan-summary"><article><span>FOCUS BLOCKS</span><strong>' + plannedCount +
+            '</strong></article><article><span>SUGGESTED STUDY TIME</span><strong>' + formatDuration(totalMinutes) +
+            '</strong></article><article><span>UNSCHEDULED</span><strong>' + unplaced.length + '</strong></article></div>';
+        const overflow = unplaced.length
+            ? '<div class="assistant-plan-warning"><strong>' + unplaced.length + ' item(s) still need a place.</strong><p>The suggested daily limit is 2 hours of additional study blocks. Consider extending the planning window or reducing the workload.</p><ul>' +
+                unplaced.map(item => '<li>' + escapeHTML(item.title) + ' · ' + escapeHTML(item.kind) + '</li>').join("") + '</ul></div>'
+            : '';
+        const noTasks = !tasks.length
+            ? '<div class="assistant-empty-state"><strong>There is no open academic work to schedule.</strong><p>Add assignments, exams or priorities to build a study plan around them.</p></div>'
+            : '<p class="assistant-result-intro">A proposed 7-day plan based on your deadlines, priority levels, weekly classes and existing study sessions. Blocks are suggestions, not calendar bookings.</p>' +
+                summary + '<div class="assistant-plan-week">' + dayCards + '</div>' + overflow;
+        const note = '<p class="assistant-workload-disclaimer">Planning estimates use short focus blocks (30–60 minutes) and a suggested maximum of 2 additional study hours per day. Class time and existing sessions influence how work is distributed. No exact free-time windows are assumed, and nothing has been saved or changed.</p>';
+        showReview("Your proposed 7-day study plan", noTasks + note, unplaced.length ? "PLAN NEEDS REVIEW" : "PLAN READY");
     });
 
     document.getElementById("assistant-deadlines-button")?.addEventListener("click", () => {
