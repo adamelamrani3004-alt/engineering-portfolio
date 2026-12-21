@@ -120,7 +120,7 @@
         protectDashboard();
     </script>
 
-    <script src="script.js?v=notification-center-20261221" defer></script>
+    <script src="script.js?v=analytics-insights-20261221" defer></script>
 </head>
 
 <body>
@@ -1458,6 +1458,16 @@
                     <article class="analytics-metric-card"><span class="analytics-metric-icon">▥</span><div><p>Study sessions</p><h3 id="analytics-study-count">0</h3><span class="analytics-card-note">Completed sessions</span></div></article>
                     <article class="analytics-metric-card"><span class="analytics-metric-icon">◇</span><div><p>Active projects</p><h3 id="analytics-active-projects">0</h3><span class="analytics-card-note" id="analytics-project-detail">Projects in progress</span></div></article>
                     <article class="analytics-metric-card"><span class="analytics-metric-icon">✦</span><div><p>Upcoming exams</p><h3 id="analytics-exam-count">0</h3><span class="analytics-card-note">Future exams</span></div></article>
+                </div>
+
+                <div class="analytics-signals-heading">
+                    <div><span class="analytics-eyebrow">PERSONAL LEARNING SIGNALS</span><h3>What your data is telling you</h3><p>Small patterns that can help you decide what to focus on next.</p></div>
+                </div>
+                <div class="analytics-signals-grid" aria-live="polite">
+                    <article class="analytics-signal-card"><span class="analytics-signal-icon">↗</span><div><small>STRONGEST COURSE</small><strong id="analytics-strongest-course">—</strong><p id="analytics-strongest-detail">Record grades to reveal a pattern.</p></div></article>
+                    <article class="analytics-signal-card"><span class="analytics-signal-icon">◷</span><div><small>AVERAGE SESSION</small><strong id="analytics-average-session">—</strong><p id="analytics-session-detail">Complete study sessions to calculate this.</p></div></article>
+                    <article class="analytics-signal-card"><span class="analytics-signal-icon">▦</span><div><small>MOST ACTIVE DAY</small><strong id="analytics-active-weekday">—</strong><p id="analytics-weekday-detail">Your study activity will reveal your rhythm.</p></div></article>
+                    <article class="analytics-signal-card analytics-signal-next"><span class="analytics-signal-icon">⌛</span><div><small>NEXT DEADLINE</small><strong id="analytics-next-deadline">—</strong><p id="analytics-deadline-detail">No upcoming deadlines found.</p></div></article>
                 </div>
 
                 <div class="analytics-section-heading"><span class="analytics-section-number">01</span><div><h3>Academic performance</h3><p>See where you stand and how your assessments compare.</p></div></div>
