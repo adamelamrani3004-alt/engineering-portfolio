@@ -2567,7 +2567,13 @@ function getNotificationElements() {
         saveButton: document.getElementById("save-notification-settings"),
         permissionButton: document.getElementById("browser-permission-button"),
         message: document.getElementById("notification-message"),
-        history: document.getElementById("notification-history-list")
+        history: document.getElementById("notification-history-list"),
+        testButton: document.getElementById("test-browser-notification"),
+        refreshHistoryButton: document.getElementById("refresh-notification-history"),
+        statusTitle: document.getElementById("notification-status-title"),
+        statusDescription: document.getElementById("notification-status-description"),
+        statusPill: document.getElementById("notification-status-pill"),
+        channelStatus: document.getElementById("browser-channel-status")
     };
 }
 
@@ -2782,64 +2788,90 @@ async function saveNotificationSettings() {
 // ==========================================
 
 function updateBrowserPermissionButton() {
-    const button = getNotificationElements().permissionButton;
-
+    const elements = getNotificationElements();
+    const button = elements.permissionButton;
     if (!button) return;
-
     if (!("Notification" in window)) {
-        button.textContent = "Notifications unavailable";
+        button.textContent = "Not supported";
         button.disabled = true;
+        if (elements.channelStatus) elements.channelStatus.textContent = "This browser does not support notifications.";
+        if (elements.statusTitle) elements.statusTitle.textContent = "Browser notifications are not supported";
+        if (elements.statusDescription) elements.statusDescription.textContent = "Try a recent browser that supports desktop notifications.";
+        if (elements.statusPill) elements.statusPill.textContent = "Unsupported";
         return;
     }
-
-    const labels = {
-        granted: "Browser notifications enabled",
-        denied: "Browser notifications blocked",
-        default: "Enable Browser Notifications"
-    };
-
-    button.textContent = labels[Notification.permission];
-    button.disabled = Notification.permission === "granted";
+    const permission = Notification.permission;
+    const enabled = Boolean(elements.browser?.checked);
+    if (elements.channelStatus) elements.channelStatus.textContent = ({granted:"Permission granted",denied:"Blocked in browser settings",default:"Permission not granted"})[permission];
+    button.textContent = permission === "granted" ? "Permission enabled" : permission === "denied" ? "Blocked in settings" : "Enable browser notifications";
+    button.disabled = permission !== "default";
+    if (!elements.statusTitle || !elements.statusDescription || !elements.statusPill) return;
+    if (!enabled) {
+        elements.statusTitle.textContent = "Browser reminders are turned off";
+        elements.statusDescription.textContent = "Turn on browser reminders and save your preferences to receive reminders.";
+        elements.statusPill.textContent = "Off";
+    } else if (permission === "granted") {
+        elements.statusTitle.textContent = "Browser reminders are ready";
+        elements.statusDescription.textContent = "Permission is granted. Reminders are checked while Student Hub is open.";
+        elements.statusPill.textContent = "Enabled";
+    } else if (permission === "denied") {
+        elements.statusTitle.textContent = "Browser notifications are blocked";
+        elements.statusDescription.textContent = "Allow notifications for this site in your browser settings, then return here.";
+        elements.statusPill.textContent = "Blocked";
+    } else {
+        elements.statusTitle.textContent = "Allow browser notifications to get started";
+        elements.statusDescription.textContent = "Enable permission in your browser, then save your preferences.";
+        elements.statusPill.textContent = "Action needed";
+    }
 }
 
 async function requestBrowserPermission() {
     if (!("Notification" in window)) {
-        showNotificationMessage(
-            "Your browser does not support notifications.",
-            "error"
-        );
+        showNotificationMessage("Your browser does not support notifications.", "error");
+        updateBrowserPermissionButton();
         return;
     }
-
+    if (Notification.permission === "denied") {
+        showNotificationMessage("Notifications are blocked for this site. Change the site permission in your browser settings, then reload Student Hub.", "error");
+        return;
+    }
     try {
         const permission = await Notification.requestPermission();
-
         updateBrowserPermissionButton();
-
         if (permission === "granted") {
-            startAcademicReminderChecks();
-            showNotificationMessage(
-                "Browser notification permission granted.",
-                "success"
-            );
-        } else if (permission === "denied") {
-            showNotificationMessage(
-                "Permission denied. Check your browser settings.",
-                "error"
-            );
+            showNotificationMessage("Browser notification permission granted. Save your preferences to activate reminders.", "success");
         } else {
-            showNotificationMessage(
-                "Notification permission was not granted."
-            );
+            showNotificationMessage("Browser notification permission was not granted.", "error");
         }
-
     } catch (error) {
         console.error("Browser permission error:", error);
+        showNotificationMessage("Could not request browser notification permission.", "error");
+    }
+}
 
-        showNotificationMessage(
-            "Could not request browser notification permission.",
-            "error"
-        );
+async function sendTestBrowserNotification() {
+    if (!("Notification" in window)) {
+        showNotificationMessage("This browser does not support notifications.", "error");
+        return;
+    }
+    if (Notification.permission !== "granted") {
+        showNotificationMessage("Enable browser notification permission first.", "error");
+        updateBrowserPermissionButton();
+        return;
+    }
+    const button = getNotificationElements().testButton;
+    if (button) { button.disabled = true; button.textContent = "Sending…"; }
+    try {
+        new Notification("Student Hub — Test notification", {
+            body: "Your browser is able to display Student Hub notifications.",
+            tag: "student-hub-test-" + Date.now()
+        });
+        showNotificationMessage("Test notification sent. Check your browser or device notification area.", "success");
+    } catch (error) {
+        console.error("Test notification failed:", error);
+        showNotificationMessage("The browser could not display the test notification. Check browser and operating-system notification settings.", "error");
+    } finally {
+        if (button) { button.disabled = false; button.textContent = "Send test"; }
     }
 }
 
@@ -2934,51 +2966,19 @@ async function loadNotificationHistory() {
 
 function displayNotificationHistory(logs) {
     const container = getNotificationElements().history;
-
     if (!container) return;
-
-    if (logs.length === 0) {
-        container.innerHTML = `
-            <div class="empty-state">
-                <span>🔔</span>
-                <p>No notification activity yet.</p>
-                <span>Your notification history will appear here.</span>
-            </div>
-        `;
-
+    if (!logs.length) {
+        container.innerHTML = `<div class="notification-history-empty"><span aria-hidden="true">♧</span><strong>No notification activity yet</strong><p>Academic reminders sent by Student Hub will appear here.</p></div>`;
         return;
     }
-
-    const statusLabels = {
-        sent: "Sent",
-        pending: "Pending",
-        failed: "Failed"
-    };
-
+    const statusLabels = {sent:"Sent",pending:"Pending",failed:"Failed"};
     container.innerHTML = logs.map(log => {
         const status = String(log.status || "pending").toLowerCase();
-
-        return `
-            <div class="notification-option">
-                <div class="notification-option-info">
-                    <span class="notification-icon">🔔</span>
-
-                    <div>
-                        <h4>${escapeHTML(log.event_type || "Reminder")}</h4>
-                        <p>
-                            ${escapeHTML(log.channel || "Unknown")}
-                            ·
-                            ${formatDateTime(
-                                log.sent_at || log.scheduled_for || log.created_at
-                            )}
-                        </p>
-                        <span class="channel-status">
-                            ${escapeHTML(statusLabels[status] || status)}
-                        </span>
-                    </div>
-                </div>
-            </div>
-        `;
+        const parts = String(log.event_type || "").split(":");
+        const type = parts[0] === "exam" ? "Exam reminder" : parts[0] === "assignment" ? "Assignment reminder" : "Notification";
+        const days = Number(parts[2]);
+        const timing = parts.length >= 4 && Number.isFinite(days) ? (days === 0 ? "Due today" : days + " day" + (days === 1 ? "" : "s") + " before due date") : "Academic reminder";
+        return `<article class="notification-history-item"><span class="notification-history-icon" aria-hidden="true">${parts[0] === "exam" ? "◷" : "✓"}</span><div class="notification-history-copy"><strong>${escapeHTML(type)}</strong><span>${escapeHTML(timing)} · ${escapeHTML(log.channel || "Unknown channel")}</span>${log.error_message ? `<small>${escapeHTML(log.error_message)}</small>` : ""}</div><div class="notification-history-meta"><span class="notification-history-status status-${escapeHTML(status)}">${escapeHTML(statusLabels[status] || status)}</span><time>${escapeHTML(formatDateTime(log.sent_at || log.scheduled_for || log.created_at))}</time></div></article>`;
     }).join("");
 }
 
@@ -2988,20 +2988,20 @@ function displayNotificationHistory(logs) {
 
 function initializeNotificationSettings() {
     const elements = getNotificationElements();
-
-    if (elements.saveButton) {
-        elements.saveButton.addEventListener(
-            "click",
-            saveNotificationSettings
-        );
+    if (elements.saveButton) elements.saveButton.addEventListener("click", saveNotificationSettings);
+    if (elements.permissionButton) elements.permissionButton.addEventListener("click", requestBrowserPermission);
+    if (elements.testButton) elements.testButton.addEventListener("click", sendTestBrowserNotification);
+    if (elements.refreshHistoryButton) {
+        elements.refreshHistoryButton.addEventListener("click", async () => {
+            elements.refreshHistoryButton.disabled = true;
+            elements.refreshHistoryButton.textContent = "Refreshing…";
+            await loadNotificationHistory();
+            elements.refreshHistoryButton.disabled = false;
+            elements.refreshHistoryButton.textContent = "Refresh";
+        });
     }
-
-    if (elements.permissionButton) {
-        elements.permissionButton.addEventListener(
-            "click",
-            requestBrowserPermission
-        );
-    }
+    if (elements.browser) elements.browser.addEventListener("change", updateBrowserPermissionButton);
+    updateBrowserPermissionButton();
 }
 
 // ==========================================
