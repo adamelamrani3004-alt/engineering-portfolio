@@ -3976,3 +3976,23 @@ select:focus-visible {
 @media(max-width:760px){.dashboard-momentum-grid{grid-template-columns:1fr}.momentum-card{padding:17px}.momentum-card>p{min-height:0}}
 @media(max-width:520px){.dashboard-momentum{padding:18px}.dashboard-momentum-heading{align-items:flex-start;flex-direction:column}.dashboard-momentum-link{margin-top:2px}}
 @media(prefers-reduced-motion:reduce){.momentum-track span{transition:none}}
+
+
+/* Dashboard deadline panel improvements */
+.dashboard-overdue-section{margin:4px 0 22px;padding:17px;border:1px solid color-mix(in srgb,#dc5555 30%,var(--border));border-radius:13px;background:color-mix(in srgb,#dc5555 5%,var(--card-background))}
+.dashboard-overdue-section[hidden]{display:none}
+.dashboard-overdue-section .dashboard-subsection-heading{margin-bottom:11px}
+.dashboard-overdue-section .dashboard-subsection-heading h3{color:#c64b4b}
+.dashboard-assignment-item{min-height:76px;padding:15px 16px;border-radius:12px;transition:transform .18s ease,border-color .18s ease,background .18s ease}
+.dashboard-assignment-item:hover{transform:translateY(-2px);border-color:var(--primary)}
+.dashboard-assignment-item.overdue{border-color:color-mix(in srgb,#dc5555 30%,var(--border));background:color-mix(in srgb,#dc5555 4%,var(--card-background))}
+.dashboard-assignment-item.due-today{border-color:color-mix(in srgb,#d97706 40%,var(--border));background:color-mix(in srgb,#d97706 5%,var(--card-background))}
+.dashboard-assignment-indicator{width:10px;height:10px;flex:0 0 10px}
+.dashboard-assignment-more{display:inline-flex;margin:12px 3px 2px;color:var(--primary);font-size:.75rem;font-weight:750;text-decoration:none}
+.dashboard-assignment-more:hover{text-decoration:underline}
+.dashboard-assignment-empty{display:flex;align-items:center;gap:14px;padding:22px 18px;border:1px dashed var(--border);border-radius:12px}
+.dashboard-assignment-empty>span{display:grid;place-items:center;width:38px;height:38px;flex:0 0 38px;border-radius:12px;background:var(--background-light);color:var(--primary);font-size:1.15rem;font-weight:850}
+.dashboard-assignment-empty strong{font-size:.84rem}
+.dashboard-assignment-empty p{margin:5px 0 0;color:var(--text-muted);font-size:.74rem;line-height:1.5}
+@media(max-width:560px){.dashboard-overdue-section{padding:12px}.dashboard-assignment-item{align-items:flex-start;gap:10px;padding:12px}.dashboard-assignment-deadline{text-align:right}}
+@media(prefers-reduced-motion:reduce){.dashboard-assignment-item{transition:none}}
