@@ -6039,3 +6039,94 @@ input:focus, select:focus, textarea:focus {
     width: auto;
     flex: 0 0 auto;
 }
+
+
+/* Dashboard content layout: restore readable, full-width panels. */
+#dashboard .dashboard-grid {
+    align-items: start;
+    grid-auto-rows: auto;
+}
+
+#dashboard .dashboard-grid > .dashboard-panel {
+    display: flex;
+    flex-direction: column;
+    align-self: start;
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    box-sizing: border-box;
+    overflow: visible;
+}
+
+#dashboard .dashboard-grid > .dashboard-panel > .panel-heading {
+    flex: 0 0 auto;
+    width: 100%;
+    min-height: 0;
+    height: auto;
+    align-items: flex-start;
+}
+
+#dashboard .dashboard-grid > .dashboard-panel > .panel-heading > div {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+#dashboard .dashboard-grid > .dashboard-panel > .panel-heading h2,
+#dashboard .dashboard-grid > .dashboard-panel > .panel-heading p {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+#dashboard #today-schedule,
+#dashboard #upcoming-assignments,
+#dashboard #dashboard-priorities,
+#dashboard #dashboard-todos {
+    display: flex;
+    flex: 0 0 auto;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+    height: auto;
+    box-sizing: border-box;
+    gap: 10px;
+}
+
+#dashboard #today-schedule.empty-state,
+#dashboard #upcoming-assignments.empty-state,
+#dashboard #dashboard-priorities.empty-state,
+#dashboard #dashboard-todos.empty-state {
+    align-items: center;
+    justify-content: center;
+    min-height: 120px;
+    padding: 20px;
+}
+
+#dashboard .dashboard-panel .dashboard-assignment-item,
+#dashboard .dashboard-panel .dashboard-priority-item,
+#dashboard .dashboard-panel .dashboard-todo-item,
+#dashboard .dashboard-panel .today-class-item {
+    flex: 0 0 auto;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+}
+
+#dashboard .dashboard-panel .dashboard-overdue-section {
+    flex: 0 0 auto;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+@media (max-width: 680px) {
+    #dashboard .dashboard-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    #dashboard .dashboard-grid > .dashboard-panel {
+        min-height: 0;
+    }
+}
