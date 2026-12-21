@@ -3902,3 +3902,52 @@ select:focus-visible {
 @media(max-width:650px){.assistant-action-grid{grid-template-columns:1fr}.assistant-action-card{min-height:112px}.assistant-response-panel{padding:16px}.assistant-response{padding:14px}.assistant-result-list li,.assistant-deadline-list li{align-items:flex-start;flex-wrap:wrap}.assistant-habit-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:420px){.assistant-trust-banner{align-items:flex-start;padding:14px}.assistant-overview-card{min-height:110px;padding:15px}.assistant-overview-card strong{font-size:1.65rem}.assistant-action-card{gap:11px;padding:15px}.assistant-action-icon{flex-basis:39px;width:39px;height:39px}.assistant-deadline-kind{order:0}.assistant-deadline-list li>div{flex-basis:calc(100% - 100px)}}
 @media(prefers-reduced-motion:reduce){.assistant-action-card{transition:none}.assistant-action-card:hover{transform:none}}
+
+
+/* Academic periods: planning dashboard and visual timeline */
+.academic-settings-page{max-width:1120px}
+.academic-period-card{padding:30px;background:linear-gradient(145deg,var(--card-background),var(--background-light))}
+.academic-period-intro{align-items:center;margin-bottom:27px}
+.academic-period-intro h3{font-size:1.15rem}
+.academic-period-intro p{max-width:680px;font-size:.86rem}
+.academic-period-fields{grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:15px}
+.academic-period-field{padding:20px;background:var(--card-background);border-radius:13px}
+.academic-period-field h3{font-size:.95rem}
+.academic-period-dates{gap:12px}
+.academic-period-dates input{min-height:43px}
+.academic-period-hint{padding:11px 13px;border-radius:9px;background:var(--card-background);line-height:1.5}
+.academic-period-dashboard{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px;margin:22px 0}
+.academic-period-stat{display:flex;align-items:center;gap:15px;min-height:125px;padding:20px;border:1px solid var(--border);border-radius:15px;background:var(--card-background)}
+.academic-period-stat>span{display:grid;place-items:center;flex:0 0 43px;width:43px;height:43px;border-radius:13px;background:color-mix(in srgb,var(--primary) 12%,transparent);color:var(--primary);font-size:1.25rem}
+.academic-period-stat>div{display:grid;gap:5px;min-width:0}
+.academic-period-stat small{color:var(--text-muted);font-size:.66rem;font-weight:800}
+.academic-period-stat strong{font-size:1.3rem;overflow-wrap:anywhere}
+.academic-period-stat p{color:var(--text-muted);font-size:.68rem;line-height:1.4}
+.academic-period-current{padding:27px}
+.academic-period-current-heading{display:flex;justify-content:space-between;gap:16px;margin-bottom:22px}
+.academic-period-current-heading h3{margin:6px 0;font-size:1.2rem}
+.academic-period-current-heading p{margin:0;color:var(--text-muted);font-size:.8rem;line-height:1.5}
+.academic-settings-eyebrow{color:var(--primary);font-size:.62rem;font-weight:850;letter-spacing:.12em}
+.academic-timeline-mark{display:grid;place-items:center;flex:0 0 42px;height:42px;border-radius:13px;background:var(--background-light);color:var(--primary);font-size:1.2rem}
+.academic-period-timeline{display:grid;gap:0}
+.academic-timeline-period{display:grid;grid-template-columns:42px minmax(0,1fr);gap:14px;min-height:112px}
+.academic-timeline-rail{position:relative;display:flex;justify-content:center}
+.academic-timeline-rail:after{position:absolute;top:39px;bottom:0;width:2px;background:var(--border);content:""}
+.academic-timeline-period:last-child .academic-timeline-rail:after{display:none}
+.academic-timeline-rail span{z-index:1;display:grid;place-items:center;width:34px;height:34px;border:1px solid var(--border);border-radius:50%;background:var(--background-light);color:var(--text-muted);font-size:.75rem;font-weight:850}
+.academic-timeline-period.is-current .academic-timeline-rail span{border-color:var(--primary);background:var(--primary);color:white;box-shadow:0 0 0 5px color-mix(in srgb,var(--primary) 13%,transparent)}
+.academic-timeline-copy{padding:2px 0 22px}
+.academic-timeline-top{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.academic-timeline-top strong{font-size:.92rem}
+.academic-timeline-status{padding:5px 9px;border-radius:20px;background:var(--background-light);color:var(--text-muted);font-size:.62rem;font-weight:800}
+.is-current .academic-timeline-status{background:color-mix(in srgb,var(--primary) 12%,transparent);color:var(--primary)}
+.is-completed .academic-timeline-status{color:#16a36a}
+.academic-timeline-copy p{margin:6px 0;color:var(--text-muted);font-size:.78rem}
+.academic-timeline-copy small{color:var(--text-muted);font-size:.68rem}
+.academic-timeline-empty{display:grid;justify-items:center;gap:9px;padding:35px 20px;border:1px dashed var(--border);border-radius:13px;text-align:center}
+.academic-timeline-empty>span{color:var(--primary);font-size:1.8rem}
+.academic-timeline-empty strong{font-size:.9rem}
+.academic-timeline-empty p{max-width:480px;color:var(--text-muted);font-size:.76rem;line-height:1.55}
+.academic-period-current>#academic-period-summary{margin-top:18px;font-size:.7rem;line-height:1.6}
+@media(max-width:850px){.academic-period-dashboard{grid-template-columns:1fr}.academic-period-stat{min-height:95px}}
+@media(max-width:600px){.academic-period-card,.academic-period-current{padding:18px}.academic-period-fields{grid-template-columns:1fr}.academic-period-dates{grid-template-columns:1fr}.academic-period-stat{padding:15px}.academic-period-current-heading{align-items:flex-start}.academic-period-current-heading p{max-width:280px}}
