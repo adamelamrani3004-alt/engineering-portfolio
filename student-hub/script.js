@@ -5293,8 +5293,179 @@ function renderAnalytics() {
     }
 }
 
-function initializeStudyAssistant(){const out=document.getElementById("assistant-response");if(!out)return;document.getElementById("assistant-plan-button").addEventListener("click",()=>{const tasks=studentData.assignments.filter(x=>!x.completed).sort((a,b)=>new Date(a.due_date||"2999-01-01")-new Date(b.due_date||"2999-01-01")).slice(0,5);const pr=priorityItems.filter(x=>!x.is_completed).sort((a,b)=>({High:0,Medium:1,Low:2}[a.priority_level]??3)-({High:0,Medium:1,Low:2}[b.priority_level]??3)).slice(0,3);const all=[...tasks.map(x=>({t:x.title,d:x.due_date?"Due "+formatDate(x.due_date):"No deadline"})),...pr.map(x=>({t:x.title,d:(x.priority_level||"Medium")+" priority"}))];out.innerHTML=all.length?"<h3>Suggested priorities</h3><ol>"+all.map(x=>"<li><strong>"+escapeHTML(x.t)+"</strong><span>"+escapeHTML(x.d)+"</span></li>").join("")+"</ol><p>Start with the earliest deadline, then use focused work blocks and short breaks.</p>":"<p>No pending assignments or priorities. Add a task to build a plan.</p>";});document.getElementById("assistant-deadlines-button").addEventListener("click",()=>{const now=new Date(),list=[...studentData.assignments.filter(x=>!x.completed).map(x=>({t:x.title,d:x.due_date,k:"Assignment"})),...studentData.exams.map(x=>({t:x.title,d:x.exam_date,k:"Exam"}))].filter(x=>x.d&&new Date(x.d)>=now).sort((a,b)=>new Date(a.d)-new Date(b.d)).slice(0,8);out.innerHTML=list.length?"<h3>Upcoming deadlines</h3><ul>"+list.map(x=>"<li><strong>"+escapeHTML(x.k+": "+x.t)+"</strong><span>"+formatDateTime(x.d)+"</span></li>").join("")+"</ul>":"<p>No upcoming dated assignments or exams were found.</p>";});document.getElementById("assistant-grade-button").addEventListener("click",()=>{const list=studentData.courses.map(c=>({n:c.name,g:calculateCourseGrade(gradeEntries.filter(entry=>String(entry.course_id)===String(c.id)))?.average??null})).filter(x=>Number.isFinite(x.g)).sort((a,b)=>a.g-b.g);out.innerHTML=list.length?"<h3>Grade overview</h3><ul>"+list.map(x=>"<li><strong>"+escapeHTML(x.n)+": "+x.g.toFixed(2)+"%</strong><span>"+(x.g<50?"Review the topics where you lost marks.":x.g<70?"Try a few targeted revision sessions.":"Keep reinforcing the methods that are working.")+"</span></li>").join("")+"</ul>":"<p>Add grade entries to receive feedback.</p>";});}
+function initializeStudyAssistant() {
+    const out = document.getElementById("assistant-response");
+    if (!out) return;
 
+    const setText = (id, value) => {
+        const element = document.getElementById(id);
+        if (element) element.textContent = value;
+    };
+    const showReview = (title, html, status = "UPDATED") => {
+        setText("assistant-response-title", title);
+        setText("assistant-response-status", status);
+        out.innerHTML = html;
+        out.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    };
+    const dateOnly = value => {
+        if (!value) return null;
+        const date = new Date(value.length === 10 ? value + "T12:00:00" : value);
+        return Number.isFinite(date.getTime()) ? date : null;
+    };
+    const daysUntil = value => {
+        const date = dateOnly(value);
+        if (!date) return null;
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        date.setHours(0, 0, 0, 0);
+        return Math.round((date - today) / 86400000);
+    };
+    const refreshOverview = () => {
+        const assignments = studentData.assignments || [];
+        const openAssignments = assignments.filter(item => !item.completed);
+        const openPriorities = (priorityItems || []).filter(item => !item.is_completed);
+        const now = new Date();
+        const deadlines = [
+            ...openAssignments.filter(item => item.due_date).map(item => item.due_date),
+            ...(studentData.exams || []).filter(item => item.exam_date).map(item => item.exam_date)
+        ].filter(value => {
+            const days = daysUntil(value);
+            return days !== null && days >= 0 && days <= 7;
+        });
+        const coursesWithGrades = (studentData.courses || []).filter(course =>
+            Number.isFinite(calculateCourseGrade((gradeEntries || []).filter(entry => String(entry.course_id) === String(course.id)))?.average)
+        );
+        const sessions = (studySessions || []).filter(session => session.is_completed && session.study_date);
+        const weekStart = new Date(now);
+        weekStart.setHours(0, 0, 0, 0);
+        weekStart.setDate(weekStart.getDate() - ((weekStart.getDay() + 6) % 7));
+        const weeklyMinutes = sessions.reduce((sum, session) => {
+            const day = dateOnly(session.study_date);
+            if (!day || day < weekStart || day > now || !session.start_time || !session.end_time) return sum;
+            const [sh, sm] = session.start_time.split(":").map(Number);
+            const [eh, em] = session.end_time.split(":").map(Number);
+            const duration = eh * 60 + em - (sh * 60 + sm);
+            return sum + (Number.isFinite(duration) && duration > 0 ? duration : 0);
+        }, 0);
+        setText("assistant-open-work", String(openAssignments.length + openPriorities.length));
+        setText("assistant-upcoming-count", String(deadlines.length));
+        setText("assistant-grade-count", String(coursesWithGrades.length));
+        setText("assistant-study-time", (weeklyMinutes / 60).toFixed(1) + "h");
+    };
+    refreshOverview();
+
+    document.getElementById("assistant-plan-button")?.addEventListener("click", () => {
+        const assignments = (studentData.assignments || []).filter(item => !item.completed).map(item => ({
+            title: item.title, kind: "Assignment", date: item.due_date || "", priority: "Due date"
+        }));
+        const priorities = (priorityItems || []).filter(item => !item.is_completed).map(item => ({
+            title: item.title, kind: "Personal priority", date: item.due_date || "",
+            priority: item.priority_level || "Medium"
+        }));
+        const items = [...assignments, ...priorities].sort((a, b) => {
+            const ad = daysUntil(a.date), bd = daysUntil(b.date);
+            const av = ad === null ? 99999 : ad, bv = bd === null ? 99999 : bd;
+            if (av !== bv) return av - bv;
+            const rank = { High: 0, high: 0, Medium: 1, medium: 1, Low: 2, low: 2 };
+            return (rank[a.priority] ?? 1) - (rank[b.priority] ?? 1);
+        }).slice(0, 8);
+        const markup = items.length
+            ? '<p class="assistant-result-intro">Start with the earliest deadline. If two tasks are equally urgent, tackle the higher-priority item first.</p><ol class="assistant-result-list">' +
+                items.map((item, index) => {
+                    const days = daysUntil(item.date);
+                    const timing = !item.date ? "No deadline set" : days < 0 ? Math.abs(days) + " day(s) overdue" : days === 0 ? "Due today" : days === 1 ? "Due tomorrow" : "Due in " + days + " days";
+                    return '<li><span class="assistant-step-number">' + (index + 1) + '</span><div><strong>' + escapeHTML(item.title || "Untitled task") + '</strong><small>' + escapeHTML(item.kind + " · " + item.priority) + '</small></div><em>' + escapeHTML(timing) + '</em></li>';
+                }).join("") + '</ol><div class="assistant-next-step"><strong>Try this:</strong> Choose one task, define the smallest useful action you can finish in 25 minutes, then take a short break.</div>'
+            : '<div class="assistant-empty-state"><strong>You have no open assignments or priorities.</strong><p>Add an assignment or a personal priority when a new task comes up. You can use this time to review your notes or prepare for upcoming classes.</p></div>';
+        showReview("Your suggested priorities", markup);
+    });
+
+    document.getElementById("assistant-deadlines-button")?.addEventListener("click", () => {
+        const items = [
+            ...(studentData.assignments || []).filter(item => !item.completed && item.due_date).map(item => ({ title: item.title, date: item.due_date, kind: "Assignment" })),
+            ...(studentData.exams || []).filter(item => item.exam_date).map(item => ({ title: item.title, date: item.exam_date, kind: "Exam" }))
+        ].map(item => ({ ...item, days: daysUntil(item.date) }))
+            .filter(item => item.days !== null)
+            .sort((a, b) => a.days - b.days)
+            .slice(0, 10);
+        const overdue = items.filter(item => item.days < 0);
+        const upcoming = items.filter(item => item.days >= 0);
+        const row = item => {
+            const label = item.days < 0 ? Math.abs(item.days) + " day(s) overdue" : item.days === 0 ? "Today" : item.days === 1 ? "Tomorrow" : "In " + item.days + " days";
+            return '<li><span class="assistant-deadline-kind">' + escapeHTML(item.kind) + '</span><div><strong>' + escapeHTML(item.title || "Untitled") + '</strong><small>' + escapeHTML(formatDate(item.date)) + '</small></div><em>' + escapeHTML(label) + '</em></li>';
+        };
+        const markup = (overdue.length ? '<h4 class="assistant-list-heading">Needs attention</h4><ul class="assistant-deadline-list is-overdue">' + overdue.map(row).join("") + '</ul>' : '') +
+            (upcoming.length ? '<h4 class="assistant-list-heading">Coming up</h4><ul class="assistant-deadline-list">' + upcoming.map(row).join("") + '</ul>' : '') +
+            (!items.length ? '<div class="assistant-empty-state"><strong>No dated deadlines found.</strong><p>When you add due dates to assignments or exams, they will be organised here.</p></div>' : '');
+        showReview("Your deadline overview", markup, overdue.length ? "ATTENTION" : "UPDATED");
+    });
+
+    document.getElementById("assistant-grade-button")?.addEventListener("click", () => {
+        const courses = (studentData.courses || []).map(course => ({
+            name: course.name,
+            result: calculateCourseGrade((gradeEntries || []).filter(entry => String(entry.course_id) === String(course.id)))
+        })).filter(item => Number.isFinite(item.result?.average)).sort((a, b) => a.result.average - b.result.average);
+        const markup = courses.length
+            ? '<p class="assistant-result-intro">These are calculated course averages from the assessments you have entered. They are not predictions of your final results.</p><div class="assistant-grade-list">' +
+                courses.map((item, index) => {
+                    const value = Math.max(0, Math.min(100, item.result.average));
+                    const advice = value < 50 ? "Review the foundations and identify the assessment topics that need attention." : value < 70 ? "Practise the topics where you lost marks and revisit them regularly." : "Keep reinforcing the methods that are working.";
+                    return '<article><div class="assistant-grade-top"><strong>' + escapeHTML(item.name) + '</strong><b>' + item.result.average.toFixed(1) + '%</b></div><div class="assistant-grade-track"><i style="width:' + value.toFixed(1) + '%"></i></div><p>' + escapeHTML(advice) + '</p></article>';
+                }).join("") + '</div>'
+            : '<div class="assistant-empty-state"><strong>No course averages are available yet.</strong><p>Add assessment results and their weights in Grade Calculator. Once a course has enough recorded weight, its calculated average will appear here.</p></div>';
+        showReview("Your academic performance", markup);
+    });
+
+    document.getElementById("assistant-habits-button")?.addEventListener("click", () => {
+        const now = new Date();
+        const start = new Date(now);
+        start.setHours(0, 0, 0, 0);
+        start.setDate(start.getDate() - 6);
+        const sessions = (studySessions || []).filter(session => {
+            const day = dateOnly(session.study_date);
+            return session.is_completed && day && day >= start && day <= now;
+        });
+        const durations = sessions.map(session => {
+            if (!session.start_time || !session.end_time) return 0;
+            const [sh, sm] = session.start_time.split(":").map(Number);
+            const [eh, em] = session.end_time.split(":").map(Number);
+            const value = eh * 60 + em - (sh * 60 + sm);
+            return Number.isFinite(value) && value > 0 ? value : 0;
+        }).filter(value => value > 0);
+        const total = durations.reduce((sum, value) => sum + value, 0);
+        const activeDays = new Set(sessions.filter(session => {
+            const startTime = session.start_time, endTime = session.end_time;
+            return startTime && endTime && endTime > startTime;
+        }).map(session => session.study_date)).size;
+        const average = durations.length ? total / durations.length : 0;
+        const weekdayTotals = new Map();
+        sessions.forEach(session => {
+            const duration = session.start_time && session.end_time ? (() => {
+                const [sh, sm] = session.start_time.split(":").map(Number);
+                const [eh, em] = session.end_time.split(":").map(Number);
+                return Math.max(0, eh * 60 + em - (sh * 60 + sm));
+            })() : 0;
+            const day = dateOnly(session.study_date);
+            if (duration && day) {
+                const name = day.toLocaleDateString("en-US", { weekday: "long" });
+                weekdayTotals.set(name, (weekdayTotals.get(name) || 0) + duration);
+            }
+        });
+        const bestDay = [...weekdayTotals.entries()].sort((a, b) => b[1] - a[1])[0];
+        const stat = (value, label) => '<div class="assistant-habit-stat"><strong>' + value + '</strong><span>' + label + '</span></div>';
+        const markup = durations.length
+            ? '<p class="assistant-result-intro">Based on completed study sessions recorded during the last seven days.</p><div class="assistant-habit-stats">' +
+                stat((total / 60).toFixed(1) + "h", "Total study time") +
+                stat(String(sessions.length), "Completed sessions") +
+                stat(average >= 60 ? (average / 60).toFixed(1) + "h" : Math.round(average) + "m", "Average session") +
+                stat(String(activeDays) + "/7", "Active study days") +
+                '</div><div class="assistant-next-step"><strong>Your pattern:</strong> ' +
+                escapeHTML(bestDay ? bestDay[0] + " is your most active recorded day (" + (bestDay[1] / 60).toFixed(1) + " hours)." : "Keep recording sessions to reveal your strongest study day.") +
+                ' Use this as a reference, not a target you must meet every week.</div>'
+            : '<div class="assistant-empty-state"><strong>Your study pattern is not available yet.</strong><p>Complete and save a few study sessions in Study Planner. This review will then show your recent study time and consistency.</p></div>';
+        showReview("Your study habits", markup);
+    });
+}
 
 /* ==========================================
    PAGE ROUTER — SIDEBAR SECTIONS
