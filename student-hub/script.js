@@ -6029,58 +6029,12 @@ function initializeStudentHubNavigation() {
 }
 
 
-
-function initializeDashboardMasonry() {
-    const grid = document.querySelector("#dashboard .dashboard-grid");
-    if (!grid || grid.dataset.masonryInitialized === "true") return;
-    const cards = Array.from(grid.querySelectorAll(":scope > .dashboard-panel"));
-    if (cards.length < 2) return;
-    grid.dataset.masonryInitialized = "true";
-    let frame = 0;
-
-    function layoutCards() {
-        cancelAnimationFrame(frame);
-        frame = requestAnimationFrame(() => {
-            if (window.innerWidth <= 680) {
-                cards.forEach(card => {
-                    card.style.left = "";
-                    card.style.top = "";
-                    card.style.width = "";
-                });
-                grid.style.height = "";
-                return;
-            }
-            const gap = 20;
-            const columnWidth = (grid.clientWidth - gap) / 2;
-            const bottoms = [0, 0];
-
-            cards.forEach((card, index) => {
-                card.style.width = columnWidth + "px";
-                const column = index < 2 ? index : (bottoms[0] <= bottoms[1] ? 0 : 1);
-                const top = bottoms[column];
-                card.style.left = (column * (columnWidth + gap)) + "px";
-                card.style.top = top + "px";
-                bottoms[column] = top + card.getBoundingClientRect().height + gap;
-            });
-            grid.style.height = Math.max(...bottoms) - gap + "px";
-        });
-    }
-
-    if ("ResizeObserver" in window) {
-        const observer = new ResizeObserver(layoutCards);
-        cards.forEach(card => observer.observe(card));
-    }
-    window.addEventListener("resize", layoutCards, { passive: true });
-    layoutCards();
-}
-
 async function initializeDashboard() {
     // Do not initialize UI or query student data until the session is verified.
     const isAuthenticated = await window.studentHubAuthReady;
     if (!isAuthenticated) return;
 
     initializeStudentHubNavigation();
-    initializeDashboardMasonry();
     initializeThemeToggle();
     displayCurrentDate();
 
@@ -6139,7 +6093,6 @@ async function initializeDashboard() {
     renderAnalytics();
     renderDashboardMomentum();
     updateStatistics();
-    initializeDashboardMasonry();
     await renderCalendar();
 }
 
