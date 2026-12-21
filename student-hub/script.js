@@ -5751,8 +5751,12 @@ function initializeStudentHubNavigation() {
         densityToggle.setAttribute("aria-pressed", String(enabled));
         densityToggle.setAttribute("aria-label", enabled ? "Expand sidebar" : "Collapse sidebar");
         densityToggle.title = enabled ? "Expand sidebar" : "Collapse sidebar";
-        densityToggle.querySelector("span").textContent = enabled ? "⇥" : "⇤";
+        document.body.classList.toggle("sidebar-is-compact", enabled);
+        densityToggle.innerHTML = enabled
+            ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16m5-8h5m-3-3 3 3-3 3"/></svg>'
+            : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16m5-8h5m-3-3 3 3-3 3"/></svg>';
         if (persist) {
+            compactSidebarPreference = enabled;
             try {
                 localStorage.setItem("studentHubCompactSidebar", enabled ? "true" : "false");
             } catch (error) {
@@ -5774,7 +5778,12 @@ function initializeStudentHubNavigation() {
     window.addEventListener("resize", () => {
         if (!window.matchMedia("(min-width: 651px)").matches) {
             sidebar?.classList.remove("sidebar-compact");
+            document.body.classList.remove("sidebar-is-compact");
             densityToggle?.setAttribute("aria-pressed", "false");
+            if (densityToggle) {
+                densityToggle.setAttribute("aria-label", "Collapse sidebar");
+                densityToggle.title = "Collapse sidebar";
+            }
         } else {
             setSidebarCompact(compactSidebarPreference, false);
             compactSidebarPreference = sidebar?.classList.contains("sidebar-compact") || false;
@@ -5792,7 +5801,7 @@ function initializeStudentHubNavigation() {
         mobileMenuButton.setAttribute("aria-label", "Open navigation menu");
         mobileMenuButton.setAttribute("aria-controls", "student-hub-sidebar");
         mobileMenuButton.setAttribute("aria-expanded", "false");
-        mobileMenuButton.innerHTML = '<span aria-hidden="true">☰</span><span>Menu</span>';
+        mobileMenuButton.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>Menu</span>';
         topbar.insertBefore(mobileMenuButton, topbar.firstChild);
 
         sidebar.id = "student-hub-sidebar";
