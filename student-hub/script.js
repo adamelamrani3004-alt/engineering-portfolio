@@ -5929,113 +5929,6 @@ function initializeStudentHubNavigation() {
     const searchInput = document.getElementById("nav-search");
     const searchCount = document.getElementById("nav-search-count");
 
-    const pinnedSectionLimit = 6;
-    let pinnedSectionIds = [];
-    try {
-        const storedPins = JSON.parse(localStorage.getItem("studentHubPinnedSections") || "[]");
-        if (Array.isArray(storedPins)) pinnedSectionIds = [...new Set(storedPins)].filter(id =>
-            typeof id === "string" && navLinks.some(link => link.getAttribute("href") === "#" + id)
-        ).slice(0, pinnedSectionLimit);
-    } catch (error) {
-        console.warn("Could not restore pinned sections:", error);
-    }
-
-    navLinks.forEach(link => {
-        const destination = link.getAttribute("href").slice(1);
-        const wrapper = document.createElement("div");
-        wrapper.className = "nav-item-with-pin";
-        link.parentNode.insertBefore(wrapper, link);
-        wrapper.appendChild(link);
-        const pinButton = document.createElement("button");
-        pinButton.type = "button";
-        pinButton.className = "nav-pin-toggle";
-        pinButton.dataset.sectionId = destination;
-        pinButton.setAttribute("aria-label", "Pin " + link.textContent.trim());
-        pinButton.title = "Pin section";
-        pinButton.textContent = "☆";
-        wrapper.appendChild(pinButton);
-    });
-
-    const pinnedSectionPanel = document.createElement("section");
-    pinnedSectionPanel.className = "pinned-nav-panel";
-    pinnedSectionPanel.setAttribute("aria-label", "Pinned sections");
-    const pinnedSectionHeading = document.createElement("p");
-    pinnedSectionHeading.className = "pinned-nav-heading";
-    pinnedSectionHeading.textContent = "PINNED";
-    const pinnedSectionList = document.createElement("div");
-    pinnedSectionList.className = "pinned-nav-list";
-    pinnedSectionPanel.append(pinnedSectionHeading, pinnedSectionList);
-    const pinnedInsertAfter = navigation.querySelector(".nav-search-wrap");
-    if (pinnedInsertAfter) pinnedInsertAfter.insertAdjacentElement("afterend", pinnedSectionPanel);
-
-    function savePinnedSections() {
-        try {
-            localStorage.setItem("studentHubPinnedSections", JSON.stringify(pinnedSectionIds));
-        } catch (error) {
-            console.warn("Could not save pinned sections:", error);
-        }
-    }
-
-    function renderPinnedSections() {
-        pinnedSectionList.replaceChildren();
-        pinnedSectionIds.forEach(id => {
-            const source = navLinks.find(link => link.getAttribute("href") === "#" + id);
-            if (!source) return;
-            const pinnedLink = source.cloneNode(true);
-            pinnedLink.classList.add("pinned-nav-link");
-            pinnedLink.classList.remove("active");
-            pinnedLink.removeAttribute("aria-current");
-            pinnedLink.setAttribute("aria-label", "Pinned: " + source.textContent.trim());
-            pinnedLink.title = "Pinned · " + source.textContent.trim();
-            pinnedSectionList.appendChild(pinnedLink);
-        });
-        pinnedSectionPanel.hidden = pinnedSectionIds.length === 0 || Boolean(searchInput?.value.trim());
-        navigation.querySelectorAll(".nav-pin-toggle").forEach(button => {
-            const pinned = pinnedSectionIds.includes(button.dataset.sectionId);
-            button.classList.toggle("is-pinned", pinned);
-            button.textContent = pinned ? "★" : "☆";
-            const source = navLinks.find(link => link.getAttribute("href") === "#" + button.dataset.sectionId);
-            const label = source?.textContent.trim() || "section";
-            button.setAttribute("aria-label", (pinned ? "Unpin " : "Pin ") + label);
-            button.title = pinned ? "Unpin section" : "Pin section";
-            button.setAttribute("aria-pressed", String(pinned));
-        });
-    }
-
-    navigation.addEventListener("click", event => {
-        const button = event.target.closest(".nav-pin-toggle");
-        if (!button) return;
-        event.preventDefault();
-        event.stopPropagation();
-        const id = button.dataset.sectionId;
-        if (pinnedSectionIds.includes(id)) {
-            pinnedSectionIds = pinnedSectionIds.filter(item => item !== id);
-        } else if (pinnedSectionIds.length < pinnedSectionLimit) {
-            pinnedSectionIds.push(id);
-        } else {
-            pinnedSectionHeading.textContent = "PINNED · MAX 6";
-            window.setTimeout(() => { pinnedSectionHeading.textContent = "PINNED"; }, 1800);
-            return;
-        }
-        savePinnedSections();
-        renderPinnedSections();
-    });
-
-    pinnedSectionPanel.addEventListener("click", event => {
-        const pinnedLink = event.target.closest("a.pinned-nav-link");
-        if (!pinnedLink) return;
-        event.preventDefault();
-        closeMobileNavigation();
-        if (searchInput?.value) {
-            searchInput.value = "";
-            filterNavigation();
-        }
-        const destination = pinnedLink.getAttribute("href").slice(1);
-        if (window.location.hash === "#" + destination) renderStudentHubPage();
-        else window.location.hash = destination;
-    });
-    renderPinnedSections();
-
     // Keep a short, private list of the sections the student visits most recently.
     const recentSectionLimit = 5;
     let recentSectionIds = [];
@@ -6160,7 +6053,6 @@ function initializeStudentHubNavigation() {
         }
         if (noResults) noResults.hidden = visibleCount !== 0;
         if (recentSectionPanel) recentSectionPanel.hidden = !recentSectionIds.length || Boolean(query);
-        if (pinnedSectionPanel) pinnedSectionPanel.hidden = !pinnedSectionIds.length || Boolean(query);
     }
 
     searchInput?.addEventListener("input", filterNavigation);
