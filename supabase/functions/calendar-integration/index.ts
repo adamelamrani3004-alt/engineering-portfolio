@@ -589,22 +589,93 @@ async function handleGoogleExport(userId: string, origin: string, timeZone: stri
   }
 
   if(categories.timetable){
-    const {data:entries,error}=await admin.from("timetable_entries").select("*").eq("user_id",userId);
-    if(error) throw error;
-    const days=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
-    const todayKey=dateOnly(new Date().toISOString());
-    if(!todayKey) throw new Error("Could not determine the current date in your time zone.");
-    const today=new Date(todayKey+"T00:00:00Z");
-    for(const entry of entries??[]){
-      const start=timeValue(entry.start_time), end=timeValue(entry.end_time), weekday=days.indexOf(String(entry.day_of_week??""));
-      if(!entry.id||!start||!end||weekday<0||end<=start){count("timetable","skipped");continue;}
-      const offset=(weekday-today.getUTCDay()+7)%7;
-      const firstDate=addDays(today.toISOString().slice(0,10),offset);
-      const resource=makeResource(entry.title,"Class"+(entry.room?" · Room: "+entry.room:""));
-      resource.start={dateTime:firstDate+"T"+start,timeZone};
-      resource.end={dateTime:firstDate+"T"+end,timeZone};
-      resource.recurrence=["RRULE:FREQ=WEEKLY;COUNT=52"];
-      await writeSourceEvent("timetable","timetable",String(entry.id),resource);
+    const [
+      {data:entries,error:entriesError},
+      {data:courses,error:coursesError},
+      {data:periods,error:periodsError},
+      {data:existingMaps,error:mapsError},
+    ] = await Promise.all([
+      admin.from("timetable_entries").select("*").eq("user_id",userId),
+      admin.from("courses").select("id,academic_period_id").eq("user_id",userId),
+      admin.from("academic_periods").select("id,start_date,end_date").eq("user_id",userId),
+      admin.from("calendar_source_sync_map").select("source_key,external_event_id")
+        .eq("user_id",userId).eq("provider","google").eq("source_type","timetable"),
+    ]);
+    if(entriesError) throw entriesError;
+    if(coursesError) throw coursesError;
+    if(periodsError) throw periodsError;
+    if(mapsError) throw mapsError;
+
+    const courseById = new Map((courses ?? []).map((course:any) => [String(course.id), course]));
+    const periodById = new Map((periods ?? []).map((period:any) => [String(period.id), period]));
+    const validPeriods = (periods ?? []).filter((period:any) =>
+      /^\\d{4}-\\d{2}-\\d{2}$/.test(String(period.start_date ?? "")) &&
+      /^\\d{4}-\\d{2}-\\d{2}$/.test(String(period.end_date ?? "")) &&
+      period.end_date >= period.start_date
+    );
+    const days = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+    const planned = new Map<string,{entry:any;date:string;start:string;end:string}>();
+
+    if (validPeriods.length === 0) {
+      for (const entry of entries ?? []) count("timetable","skipped");
+    } else {
+      for (const entry of entries ?? []) {
+        const start = timeValue(entry.start_time);
+        const end = timeValue(entry.end_time);
+        const weekday = days.indexOf(String(entry.day_of_week ?? ""));
+        if (!entry.id || !start || !end || weekday < 0 || end <= start) {
+          count("timetable","skipped");
+          continue;
+        }
+
+        const linkedCourse = entry.course_id ? courseById.get(String(entry.course_id)) : null;
+        const assignedPeriod = linkedCourse?.academic_period_id
+          ? periodById.get(String(linkedCourse.academic_period_id))
+          : null;
+        const applicablePeriods = assignedPeriod ? [assignedPeriod] : validPeriods;
+
+        for (const period of applicablePeriods) {
+          if (!period || period.end_date < period.start_date) continue;
+          for (let date = String(period.start_date); date <= String(period.end_date); date = addDays(date,1)) {
+            const weekdayForDate = new Date(date + "T00:00:00Z").getUTCDay();
+            if (weekdayForDate !== weekday) continue;
+            const key = String(entry.id) + ":" + date;
+            planned.set(key,{entry,date,start,end});
+          }
+        }
+      }
+    }
+
+    // Remove the old 52-week recurring events and any dated class events
+    // that no longer fall inside the student's configured academic periods.
+    const desiredKeys = new Set(planned.keys());
+    for (const map of existingMaps ?? []) {
+      const sourceKey = String(map.source_key ?? "");
+      const isLegacyRecurringKey = (entries ?? []).some((entry:any) => String(entry.id) === sourceKey);
+      if (!isLegacyRecurringKey && desiredKeys.has(sourceKey)) continue;
+
+      if (map.external_event_id) {
+        const deleteUrl = "https://www.googleapis.com/calendar/v3/calendars/primary/events/" +
+          encodeURIComponent(map.external_event_id);
+        const deletion = await fetch(deleteUrl,{method:"DELETE",headers:{Authorization:"Bearer "+accessToken}});
+        if (!deletion.ok && deletion.status !== 404 && deletion.status !== 410) {
+          console.error("Could not remove an outdated timetable event:",deletion.status);
+          throw new Error("Google Calendar could not remove an outdated class event. Please try again.");
+        }
+      }
+      const {error:deleteMapError} = await admin.from("calendar_source_sync_map").delete()
+        .eq("user_id",userId).eq("provider","google").eq("source_type","timetable").eq("source_key",sourceKey);
+      if (deleteMapError) throw deleteMapError;
+    }
+
+    for (const [sourceKey,item] of planned) {
+      const resource = makeResource(
+        item.entry.title,
+        "Class" + (item.entry.room ? " · Room: " + item.entry.room : "")
+      );
+      resource.start = {dateTime:item.date + "T" + item.start,timeZone};
+      resource.end = {dateTime:item.date + "T" + item.end,timeZone};
+      await writeSourceEvent("timetable","timetable",sourceKey,resource);
     }
   }
 
