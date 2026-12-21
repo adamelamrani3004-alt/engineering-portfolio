@@ -609,8 +609,8 @@ async function handleGoogleExport(userId: string, origin: string, timeZone: stri
     const courseById = new Map((courses ?? []).map((course:any) => [String(course.id), course]));
     const periodById = new Map((periods ?? []).map((period:any) => [String(period.id), period]));
     const validPeriods = (periods ?? []).filter((period:any) =>
-      /^\\d{4}-\\d{2}-\\d{2}$/.test(String(period.start_date ?? "")) &&
-      /^\\d{4}-\\d{2}-\\d{2}$/.test(String(period.end_date ?? "")) &&
+      /^\d{4}-\d{2}-\d{2}$/.test(String(period.start_date ?? "")) &&
+      /^\d{4}-\d{2}-\d{2}$/.test(String(period.end_date ?? "")) &&
       period.end_date >= period.start_date
     );
     const days = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
