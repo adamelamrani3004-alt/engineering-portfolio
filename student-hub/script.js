@@ -10,6 +10,25 @@ const emptyStudentData = {
     studySessions: [],
     notes: []
 };
+function hubIconSvg(name) {
+    const paths = {
+        sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.5 1.5m11.2 11.2 1.5 1.5M2 12h2m16 0h2M4.9 19.1l1.5-1.5M17.6 6.4l1.5-1.5"/>',
+        moon: '<path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5 8.7 8.7 0 1 0 20.5 14.2Z"/>',
+        arrow: '<path d="M7 17 17 7M7 7h10v10"/>',
+        clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/>',
+        check: '<path d="m5 12.5 4.2 4.2L19 7"/>',
+        list: '<path d="M9 6h11M9 12h11M9 18h11M3.5 6l1 1 2-2M3.5 12l1 1 2-2M3.5 18l1 1 2-2"/>',
+        calendar: '<rect x="3.5" y="5" width="17" height="16" rx="2"/><path d="M7.5 3v4M16.5 3v4M3.5 9.5h17"/>',
+        alert: '<circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 4h.01"/>',
+        sparkle: '<path d="m12 3 1.8 6.2L20 11l-6.2 1.8L12 19l-1.8-6.2L4 11l6.2-1.8L12 3Z"/>',
+        coffee: '<path d="M5 8h12v7a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4V8Zm12 2h2a2 2 0 1 1 0 4h-2M8 3c-1 1 1 2 0 3m5-3c-1 1 1 2 0 3"/>',
+        book: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 0 4 22z"/><path d="M4 5.5v13A2.5 2.5 0 0 1 6.5 16H20M8 7h8m-8 4h6"/>',
+        diamond: '<path d="m12 3 9 9-9 9-9-9 9-9Z"/>',
+        bell: '<path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>'
+    };
+    return '<svg class="hub-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (paths[name] || paths.check) + '</svg>';
+}
+
 
 const defaultNotificationPreferences = {
     email_enabled: false,
@@ -399,10 +418,10 @@ function displayTodaySchedule() {
         if (summary) summary.textContent = readableDate + " · A day to focus on your own priorities";
         container.innerHTML = `
             <div class="today-schedule-empty">
-                <div class="today-schedule-empty-icon" aria-hidden="true">☀</div>
+                <div class="today-schedule-empty-icon" aria-hidden="true">${hubIconSvg("sun")}</div>
                 <div><strong>Your schedule is clear today</strong>
                 <p>No classes are planned. Use the extra time for assignments, revision or a well-earned break.</p>
-                <a href="#timetable-management">Open your timetable <span aria-hidden="true">↗</span></a></div>
+                <a href="#timetable-management">Open your timetable <span aria-hidden="true">${hubIconSvg("arrow")}</span></a></div>
             </div>
         `;
         return;
@@ -482,7 +501,7 @@ function displayTodaySchedule() {
         const gap = previousEnd !== null && start !== null ? start - previousEnd : 0;
         previousEnd = end;
         const breakMarkup = gap >= 15
-            ? '<div class="today-schedule-break"><span aria-hidden="true">☕</span><span>' +
+            ? '<div class="today-schedule-break"><span aria-hidden="true">' + hubIconSvg("coffee") + '</span><span>' +
                 gap + ' min break between classes</span></div>'
             : "";
 
@@ -522,7 +541,7 @@ function displayTodaySchedule() {
             <span style="width: ${progressPercent}%"></span>
         </div>
         <div class="today-schedule-list">${scheduleCards}</div>
-        <a class="today-schedule-footer-link" href="#timetable-management">View and manage full timetable <span aria-hidden="true">↗</span></a>
+        <a class="today-schedule-footer-link" href="#timetable-management">View and manage full timetable <span aria-hidden="true">${hubIconSvg("arrow")}</span></a>
     `;
 
     todayScheduleRefreshInterval = setInterval(displayTodaySchedule, 60000);
@@ -1333,7 +1352,7 @@ function renderExams() {
     }
 
     if (!allExams.length) {
-        container.innerHTML = '<div class="exam-empty-state"><span>◷</span><h3>No exams scheduled yet</h3><p>Add your exam dates to see countdowns and keep your revision organized.</p><button type="button" class="primary-button" id="exam-empty-add">+ Add your first exam</button></div>';
+        container.innerHTML = '<div class="exam-empty-state"><span>${hubIconSvg("clock")}</span><h3>No exams scheduled yet</h3><p>Add your exam dates to see countdowns and keep your revision organized.</p><button type="button" class="primary-button" id="exam-empty-add">+ Add your first exam</button></div>';
         return;
     }
     if (!exams.length) {
@@ -1359,7 +1378,7 @@ function renderExams() {
                         <span class="exam-status ${statusClass}">${label}</span>
                     </div>
                     <div class="exam-card-meta">
-                        <p class="exam-date">◷ ${escapeHTML(formatDateTime(exam.exam_date))}</p>
+                        <p class="exam-date">${hubIconSvg("clock")} ${escapeHTML(formatDateTime(exam.exam_date))}</p>
                         <span class="exam-countdown ${statusClass}">${countdown}</span>
                     </div>
                     ${exam.location ? `<p class="exam-detail">⌖ ${escapeHTML(exam.location)}</p>` : ""}
@@ -1851,7 +1870,7 @@ function renderDashboardPriorities() {
         summary.classList.toggle("is-overdue", overdue.length > 0);
     }
     if (!ordered.length) {
-        container.innerHTML = '<div class="dashboard-action-empty"><span aria-hidden="true">✦</span><div><strong>Nothing urgent right now</strong><p>Add a goal or priority to keep your important work visible here.</p><a href="#priorities">Create a priority ↗</a></div></div>';
+        container.innerHTML = '<div class="dashboard-action-empty"><span aria-hidden="true">${hubIconSvg("sparkle")}</span><div><strong>Nothing urgent right now</strong><p>Add a goal or priority to keep your important work visible here.</p><a href="#priorities">Create a priority ${hubIconSvg("arrow")}</a></div></div>';
         return;
     }
 
@@ -1875,9 +1894,9 @@ function renderDashboardPriorities() {
                 '<span class="dashboard-priority-deadline">' + escapeHTML(dueLabel) + '</span></div>' +
                 '<span class="dashboard-action-level ' + level.toLowerCase() + '">' + escapeHTML(level) + '</span>' +
                 '<button type="button" class="dashboard-priority-complete toggle-priority" data-id="' + escapeHTML(item.id) +
-                '" aria-label="Mark ' + escapeHTML(item.title) + ' as completed" title="Mark as completed">✓</button></article>';
+                '" aria-label="Mark ' + escapeHTML(item.title) + ' as completed" title="Mark as completed">${hubIconSvg("check")}</button></article>';
         }).join("") +
-        (ordered.length > 5 ? '<a class="dashboard-priority-more" href="#priorities">View all ' + ordered.length + ' active priorities ↗</a>' : "");
+        (ordered.length > 5 ? '<a class="dashboard-priority-more" href="#priorities">View all ' + ordered.length + ' active priorities ' + hubIconSvg('arrow') + '</a>' : "");
 }
 function initializePriorityForm() {
     const form = document.getElementById("priority-form");
@@ -2108,7 +2127,7 @@ function renderTodoTasks() {
     if (!filtered.length) {
         const hasFilters = query || activeTodoFilter !== "all";
         const message = activeTodoFilter === "completed" ? "No completed tasks yet." : activeTodoFilter === "pending" ? "You have no pending tasks." : activeTodoFilter === "overdue" ? "Nothing overdue. Keep it that way!" : activeTodoFilter === "today" ? "No tasks are due today." : "Your to-do list is empty.";
-        container.innerHTML = '<div class="todo-empty"><span>☑</span><h3>' + (hasFilters ? "No matching tasks" : message) + '</h3><p>' + (hasFilters ? "Try another search or filter, or clear them to see all your tasks." : "Break your work into small steps and add your first task.") + '</p>' + (hasFilters ? '<button type="button" class="secondary-button" id="clear-todo-filters">Clear search and filters</button>' : '<button type="button" class="primary-button" id="empty-add-todo">+ Add your first task</button>') + '</div>';
+        container.innerHTML = '<div class="todo-empty"><span>' + hubIconSvg("list") + '</span><h3>' + (hasFilters ? "No matching tasks" : message) + '</h3><p>' + (hasFilters ? "Try another search or filter, or clear them to see all your tasks." : "Break your work into small steps and add your first task.") + '</p>' + (hasFilters ? '<button type="button" class="secondary-button" id="clear-todo-filters">Clear search and filters</button>' : '<button type="button" class="primary-button" id="empty-add-todo">+ Add your first task</button>') + '</div>';
         return;
     }
 
@@ -2124,7 +2143,7 @@ function renderTodoTasks() {
             '<div class="todo-card-main"><div class="todo-card-title"><h3>' + escapeHTML(item.title) + '</h3><span class="todo-status ' + statusClass + '">' + status + '</span></div>' +
             (item.description ? '<p class="todo-description">' + escapeHTML(item.description) + '</p>' : '') +
             '<p class="todo-deadline">' + escapeHTML(deadline) + '</p></div>' +
-            '<div class="todo-card-actions"><button type="button" class="secondary-button toggle-todo" data-id="' + escapeHTML(item.id) + '">' + (done ? "Reopen" : "✓ Complete") + '</button><button type="button" class="secondary-button edit-todo" data-id="' + escapeHTML(item.id) + '">Edit</button><button type="button" class="secondary-button delete-todo" data-id="' + escapeHTML(item.id) + '">Delete</button></div></article>';
+            '<div class="todo-card-actions"><button type="button" class="secondary-button toggle-todo" data-id="' + escapeHTML(item.id) + '">' + (done ? "Reopen" : "Complete") + '</button><button type="button" class="secondary-button edit-todo" data-id="' + escapeHTML(item.id) + '">Edit</button><button type="button" class="secondary-button delete-todo" data-id="' + escapeHTML(item.id) + '">Delete</button></div></article>';
     }).join("");
 }
 
@@ -2147,7 +2166,7 @@ function renderDashboardTodos() {
     const completionRate = todoItems.length ? Math.round(completedCount / todoItems.length * 100) : 0;
 
     if (!visible.length) {
-        container.innerHTML = '<div class="dashboard-action-empty"><span aria-hidden="true">✓</span><div><strong>Your task list is clear</strong><p>Add a small next step to keep your day moving.</p><a href="#todo-list">Add a task ↗</a></div></div>';
+        container.innerHTML = '<div class="dashboard-action-empty"><span aria-hidden="true">✓</span><div><strong>Your task list is clear</strong><p>Add a small next step to keep your day moving.</p><a href="#todo-list">Add a task ${hubIconSvg("arrow")}</a></div></div>';
         return;
     }
 
@@ -2169,9 +2188,9 @@ function renderDashboardTodos() {
                 '<span class="dashboard-todo-dot" aria-hidden="true"></span>' +
                 '<div class="dashboard-todo-content"><strong>' + escapeHTML(item.title) + '</strong><span>' + escapeHTML(dueLabel) + '</span></div>' +
                 '<button type="button" class="dashboard-todo-complete" data-id="' + escapeHTML(item.id) +
-                '" aria-label="Mark ' + escapeHTML(item.title) + ' as completed" title="Mark as completed">✓</button></div>';
+                '" aria-label="Mark ' + escapeHTML(item.title) + ' as completed" title="Mark as completed">${hubIconSvg("check")}</button></div>';
         }).join("") +
-        (pending.length > 5 ? '<a class="dashboard-priority-more" href="#todo-list">View all ' + pending.length + ' remaining tasks ↗</a>' : "");
+        (pending.length > 5 ? '<a class="dashboard-priority-more" href="#todo-list">View all ' + pending.length + ' remaining tasks ' + hubIconSvg('arrow') + '</a>' : "");
 }
 function initializeTodoForm() {
     const form = document.getElementById("todo-form");
@@ -2425,7 +2444,7 @@ function displayUpcomingAssignments() {
     if (!upcoming.length) {
         container.innerHTML = `
             <div class="dashboard-assignment-empty">
-                <span aria-hidden="true">${overdue.length ? "!" : "✓"}</span>
+                <span aria-hidden="true">${hubIconSvg(overdue.length ? "alert" : "check")}</span>
                 <div><strong>${overdue.length ? "No upcoming deadlines" : "You're all caught up"}</strong>
                 <p>${overdue.length
                     ? "Focus on the overdue work above, then add your next deadlines."
@@ -2598,7 +2617,7 @@ function renderCourses() {
                     <p class="course-card-code">${escapeHTML(course.code || "No course code")}</p>
                 </div>
                 <div class="course-card-details">
-                    <div><span aria-hidden="true">◷</span><span>${escapeHTML(getAcademicPeriodName(course.academic_period_id))}</span></div>
+                    <div><span aria-hidden="true">${hubIconSvg("calendar")}</span><span>${escapeHTML(getAcademicPeriodName(course.academic_period_id))}</span></div>
                     <div><span aria-hidden="true">♙</span><span>${escapeHTML(course.instructor || "Instructor not specified")}</span></div>
                 </div>
                 <div class="course-actions">
@@ -2938,7 +2957,7 @@ function renderAssignments() {
     if (!assignments.length) {
         container.innerHTML = `
             <div class="assignment-empty-state">
-                <span>✓</span><h3>Your assignment list is clear</h3>
+                <span>${hubIconSvg("check")}</span><h3>Your assignment list is clear</h3>
                 <p>Add coursework, project submissions and other academic deadlines here.</p>
                 <button type="button" class="primary-button" id="assignment-empty-add">+ Add your first assignment</button>
             </div>`;
@@ -2973,7 +2992,7 @@ function renderAssignments() {
         const deadlineLabel = assignment.due_date
             ? formatDateTime(assignment.due_date)
             : "No due date set";
-        const deadlineIcon = state === "overdue" ? "!" : state === "soon" ? "◷" : "▦";
+        const deadlineIcon = state === "overdue" ? "alert" : state === "soon" ? "clock" : "calendar";
 
         return `
             <article class="assignment-card assignment-card-enhanced ${assignment.completed ? "is-completed" : ""} state-${state}">
@@ -2983,7 +3002,7 @@ function renderAssignments() {
                         <span class="assignment-status ${state}">${statusLabel}</span>
                     </div>
                     ${assignment.description ? `<p class="assignment-description">${escapeHTML(assignment.description)}</p>` : ""}
-                    <p class="assignment-deadline assignment-deadline-enhanced"><span aria-hidden="true">${deadlineIcon}</span><span>Due: ${escapeHTML(deadlineLabel)}</span></p>
+                    <p class="assignment-deadline assignment-deadline-enhanced"><span aria-hidden="true">${hubIconSvg(deadlineIcon)}</span><span>Due: ${escapeHTML(deadlineLabel)}</span></p>
                 </div>
                 <div class="assignment-card-actions">
                     <button type="button" class="secondary-button toggle-assignment" data-id="${escapeHTML(assignment.id)}">${assignment.completed ? "Reopen" : "Mark complete"}</button>
@@ -3625,8 +3644,8 @@ function displayNotificationHistory(logs) {
         const days = Number(legacyParts.length >= 4 ? legacyParts[2] : eventIdParts[1]);
         const hasReminderTiming = legacyParts.length >= 4 || eventIdParts.length >= 3;
         const timing = hasReminderTiming && Number.isFinite(days) ? (days === 0 ? "Due today" : days + " day" + (days === 1 ? "" : "s") + " before due date") : "Academic reminder";
-        const icon = eventType === "exam" ? "◷" : eventType === "assignment" ? "✓" : "◉";
-        return '<article class="notification-history-item"><span class="notification-history-icon" aria-hidden="true">' + icon + '</span><div class="notification-history-copy"><strong>' + escapeHTML(type) + '</strong><span>' + escapeHTML(timing) + ' · ' + escapeHTML(log.channel || "Unknown channel") + '</span>' + (log.error_message ? '<small>' + escapeHTML(log.error_message) + '</small>' : '') + '</div><div class="notification-history-meta"><span class="notification-history-status status-' + escapeHTML(status) + '">' + escapeHTML(statusLabels[status] || status) + '</span><time>' + escapeHTML(formatDateTime(log.sent_at || log.scheduled_for || log.created_at)) + '</time></div></article>';
+        const icon = eventType === "exam" ? "clock" : eventType === "assignment" ? "check" : "bell";
+        return '<article class="notification-history-item"><span class="notification-history-icon" aria-hidden="true">' + hubIconSvg(icon) + '</span><div class="notification-history-copy"><strong>' + escapeHTML(type) + '</strong><span>' + escapeHTML(timing) + ' · ' + escapeHTML(log.channel || "Unknown channel") + '</span>' + (log.error_message ? '<small>' + escapeHTML(log.error_message) + '</small>' : '') + '</div><div class="notification-history-meta"><span class="notification-history-status status-' + escapeHTML(status) + '">' + escapeHTML(statusLabels[status] || status) + '</span><time>' + escapeHTML(formatDateTime(log.sent_at || log.scheduled_for || log.created_at)) + '</time></div></article>';
     }).join("");
 }
 // ==========================================
@@ -4309,7 +4328,7 @@ function applyTheme(theme) {
     if (toggle && label && icon) {
         const switchTo = selectedTheme === "dark" ? "light" : "dark";
         label.textContent = `Switch to ${switchTo} mode`;
-        icon.textContent = selectedTheme === "dark" ? "☀" : "☾";
+        icon.innerHTML = hubIconSvg(selectedTheme === "dark" ? "sun" : "moon");
         toggle.setAttribute("aria-label", `Switch to ${switchTo} mode`);
     }
 }
@@ -4873,7 +4892,7 @@ function renderNotes() {
         : "Browse all " + userNotes.length + " saved notes.";
     if (!rows.length) {
         const message = userNotes.length ? "No notes match these filters. Try another search or category." : "Start building your knowledge library by saving your first note.";
-        container.innerHTML = `<div class="notes-empty-state"><span>▤</span><h3>${userNotes.length ? "No matching notes" : "Your library is waiting"}</h3><p>${escapeHTML(message)}</p>${!userNotes.length ? '<button type="button" class="primary-button" data-note-empty-add>Create your first note</button>' : ""}</div>`;
+        container.innerHTML = `<div class="notes-empty-state"><span>${hubIconSvg("book")}</span><h3>${userNotes.length ? "No matching notes" : "Your library is waiting"}</h3><p>${escapeHTML(message)}</p>${!userNotes.length ? '<button type="button" class="primary-button" data-note-empty-add>Create your first note</button>' : ""}</div>`;
         return;
     }
     container.innerHTML = rows.map(note => {
@@ -5065,7 +5084,7 @@ function renderProjects(){
     if(summary)summary.textContent="Showing "+rows.length+" of "+userProjects.length+" projects";
     if(!rows.length){
         const filtered=userProjects.length>0;
-        container.innerHTML='<div class="empty-state project-empty-state"><span>◇</span><h3>'+ (filtered?"No matching projects":"Your project workspace is ready")+'</h3><p>'+ (filtered?"Try changing your search or filters.":"Create a project, define its goal and add small tasks to get started.")+'</p>'+(!filtered?'<button type="button" class="primary-button" data-project-empty-add>Create your first project</button>':'<button type="button" class="secondary-button" data-project-clear>Clear filters</button>')+'</div>';
+        container.innerHTML='<div class="empty-state project-empty-state"><span>${hubIconSvg("diamond")}</span><h3>'+ (filtered?"No matching projects":"Your project workspace is ready")+'</h3><p>'+ (filtered?"Try changing your search or filters.":"Create a project, define its goal and add small tasks to get started.")+'</p>'+(!filtered?'<button type="button" class="primary-button" data-project-empty-add>Create your first project</button>':'<button type="button" class="secondary-button" data-project-clear>Clear filters</button>')+'</div>';
         return;
     }
     container.innerHTML=rows.map(project=>{
@@ -5083,7 +5102,7 @@ function renderProjects(){
                 <p class="project-description">${escapeHTML(project.description||"Add a short description of the result you want to achieve.")}</p>
                 <div class="project-progress-label"><span>Project progress</span><strong>${progress}%</strong></div>
                 <div class="project-progress-track" role="progressbar" aria-valuenow="${progress}" aria-valuemin="0" aria-valuemax="100" aria-label="Project completion"><span style="width:${progress}%"></span></div>
-                <div class="project-card-facts"><span>◷ ${escapeHTML(dueLabel)}</span><span>${overdueTasks?'<b class="project-overdue-flag">'+overdueTasks+' overdue</b>':done+" / "+tasks.length+" done"}</span></div>
+                <div class="project-card-facts"><span>${hubIconSvg("clock")} ${escapeHTML(dueLabel)}</span><span>${overdueTasks?'<b class="project-overdue-flag">'+overdueTasks+' overdue</b>':done+" / "+tasks.length+" done"}</span></div>
                 <div class="project-checklist">
                     <div class="project-checklist-heading"><div><h4>Project checklist</h4><span>Keep each task small, clear and achievable.</span></div><strong>${done}/${tasks.length}</strong></div>
                     <div class="project-task-list">
