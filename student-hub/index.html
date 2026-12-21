@@ -120,7 +120,7 @@
         protectDashboard();
     </script>
 
-    <script src="script.js?v=project-checklists-20261221" defer></script>
+    <script src="script.js?v=notification-center-20261221" defer></script>
 </head>
 
 <body>
@@ -1060,266 +1060,48 @@
 
 
             <!-- Notifications -->
-            <section id="notifications" class="placeholder-section">
-
-                <div class="section-heading">
+            <section id="notifications" class="placeholder-section notification-page">
+                <div class="section-heading notification-page-heading">
+                    <span class="notification-eyebrow">STAY ON TRACK</span>
                     <h2>Notification Center</h2>
-                    <p>
-                        Decide how Student Hub reminds you about
-                        upcoming assignments, exams and deadlines.
-                    </p>
+                    <p>Manage reminders for assignments and exams, and review your recent notification activity.</p>
                 </div>
-
-                <div class="notification-settings">
-
-                    <!-- Notification Channels -->
-                    <div class="settings-card">
-
-                        <div class="settings-card-heading">
-                            <h3>Notification Channels</h3>
-                            <p>Choose where you want to receive reminders.</p>
-                        </div>
-
-                        <div class="notification-option">
-
-                            <div class="notification-option-info">
-                                <span class="notification-icon">✉</span>
-
-                                <div>
-                                    <h4>Email Notifications</h4>
-                                    <p>Email delivery is not configured yet.</p>
-                                </div>
-                            </div>
-
-                            <label class="switch">
-                                <input
-                                    type="checkbox"
-                                    id="notification-email"
-                                 disabled>
-                                <span class="slider"></span>
-                            </label>
-
-                        </div>
-
-                        <div class="notification-option">
-
-                            <div class="notification-option-info">
-                                <span class="notification-icon">▣</span>
-
-                                <div>
-                                    <h4>Browser Notifications</h4>
-                                    <p>Receive notifications directly on your device.</p>
-                                </div>
-                            </div>
-
-                            <div class="notification-control">
-                                <label class="switch">
-                                    <input
-                                        type="checkbox"
-                                        id="notification-browser"
-                                        checked
-                                    >
-                                    <span class="slider"></span>
-                                </label>
-
-                                <button
-                                    type="button"
-                                    id="browser-permission-button"
-                                    class="secondary-button"
-                                >
-                                    Enable
-                                </button>
-                            </div>
-
-                        </div>
-
-                        <div class="notification-option">
-
-                            <div class="notification-option-info">
-                                <span class="notification-icon">▤</span>
-
-                                <div>
-                                    <h4>SMS Notifications</h4>
-                                    <p>SMS delivery is not configured yet.</p>
-                                    <small class="channel-status">Provider setup required</small>
-                                </div>
-                            </div>
-
-                            <label class="switch">
-                                <input
-                                    type="checkbox"
-                                    id="notification-sms"
-                                 disabled>
-                                <span class="slider"></span>
-                            </label>
-
-                        </div>
-
-                        <div class="notification-option">
-
-                            <div class="notification-option-info">
-                                <span class="notification-icon">◉</span>
-
-                                <div>
-                                    <h4>WhatsApp Notifications</h4>
-                                    <p>WhatsApp delivery is not configured yet.</p>
-                                    <small class="channel-status">Provider setup required</small>
-                                </div>
-                            </div>
-
-                            <label class="switch">
-                                <input
-                                    type="checkbox"
-                                    id="notification-whatsapp"
-                                 disabled>
-                                <span class="slider"></span>
-                            </label>
-
-                        </div>
-
-                    </div>
-
-
-                    <!-- Reminder Schedule -->
-                    <div class="settings-card">
-
-                        <div class="settings-card-heading">
-                            <h3>Reminder Schedule</h3>
-                            <p>Choose when Student Hub should remind you.</p>
-                        </div>
-
-                        <div class="reminder-options">
-
-                            <label class="reminder-option">
-                                <input
-                                    type="checkbox"
-                                    name="reminder-days"
-                                    value="7"
-                                    checked
-                                >
-                                <span>7 days before</span>
-                            </label>
-
-                            <label class="reminder-option">
-                                <input
-                                    type="checkbox"
-                                    name="reminder-days"
-                                    value="3"
-                                    checked
-                                >
-                                <span>3 days before</span>
-                            </label>
-
-                            <label class="reminder-option">
-                                <input
-                                    type="checkbox"
-                                    name="reminder-days"
-                                    value="1"
-                                    checked
-                                >
-                                <span>1 day before</span>
-                            </label>
-
-                            <label class="reminder-option">
-                                <input
-                                    type="checkbox"
-                                    name="reminder-days"
-                                    value="0"
-                                    checked
-                                >
-                                <span>On the deadline</span>
-                            </label>
-
-                        </div>
-
-                    </div>
-
-
-                    <!-- Time Zone -->
-                    <div class="settings-card">
-
-                        <div class="settings-card-heading">
-                            <h3>Time Zone</h3>
-                            <p>Make sure reminders arrive at the correct local time.</p>
-                        </div>
-
-                        <div class="form-group">
-                            <label for="notification-timezone">
-                                Your time zone
-                            </label>
-
-                            <select id="notification-timezone">
-                                <option value="Africa/Casablanca">
-                                    Morocco — Casablanca
-                                </option>
-
-                                <option value="Europe/Paris">
-                                    France — Paris
-                                </option>
-
-                                <option value="Europe/Berlin">
-                                    Germany — Berlin
-                                </option>
-
-                                <option value="Europe/London">
-                                    United Kingdom — London
-                                </option>
-
-                                <option value="America/New_York">
-                                    United States — New York
-                                </option>
-
-                                <option value="America/Los_Angeles">
-                                    United States — Los Angeles
-                                </option>
-
-                                <option value="Asia/Dubai">
-                                    UAE — Dubai
-                                </option>
-
-                                <option value="Asia/Tokyo">
-                                    Japan — Tokyo
-                                </option>
-
-                            </select>
-                        </div>
-
-                    </div>
-
-
-                    <!-- Save Settings -->
-                    <div class="notification-save-area">
-
-                        <p id="notification-message" class="form-message" role="status"></p>
-
-                        <button
-                            type="button"
-                            id="save-notification-settings"
-                            class="primary-button"
-                        >
-                            Save Notification Preferences
-                        </button>
-
-                    </div>
-
+                <div class="notification-status-banner">
+                    <span class="notification-status-indicator" aria-hidden="true"></span>
+                    <div><strong id="notification-status-title">Checking browser notification status…</strong><p id="notification-status-description">Your notification settings will appear here.</p></div>
+                    <span class="notification-status-pill" id="notification-status-pill">Checking</span>
                 </div>
-
-
-                <!-- Notification History -->
-                <div class="settings-card notification-history">
-
-                    <div class="settings-card-heading">
-                        <h3>Recent Notifications</h3>
-                        <p>Review reminders sent to you by Student Hub.</p>
+                <div class="notification-settings notification-layout">
+                    <div class="settings-card notification-channel-card">
+                        <div class="settings-card-heading"><span class="notification-card-kicker">DELIVERY</span><h3>Notification channels</h3><p>Choose how Student Hub can reach you.</p></div>
+                        <div class="notification-option notification-channel-active">
+                            <div class="notification-option-info"><span class="notification-icon">◉</span><div><h4>Browser notifications</h4><p>Reminders displayed by your browser while Student Hub is open.</p><span class="channel-status" id="browser-channel-status">Checking permission…</span></div></div>
+                            <div class="notification-control"><label class="switch" aria-label="Enable browser reminders"><input type="checkbox" id="notification-browser" checked><span class="slider"></span></label><button type="button" id="browser-permission-button" class="secondary-button">Enable</button></div>
+                        </div>
+                        <div class="notification-option notification-channel-unavailable"><div class="notification-option-info"><span class="notification-icon">✉</span><div><h4>Email</h4><p>Email delivery is not connected yet.</p><span class="channel-status">Not available</span></div></div><span class="notification-disabled-label">Coming later</span></div>
+                        <div class="notification-option notification-channel-unavailable"><div class="notification-option-info"><span class="notification-icon">▤</span><div><h4>SMS</h4><p>Requires an SMS provider and paid delivery service.</p><span class="channel-status">Not configured</span></div></div><span class="notification-disabled-label">Unavailable</span></div>
+                        <div class="notification-option notification-channel-unavailable"><div class="notification-option-info"><span class="notification-icon">◌</span><div><h4>WhatsApp</h4><p>WhatsApp delivery is not connected.</p><span class="channel-status">Not configured</span></div></div><span class="notification-disabled-label">Unavailable</span></div>
+                        <div class="notification-test-area"><div><strong>Test your browser notifications</strong><p>Send a sample notification to check that your browser can display it.</p></div><button type="button" id="test-browser-notification" class="secondary-button">Send test</button></div>
                     </div>
-
-                    <div id="notification-history-list" class="empty-state">
-                        <span>♧</span>
-                        <p>Your notification history will appear here.</p>
+                    <div class="settings-card notification-schedule-card">
+                        <div class="settings-card-heading"><span class="notification-card-kicker">REMINDER TIMING</span><h3>Reminder schedule</h3><p>Select when you want to be reminded before a due date or exam.</p></div>
+                        <div class="reminder-options notification-reminder-grid">
+                            <label class="reminder-option"><input type="checkbox" name="reminder-days" value="7" checked><span><strong>7 days before</strong><small>A week to prepare</small></span></label>
+                            <label class="reminder-option"><input type="checkbox" name="reminder-days" value="3" checked><span><strong>3 days before</strong><small>A few days to go</small></span></label>
+                            <label class="reminder-option"><input type="checkbox" name="reminder-days" value="1" checked><span><strong>1 day before</strong><small>One day remaining</small></span></label>
+                            <label class="reminder-option"><input type="checkbox" name="reminder-days" value="0" checked><span><strong>On the due date</strong><small>Due today</small></span></label>
+                        </div>
+                        <div class="notification-schedule-note"><span aria-hidden="true">ⓘ</span><p>These intervals currently apply to both assignments and exams. Only incomplete assignments and upcoming exam dates are checked.</p></div>
+                        <div class="form-group notification-timezone-group"><label for="notification-timezone">Time zone</label><select id="notification-timezone"><option value="Africa/Casablanca">Morocco — Casablanca</option><option value="Europe/Paris">France — Paris</option><option value="Europe/Berlin">Germany — Berlin</option><option value="Europe/London">United Kingdom — London</option><option value="America/New_York">United States — New York</option><option value="America/Los_Angeles">United States — Los Angeles</option><option value="Asia/Dubai">UAE — Dubai</option><option value="Asia/Tokyo">Japan — Tokyo</option></select></div>
                     </div>
-
                 </div>
-
+                <div class="notification-save-area notification-save-panel"><div><strong>Notification preferences</strong><p>Save your choices to apply them to future reminders.</p><p id="notification-message" class="form-message" role="status" aria-live="polite"></p></div><button type="button" id="save-notification-settings" class="primary-button">Save preferences</button></div>
+                <div class="settings-card notification-history notification-history-card">
+                    <div class="notification-history-heading"><div class="settings-card-heading"><span class="notification-card-kicker">ACTIVITY</span><h3>Recent notifications</h3><p>Your latest reminder activity on this account.</p></div><button type="button" id="refresh-notification-history" class="secondary-button">Refresh</button></div>
+                    <div id="notification-history-list" class="notification-history-list"><div class="empty-state"><span>♧</span><p>Your notification history will appear here.</p></div></div>
+                </div>
+                <p class="notification-limit-note">Browser reminders are checked while Student Hub is open. Closing the page or browser stops reminder checks; these are not background push notifications.</p>
+                <input type="checkbox" id="notification-email" hidden disabled><input type="checkbox" id="notification-sms" hidden disabled><input type="checkbox" id="notification-whatsapp" hidden disabled>
             </section>
 
 
