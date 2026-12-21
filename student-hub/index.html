@@ -17,7 +17,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=student-hub-ai-workspace-20261221-1">
+    <link rel="stylesheet" href="styles.css?v=student-hub-ai-history-20261221-2">
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
@@ -125,7 +125,7 @@
         window.studentHubAuthReady = protectDashboard();
     </script>
 
-    <script src="script.js?v=student-hub-ai-workspace-20261221-1" defer></script>
+    <script src="script.js?v=student-hub-ai-history-20261221-2" defer></script>
 </head>
 
 <body>
@@ -247,6 +247,10 @@
 
                 <a href="#ai-assistant" class="nav-link">
                     <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1m0-12.8-2.1 2.1m-8.6 8.6-2.1 2.1"/><circle cx="12" cy="12" r="4"/></svg></span>
+                    AI Assistant
+                </a>
+                <a href="#academic-intelligence" class="nav-link">
+                    <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5m0 14h16"/><path d="m7 15 3-4 3 2 5-7"/></svg></span>
                     AI Assistant
                 </a>
 
@@ -1563,13 +1567,14 @@
                             <button type="button" class="assistant-new-chat" id="assistant-new-chat" aria-label="Start a new chat">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>New chat</span>
                             </button>
-                            <label class="assistant-history-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg><input type="search" id="assistant-history-search" placeholder="Search conversations" aria-label="Search conversations" disabled><span class="assistant-search-hint">Soon</span></label>
+                            <label class="assistant-history-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg><input type="search" id="assistant-history-search" placeholder="Search conversations" aria-label="Search conversations" autocomplete="off"></label>
                         </div>
                         <div class="assistant-history-content">
-                            <span class="assistant-history-label">RECENT</span>
+                            <div class="assistant-history-list-heading"><span class="assistant-history-label">YOUR CHATS</span><span id="assistant-history-count">0</span></div>
+                            <div id="assistant-history-list" class="assistant-history-list" aria-label="Saved conversations"></div>
                             <div class="assistant-history-empty" id="assistant-history-empty">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21z"/><path d="M4 5.5v13A2.5 2.5 0 0 1 6.5 16H20"/></svg>
-                                <p>Your saved conversations will appear here.</p>
+                                <p>Your conversations will appear here after your first message.</p>
                             </div>
                         </div>
                         <div class="assistant-history-footer"><span class="assistant-avatar-small">AI</span><div><strong>Student Hub AI</strong><small>Academic assistant</small></div></div>
@@ -1577,7 +1582,7 @@
 
                     <div class="assistant-chat-main">
                         <div class="assistant-chat-topbar">
-                            <div><span class="assistant-chat-topbar-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1m0-12.8-2.1 2.1m-8.6 8.6-2.1 2.1"/><circle cx="12" cy="12" r="4"/></svg></span><div><strong>New conversation</strong><small>Ask anything. Learn at your pace.</small></div></div>
+                            <div><span class="assistant-chat-topbar-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1m0-12.8-2.1 2.1m-8.6 8.6-2.1 2.1"/><circle cx="12" cy="12" r="4"/></svg></span><div><strong id="assistant-active-title">New conversation</strong><small id="assistant-active-subtitle">Ask anything. Learn at your pace.</small></div></div>
                             <span class="assistant-secure-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg> Private by default</span>
                         </div>
 
@@ -1611,7 +1616,16 @@
                     </div>
                 </div>
 
-                <details class="assistant-tools-drawer">
+
+            </section>
+
+            <!-- Academic Intelligence -->
+            <section id="academic-intelligence" class="placeholder-section academic-intelligence-page">
+                <div class="assistant-page-heading">
+                    <div><span class="assistant-eyebrow">STUDENT HUB INTELLIGENCE</span><h2>Academic Intelligence</h2><p>Explore focused insights and practical planning tools built from the academic data you have saved.</p></div>
+                    <span class="assistant-model-badge"><span></span> Data-driven tools</span>
+                </div>
+                                <details class="assistant-tools-drawer" open>
                     <summary><span><strong>Academic intelligence tools</strong><small>Workload analysis and study planning based on your saved Student Hub data.</small></span><b>Explore tools</b></summary>
                     <div class="assistant-tools-content">
                         <div class="assistant-trust-banner"><span aria-hidden="true"><svg class="hub-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></svg></span><p><strong>Your academic records stay private by default.</strong> General questions are sent to Student Hub’s AI service. Your academic information is included only when you explicitly select the consent option in the chat.</p></div>
