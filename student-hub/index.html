@@ -1360,12 +1360,29 @@
                     <article class="project-overview-card"><span class="project-overview-icon">◷</span><div><span>Tasks to do</span><strong id="project-open-task-count">0</strong></div></article>
                     <article class="project-overview-card"><span class="project-overview-icon">✓</span><div><span>Tasks completed</span><strong id="project-done-task-count">0</strong></div></article>
                     <article class="project-overview-card"><span class="project-overview-icon">↗</span><div><span>Overall progress</span><strong id="project-overall-progress">0%</strong></div></article>
+                    <article class="project-overview-card"><span class="project-overview-icon">◷</span><div><span>Tasks due in 7 days</span><strong id="project-due-soon-count">0</strong></div></article>
+                    <article class="project-overview-card"><span class="project-overview-icon">!</span><div><span>Overdue tasks</span><strong id="project-overdue-count">0</strong></div></article>
                 </div>
 
                 <div class="projects-toolbar">
                     <div><h3>Your workspace</h3><p>Open a project to manage its checklist.</p></div>
                     <button type="button" id="add-project-button" class="primary-button">+ New Project</button>
                 </div>
+                <div class="project-roadmap-guide">
+                    <div class="project-roadmap-intro"><span>PROJECT ROADMAP</span><strong>Make the next step obvious.</strong><p>Break a large project into four manageable stages. Add each action as a checklist task and complete them one by one.</p></div>
+                    <div class="project-roadmap-stages">
+                        <div><b>01</b><strong>Plan</strong><small>Define the goal and research what you need.</small></div>
+                        <div><b>02</b><strong>Build</strong><small>Work through the main implementation tasks.</small></div>
+                        <div><b>03</b><strong>Test</strong><small>Check your work and fix what is not working.</small></div>
+                        <div><b>04</b><strong>Finish</strong><small>Document, polish and present the result.</small></div>
+                    </div>
+                </div>
+                <div class="project-browse-toolbar">
+                    <div class="project-search-wrap"><label for="project-search">Find a project</label><input type="search" id="project-search" placeholder="Search titles, descriptions or courses…"></div>
+                    <div class="project-browse-control"><label for="project-filter">Show</label><select id="project-filter"><option value="all">All projects</option><option value="active">Active</option><option value="planned">Planned</option><option value="completed">Completed</option><option value="overdue">Past target date</option></select></div>
+                    <div class="project-browse-control"><label for="project-sort">Sort by</label><select id="project-sort"><option value="updated">Recently added</option><option value="due">Nearest target date</option><option value="priority">Priority</option><option value="progress">Progress</option><option value="name">Project name</option></select></div>
+                </div>
+                <p id="project-results-summary" class="project-results-summary" aria-live="polite"></p>
                 <div id="project-message" class="form-message" role="status"></div>
                 <form id="project-form" class="course-form" hidden>
                     <input type="hidden" id="project-id">
