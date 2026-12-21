@@ -6042,6 +6042,10 @@ function initializeStudentHubNavigation() {
 
 
 async function initializeDashboard() {
+    // Do not initialize UI or query student data until the session is verified.
+    const isAuthenticated = await window.studentHubAuthReady;
+    if (!isAuthenticated) return;
+
     initializeStudentHubNavigation();
     initializeThemeToggle();
     displayCurrentDate();
