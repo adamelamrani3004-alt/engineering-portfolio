@@ -3445,6 +3445,7 @@ function initializeNotificationSettings() {
 
 let calendarDate = new Date();
 let calendarEventsCache = [];
+let activeCalendarFilter = "all";
 let selectedCalendarDate = "";
 function calendarDateKey(value) {
     if (!value) return "";
@@ -3692,6 +3693,20 @@ async function renderCalendar() {
         calendarEventsCache = [];
     }
 
+    const todayKey = calendarDateKey(new Date());
+    const monthPrefix = [year, String(month + 1).padStart(2, "0")].join("-");
+    const monthEvents = calendarEventsCache.filter(item => String(item.start_date || "").startsWith(monthPrefix));
+    const upcoming = monthEvents.filter(item => item.start_date >= todayKey);
+    const todayEvents = monthEvents.filter(item => item.start_date === todayKey);
+    const busyDays = new Set(monthEvents.map(item => item.start_date)).size;
+    const setCalendarMetric = (id, value) => { const node = document.getElementById(id); if (node) node.textContent = String(value); };
+    setCalendarMetric("calendar-month-total", monthEvents.length);
+    setCalendarMetric("calendar-upcoming-total", upcoming.length);
+    setCalendarMetric("calendar-today-total", todayEvents.length);
+    setCalendarMetric("calendar-busy-total", busyDays);
+    const visibleCalendarEvents = activeCalendarFilter === "all"
+        ? calendarEventsCache
+        : calendarEventsCache.filter(item => getCalendarCategory(item) === activeCalendarFilter);
     const firstWeekday = new Date(year, month, 1).getDay();
     const daysInMonth = new Date(year, month + 1, 0).getDate();
     let output = '<div class="calendar-grid">' +
@@ -3703,7 +3718,7 @@ async function renderCalendar() {
     for (let day = 1; day <= daysInMonth; day++) {
         const date = [year, String(month + 1).padStart(2, "0"), String(day).padStart(2, "0")].join("-");
         const today = new Date().toDateString() === new Date(year, month, day).toDateString();
-        const events = calendarEventsCache.filter(item => item.start_date === date);
+        const events = visibleCalendarEvents.filter(item => item.start_date === date);
         const counts = new Map();
         events.forEach(item => {
             const category = getCalendarCategory(item);
@@ -4000,6 +4015,29 @@ async function syncCalendarProvider(provider) {
 }
 function initializeCalendar() {
     initializeCalendarSyncPreferences();
+    document.getElementById("calendar-today-button")?.addEventListener("click", () => {
+        calendarDate = new Date();
+        selectedCalendarDate = calendarDateKey(calendarDate);
+        renderCalendar();
+    });
+    document.getElementById("calendar-clear-filter")?.addEventListener("click", () => {
+        activeCalendarFilter = "all";
+        document.querySelectorAll("[data-calendar-filter]").forEach(button => {
+            const active = button.dataset.calendarFilter === "all";
+            button.classList.toggle("active", active);
+            button.setAttribute("aria-pressed", String(active));
+        });
+        renderCalendar();
+    });
+    document.querySelectorAll("[data-calendar-filter]").forEach(button => button.addEventListener("click", () => {
+        activeCalendarFilter = button.dataset.calendarFilter;
+        document.querySelectorAll("[data-calendar-filter]").forEach(item => {
+            const active = item === button;
+            item.classList.toggle("active", active);
+            item.setAttribute("aria-pressed", String(active));
+        });
+        renderCalendar();
+    }));
     document.getElementById("previous-month")?.addEventListener("click",()=>{calendarDate.setMonth(calendarDate.getMonth()-1);renderCalendar();});
     document.getElementById("next-month")?.addEventListener("click",()=>{calendarDate.setMonth(calendarDate.getMonth()+1);renderCalendar();});
     document.getElementById("add-calendar-event")?.addEventListener("click",()=>{resetCalendarEventForm();const d=new Date();document.getElementById("calendar-event-date").value=[calendarDate.getFullYear(),String(calendarDate.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");document.getElementById("calendar-event-form").hidden=false;});
