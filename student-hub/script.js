@@ -2,9 +2,7 @@
 // STUDENT HUB - MAIN SCRIPT
 // ==========================================
 
-const STORAGE_KEY = "studentHubData";
-
-const defaultData = {
+const emptyStudentData = {
     courses: [],
     assignments: [],
     timetable: [],
@@ -22,38 +20,18 @@ const defaultNotificationPreferences = {
     timezone: "Africa/Casablanca"
 };
 
-let studentData = loadData();
+// Academic records are loaded from Supabase after the authenticated user is verified.
+// Do not hydrate this shared-origin page from an unscoped localStorage cache.
+let studentData = {
+    ...emptyStudentData,
+    courses: [],
+    assignments: [],
+    timetable: [],
+    exams: [],
+    studySessions: [],
+    notes: []
+};
 let academicPeriods = [];
-
-// ==========================================
-// LOCAL STORAGE
-// ==========================================
-
-function loadData() {
-    try {
-        const savedData = localStorage.getItem(STORAGE_KEY);
-
-        if (!savedData) {
-            return { ...defaultData };
-        }
-
-        return {
-            ...defaultData,
-            ...JSON.parse(savedData)
-        };
-
-    } catch (error) {
-        console.error("Error loading Student Hub data:", error);
-        return { ...defaultData };
-    }
-}
-
-function saveData() {
-    localStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify(studentData)
-    );
-}
 
 // ==========================================
 // SUPABASE
@@ -4408,8 +4386,6 @@ function updateStudySummary() {
     set("study-progress-caption", total ? completed + " of " + total + " sessions completed" : "Add your first session to start tracking");
     const fill = document.getElementById("study-progress-fill");
     if (fill) fill.style.width = rateValue + "%";
-    studentData.studySessions = completedSessions.map(session => ({ duration_minutes: getStudySessionDuration(session) }));
-    saveData();
     return totalMinutes;
 }
 
