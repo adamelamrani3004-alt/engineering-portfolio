@@ -685,9 +685,24 @@
                     <p>Plan your university week and keep every class in one place.</p>
                 </div>
 
-                <div class="timetable-toolbar">
-                    <p><span id="timetable-entry-count">0</span> scheduled classes</p>
-                    <button type="button" id="add-timetable-entry-button" class="primary-button">+ Add Class</button>
+                <div class="timetable-overview" aria-label="Weekly timetable summary">
+                    <article class="timetable-overview-card"><span class="timetable-overview-icon">▦</span><div><small>Classes per week</small><strong id="timetable-weekly-count">0</strong></div></article>
+                    <article class="timetable-overview-card"><span class="timetable-overview-icon">◷</span><div><small>Contact hours</small><strong id="timetable-weekly-hours">0h</strong></div></article>
+                    <article class="timetable-overview-card"><span class="timetable-overview-icon">▤</span><div><small>Teaching days</small><strong id="timetable-teaching-days">0 / 7</strong></div></article>
+                    <article class="timetable-overview-card"><span class="timetable-overview-icon">★</span><div><small>Busiest day</small><strong id="timetable-busiest-day">—</strong></div></article>
+                </div>
+                <div class="timetable-toolbar timetable-toolbar-enhanced">
+                    <div><p><strong><span id="timetable-entry-count">0</span></strong> scheduled classes</p><small id="timetable-view-summary">Your complete weekly schedule.</small></div>
+                    <div class="timetable-toolbar-actions">
+                        <label for="timetable-day-filter">Show</label>
+                        <select id="timetable-day-filter" aria-label="Filter timetable by day">
+                            <option value="all">Full week</option>
+                            <option value="Monday">Monday</option><option value="Tuesday">Tuesday</option>
+                            <option value="Wednesday">Wednesday</option><option value="Thursday">Thursday</option>
+                            <option value="Friday">Friday</option><option value="Saturday">Saturday</option><option value="Sunday">Sunday</option>
+                        </select>
+                        <button type="button" id="add-timetable-entry-button" class="primary-button">+ Add Class</button>
+                    </div>
                 </div>
 
                 <div id="timetable-message" class="form-message" role="status"></div>
