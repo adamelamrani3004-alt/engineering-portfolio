@@ -582,18 +582,18 @@ async function handleGoogleExport(userId: string, origin: string) {
     const {data:entries,error}=await admin.from("timetable_entries").select("*").eq("user_id",userId);
     if(error) throw error;
     const days=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
-    const now=new Date(); const first= new Date(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate()));
+    const now=new Date();
+    const today=new Date(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate()));
     for(const entry of entries??[]){
       const start=timeValue(entry.start_time), end=timeValue(entry.end_time), weekday=days.indexOf(String(entry.day_of_week??""));
       if(!entry.id||!start||!end||weekday<0||end<=start){count("timetable","skipped");continue;}
-      for(let offset=0;offset<365;offset++){
-        const date=addDays(first.toISOString().slice(0,10),offset);
-        if(new Date(date+"T00:00:00Z").getUTCDay()!==weekday) continue;
-        const resource=makeResource(entry.title,"Class"+(entry.room?" · Room: "+entry.room:""));
-        resource.start={dateTime:date+"T"+start,timeZone:"Africa/Casablanca"};
-        resource.end={dateTime:date+"T"+end,timeZone:"Africa/Casablanca"};
-        await writeSourceEvent("timetable","timetable",String(entry.id)+":"+date,resource);
-      }
+      const offset=(weekday-today.getUTCDay()+7)%7;
+      const firstDate=addDays(today.toISOString().slice(0,10),offset);
+      const resource=makeResource(entry.title,"Class"+(entry.room?" · Room: "+entry.room:""));
+      resource.start={dateTime:firstDate+"T"+start,timeZone:"Africa/Casablanca"};
+      resource.end={dateTime:firstDate+"T"+end,timeZone:"Africa/Casablanca"};
+      resource.recurrence=["RRULE:FREQ=WEEKLY;COUNT=52"];
+      await writeSourceEvent("timetable","timetable",String(entry.id),resource);
     }
   }
 
