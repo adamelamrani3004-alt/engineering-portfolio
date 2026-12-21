@@ -6493,3 +6493,20 @@ input:focus, select:focus, textarea:focus {
         transition: none;
     }
 }
+
+
+/* =========================
+   CONSISTENT INLINE SVG ICONS
+========================= */
+.hub-icon-svg {
+    display: block;
+    width: 1.15em;
+    height: 1.15em;
+    flex: 0 0 auto;
+    overflow: visible;
+}
+
+.theme-toggle-icon .hub-icon-svg {
+    width: 1em;
+    height: 1em;
+}
