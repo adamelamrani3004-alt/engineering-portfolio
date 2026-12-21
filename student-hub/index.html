@@ -1430,11 +1430,15 @@
 
 
             <!-- Analytics -->
-            <section id="analytics" class="placeholder-section">
-                <div class="section-heading">
-                    <h2>Analytics & Performance</h2>
-                    <p>Understand your academic progress, study habits and workload.</p>
+            <section id="analytics" class="placeholder-section analytics-page">
+                <div class="section-heading analytics-page-heading">
+                    <div>
+                        <span class="analytics-eyebrow">YOUR ACADEMIC INTELLIGENCE</span>
+                        <h2>Analytics & Performance</h2>
+                        <p>Explore the story behind your grades, focus and progress.</p>
+                    </div>
                 </div>
+
                 <div class="analytics-toolbar">
                     <div class="form-group">
                         <label for="analytics-period-filter">Time period</label>
@@ -1450,28 +1454,56 @@
                         <select id="analytics-course-filter"><option value="all">All courses</option></select>
                     </div>
                 </div>
+
+                <div class="analytics-hero-grid">
+                    <article class="analytics-hero-card analytics-performance-hero">
+                        <div class="analytics-hero-copy">
+                            <span class="analytics-kicker">ACADEMIC PERFORMANCE</span>
+                            <h3>Your progress at a glance</h3>
+                            <p>A live view of your recorded academic results.</p>
+                            <div class="analytics-hero-stat">
+                                <strong id="analytics-average-grade">—</strong>
+                                <span>Average recorded grade</span>
+                            </div>
+                        </div>
+                        <div class="analytics-grade-visual" id="analytics-grade-ring" aria-label="Average grade visualisation"></div>
+                    </article>
+                    <article class="analytics-hero-card analytics-insight-hero">
+                        <span class="analytics-kicker">STUDY INSIGHT</span>
+                        <h3 id="analytics-insight-title">Your academic picture</h3>
+                        <p id="analytics-insight-copy">Your activity and performance insights will appear as you add data.</p>
+                        <div class="analytics-insight-divider"></div>
+                        <div class="analytics-insight-bottom">
+                            <span>STUDY CONSISTENCY</span>
+                            <strong id="analytics-consistency">—</strong>
+                        </div>
+                    </article>
+                </div>
+
                 <div class="analytics-summary-grid">
-                    <article class="overview-card"><p>Average grade</p><h3 id="analytics-average-grade">—</h3><span class="analytics-card-note">Across courses with recorded results</span></article>
-                    <article class="overview-card"><p>Assignment completion</p><h3 id="analytics-assignment-rate">—</h3><span class="analytics-card-note" id="analytics-assignment-detail">No assignments yet</span></article>
-                    <article class="overview-card"><p>Study time</p><h3 id="analytics-study-hours">0h</h3><span class="analytics-card-note" id="analytics-study-detail">Completed sessions in selected period</span></article>
-                    <article class="overview-card"><p>Study sessions</p><h3 id="analytics-study-count">0</h3><span class="analytics-card-note">Completed sessions</span></article>
-                    <article class="overview-card"><p>Upcoming exams</p><h3 id="analytics-exam-count">0</h3><span class="analytics-card-note">Future exams</span></article>
-                    <article class="overview-card"><p>Active projects</p><h3 id="analytics-active-projects">0</h3><span class="analytics-card-note" id="analytics-project-detail">Projects in progress</span></article>
+                    <article class="analytics-metric-card"><span class="analytics-metric-icon">✓</span><div><p>Assignment completion</p><h3 id="analytics-assignment-rate">—</h3><span class="analytics-card-note" id="analytics-assignment-detail">No assignments yet</span></div></article>
+                    <article class="analytics-metric-card"><span class="analytics-metric-icon">◷</span><div><p>Study time</p><h3 id="analytics-study-hours">0h</h3><span class="analytics-card-note" id="analytics-study-detail">Completed sessions in selected period</span></div></article>
+                    <article class="analytics-metric-card"><span class="analytics-metric-icon">▥</span><div><p>Study sessions</p><h3 id="analytics-study-count">0</h3><span class="analytics-card-note">Completed sessions</span></div></article>
+                    <article class="analytics-metric-card"><span class="analytics-metric-icon">◇</span><div><p>Active projects</p><h3 id="analytics-active-projects">0</h3><span class="analytics-card-note" id="analytics-project-detail">Projects in progress</span></div></article>
+                    <article class="analytics-metric-card"><span class="analytics-metric-icon">✦</span><div><p>Upcoming exams</p><h3 id="analytics-exam-count">0</h3><span class="analytics-card-note">Future exams</span></div></article>
                 </div>
-                <div class="analytics-section-heading"><h3>Academic performance</h3><p>Compare your recorded course averages.</p></div>
-                <div class="analytics-panels">
-                    <article class="analytics-panel"><h4>Course grades</h4><div id="analytics-grades-chart" class="analytics-bars"></div></article>
-                    <article class="analytics-panel"><h4>Assessment results</h4><div id="analytics-assessment-chart" class="analytics-bars"></div></article>
+
+                <div class="analytics-section-heading"><span class="analytics-section-number">01</span><div><h3>Academic performance</h3><p>See where you stand and how your assessments compare.</p></div></div>
+                <div class="analytics-panels analytics-performance-panels">
+                    <article class="analytics-panel analytics-panel-wide"><div class="analytics-panel-heading"><div><span>COURSE COMPARISON</span><h4>Performance by course</h4></div><span class="analytics-panel-symbol">↗</span></div><div id="analytics-grades-chart" class="analytics-bars analytics-course-bars"></div></article>
+                    <article class="analytics-panel"><div class="analytics-panel-heading"><div><span>RECENT RESULTS</span><h4>Assessment timeline</h4></div></div><div id="analytics-assessment-chart" class="analytics-bars"></div></article>
                 </div>
-                <div class="analytics-section-heading"><h3>Study habits</h3><p>See how consistently you have been studying.</p></div>
-                <div class="analytics-panels">
-                    <article class="analytics-panel"><h4>Study activity</h4><div id="analytics-study-chart" class="analytics-bars"></div><p class="analytics-chart-footnote" id="analytics-study-footnote"></p></article>
-                    <article class="analytics-panel"><h4>Study time by course</h4><div id="analytics-course-study-chart" class="analytics-bars"></div></article>
+
+                <div class="analytics-section-heading"><span class="analytics-section-number">02</span><div><h3>Study habits & focus</h3><p>Discover your rhythm, consistency and where your study time goes.</p></div></div>
+                <div class="analytics-panels analytics-study-panels">
+                    <article class="analytics-panel analytics-panel-wide"><div class="analytics-panel-heading"><div><span>YOUR RHYTHM</span><h4>Study activity over time</h4></div><span class="analytics-panel-caption" id="analytics-study-total-label">Selected period</span></div><div id="analytics-study-chart" class="analytics-activity-chart"></div><p class="analytics-chart-footnote" id="analytics-study-footnote"></p></article>
+                    <article class="analytics-panel"><div class="analytics-panel-heading"><div><span>TIME DISTRIBUTION</span><h4>Study time by course</h4></div></div><div id="analytics-course-study-chart" class="analytics-donut-layout"></div></article>
                 </div>
-                <div class="analytics-section-heading"><h3>Workload & projects</h3><p>Keep track of outstanding work and project progress.</p></div>
-                <div class="analytics-panels">
-                    <article class="analytics-panel"><h4>Assignment status</h4><div id="analytics-workload-chart" class="analytics-bars"></div></article>
-                    <article class="analytics-panel"><h4>Project progress</h4><div id="analytics-project-chart" class="analytics-bars"></div></article>
+
+                <div class="analytics-section-heading"><span class="analytics-section-number">03</span><div><h3>Workload & projects</h3><p>Understand your current workload and track what you are building.</p></div></div>
+                <div class="analytics-panels analytics-workload-panels">
+                    <article class="analytics-panel"><div class="analytics-panel-heading"><div><span>ASSIGNMENTS</span><h4>Workload breakdown</h4></div></div><div id="analytics-workload-chart" class="analytics-donut-layout"></div></article>
+                    <article class="analytics-panel analytics-panel-wide"><div class="analytics-panel-heading"><div><span>PROJECT TRACKER</span><h4>Progress across projects</h4></div></div><div id="analytics-project-chart" class="analytics-project-list"></div></article>
                 </div>
             </section>
 
