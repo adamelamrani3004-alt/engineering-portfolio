@@ -1827,51 +1827,63 @@ function renderDashboardPriorities() {
     const summary = document.getElementById("dashboard-priorities-summary");
     if (!container) return;
 
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const activeHighItems = priorityItems
-        .filter(item => item.priority_level === "High" && item.is_completed !== true)
-        .map(item => {
-            const due = item.due_date ? new Date(item.due_date + "T00:00:00") : null;
-            return { ...item, _overdue: Boolean(due && due < today), _dueToday: Boolean(due && due.getTime() === today.getTime()) };
-        })
-        .sort((a, b) => {
-            if (a._overdue !== b._overdue) return a._overdue ? -1 : 1;
-            if (Boolean(a.due_date) !== Boolean(b.due_date)) return a.due_date ? -1 : 1;
-            return String(a.due_date || "9999-12-31").localeCompare(String(b.due_date || "9999-12-31"));
-        });
+    const todayKey = new Date().toLocaleDateString("en-CA");
+    const active = priorityItems.filter(item => item.is_completed !== true);
+    const high = active.filter(item => item.priority_level === "High");
+    const overdue = active.filter(item => item.due_date && item.due_date < todayKey);
+    const dueToday = active.filter(item => item.due_date === todayKey);
+    const highOverdue = high.filter(item => item.due_date && item.due_date < todayKey);
 
-    const overdueCount = activeHighItems.filter(item => item._overdue).length;
+    const rank = item => {
+        if (item.due_date && item.due_date < todayKey) return 0;
+        if (item.due_date === todayKey) return 1;
+        if (item.priority_level === "High") return 2;
+        if (item.due_date) return 3;
+        return 4;
+    };
+    const ordered = [...active].sort((x, y) =>
+        rank(x) - rank(y) ||
+        String(x.due_date || "9999-12-31").localeCompare(String(y.due_date || "9999-12-31")) ||
+        ({ High: 0, Medium: 1, Low: 2 }[x.priority_level] ?? 3) -
+        ({ High: 0, Medium: 1, Low: 2 }[y.priority_level] ?? 3)
+    );
     if (summary) {
-        summary.textContent = activeHighItems.length
-            ? activeHighItems.length + " active high " + (activeHighItems.length === 1 ? "priority" : "priorities") +
-                (overdueCount ? " · " + overdueCount + " overdue" : "")
-            : "No active high priorities.";
+        const parts = [];
+        if (overdue.length) parts.push(overdue.length + " overdue");
+        if (dueToday.length) parts.push(dueToday.length + " due today");
+        parts.push(high.length + " high priority");
+        summary.textContent = parts.join(" · ");
+        summary.classList.toggle("is-overdue", overdue.length > 0);
     }
-
-    if (!activeHighItems.length) {
-        container.innerHTML = '<div class="empty-state"><span>★</span><p>No pending high priorities.</p><span>High-priority goals will appear here.</span></div>';
+    if (!ordered.length) {
+        container.innerHTML = '<div class="dashboard-action-empty"><span aria-hidden="true">✦</span><div><strong>Nothing urgent right now</strong><p>Add a goal or priority to keep your important work visible here.</p><a href="#priorities">Create a priority ↗</a></div></div>';
         return;
     }
 
-    container.innerHTML = activeHighItems.slice(0, 5).map(item => {
-        const dueLabel = item._overdue
-            ? "Overdue · Due " + formatDate(item.due_date)
-            : item._dueToday ? "Due today" : item.due_date ? "Due " + formatDate(item.due_date) : "No deadline";
-        const statusClass = item._overdue ? "overdue" : item._dueToday ? "due-today" : "";
-        return '<article class="dashboard-priority-item ' + statusClass + '">' +
-            '<span class="dashboard-priority-dot" aria-hidden="true"></span>' +
-            '<div class="dashboard-priority-content"><strong>' + escapeHTML(item.title) + '</strong>' +
-            '<span class="dashboard-priority-deadline ' + statusClass + '">' + escapeHTML(dueLabel) + '</span></div>' +
-            '<button type="button" class="dashboard-priority-complete toggle-priority" data-id="' + escapeHTML(item.id) +
-            '" aria-label="Mark ' + escapeHTML(item.title) + ' as completed" title="Mark as completed">✓</button></article>';
-    }).join("");
-
-    if (activeHighItems.length > 5) {
-        container.insertAdjacentHTML("beforeend", '<a class="dashboard-priority-more" href="#priorities">View all ' + activeHighItems.length + ' high priorities</a>');
-    }
+    container.innerHTML = '<div class="dashboard-action-insight">' +
+        '<span class="dashboard-action-insight-icon" aria-hidden="true">◎</span><span>' +
+        (overdue.length ? '<strong>' + overdue.length + ' item' + (overdue.length === 1 ? '' : 's') + ' need attention.</strong> Start by clearing overdue work.'
+            : dueToday.length ? '<strong>' + dueToday.length + ' item' + (dueToday.length === 1 ? '' : 's') + ' are due today.</strong> Make room for them first.'
+            : '<strong>Your priorities are in good shape.</strong> Keep making steady progress.') +
+        '</span></div>' +
+        ordered.slice(0, 5).map(item => {
+            const isOverdue = Boolean(item.due_date && item.due_date < todayKey);
+            const isToday = item.due_date === todayKey;
+            const dueLabel = isOverdue ? "Overdue · " + formatDate(item.due_date)
+                : isToday ? "Due today"
+                : item.due_date ? "Due " + formatDate(item.due_date) : "No deadline";
+            const level = ["High", "Medium", "Low"].includes(item.priority_level) ? item.priority_level : "Normal";
+            const status = isOverdue ? "overdue" : isToday ? "due-today" : level.toLowerCase();
+            return '<article class="dashboard-priority-item dashboard-action-row ' + status + '">' +
+                '<span class="dashboard-priority-dot" aria-hidden="true"></span>' +
+                '<div class="dashboard-priority-content"><strong>' + escapeHTML(item.title) + '</strong>' +
+                '<span class="dashboard-priority-deadline">' + escapeHTML(dueLabel) + '</span></div>' +
+                '<span class="dashboard-action-level ' + level.toLowerCase() + '">' + escapeHTML(level) + '</span>' +
+                '<button type="button" class="dashboard-priority-complete toggle-priority" data-id="' + escapeHTML(item.id) +
+                '" aria-label="Mark ' + escapeHTML(item.title) + ' as completed" title="Mark as completed">✓</button></article>';
+        }).join("") +
+        (ordered.length > 5 ? '<a class="dashboard-priority-more" href="#priorities">View all ' + ordered.length + ' active priorities ↗</a>' : "");
 }
-
 function initializePriorityForm() {
     const form = document.getElementById("priority-form");
     const add = document.getElementById("add-priority-button");
@@ -2124,30 +2136,47 @@ function renderTodoTasks() {
 function renderDashboardTodos() {
     const container = document.getElementById("dashboard-todos");
     if (!container) return;
-    const pending = todoItems
-        .filter(item => item.is_completed !== true)
-        .sort((a, b) => String(a.due_date || "9999-12-31").localeCompare(String(b.due_date || "9999-12-31")))
-        .slice(0, 4);
 
-    if (!pending.length) {
-        container.innerHTML = '<div class="empty-state"><span>☑</span><p>No pending tasks.</p><span>You are all caught up!</span></div>';
+    const todayKey = new Date().toLocaleDateString("en-CA");
+    const pending = todoItems.filter(item => item.is_completed !== true);
+    const overdue = pending.filter(item => item.due_date && item.due_date < todayKey);
+    const dueToday = pending.filter(item => item.due_date === todayKey);
+    const ordered = [...pending].sort((a, b) => {
+        const aRank = a.due_date && a.due_date < todayKey ? 0 : a.due_date === todayKey ? 1 : a.due_date ? 2 : 3;
+        const bRank = b.due_date && b.due_date < todayKey ? 0 : b.due_date === todayKey ? 1 : b.due_date ? 2 : 3;
+        return aRank - bRank || String(a.due_date || "9999-12-31").localeCompare(String(b.due_date || "9999-12-31"));
+    });
+    const visible = ordered.slice(0, 5);
+    const completedCount = todoItems.filter(item => item.is_completed === true).length;
+    const completionRate = todoItems.length ? Math.round(completedCount / todoItems.length * 100) : 0;
+
+    if (!visible.length) {
+        container.innerHTML = '<div class="dashboard-action-empty"><span aria-hidden="true">✓</span><div><strong>Your task list is clear</strong><p>Add a small next step to keep your day moving.</p><a href="#todo-list">Add a task ↗</a></div></div>';
         return;
     }
 
-    container.innerHTML = pending.map(item =>
-        '<div class="dashboard-todo-item">' +
-            '<span class="dashboard-todo-dot"></span>' +
-            '<div class="dashboard-todo-content"><strong>' +
-                escapeHTML(item.title) + '</strong><span>' +
-                (item.due_date ? "Due " + escapeHTML(formatDate(item.due_date)) : "No due date") +
-            '</span></div>' +
-            '<button type="button" class="dashboard-todo-complete" data-id="' +
-                escapeHTML(item.id) + '" aria-label="Mark ' + escapeHTML(item.title) +
-                ' as completed" title="Mark as completed">✓</button>' +
-        '</div>'
-    ).join("");
+    container.innerHTML = '<div class="dashboard-todo-summary">' +
+        '<div><strong>' + pending.length + '</strong><span>remaining</span></div>' +
+        '<div><strong>' + overdue.length + '</strong><span>overdue</span></div>' +
+        '<div><strong>' + completionRate + '%</strong><span>completed overall</span></div></div>' +
+        '<div class="dashboard-todo-progress" role="progressbar" aria-label="Overall to-do completion" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + completionRate + '"><span style="width:' + completionRate + '%"></span></div>' +
+        (overdue.length || dueToday.length ? '<p class="dashboard-todo-nudge">' +
+            (overdue.length ? overdue.length + ' overdue task' + (overdue.length === 1 ? '' : 's') + ' should come first.'
+                : dueToday.length + ' task' + (dueToday.length === 1 ? '' : 's') + ' due today.') + '</p>' : '') +
+        visible.map(item => {
+            const isOverdue = Boolean(item.due_date && item.due_date < todayKey);
+            const isToday = item.due_date === todayKey;
+            const dueLabel = isOverdue ? "Overdue · " + formatDate(item.due_date)
+                : isToday ? "Due today"
+                : item.due_date ? "Due " + formatDate(item.due_date) : "No due date";
+            return '<div class="dashboard-todo-item ' + (isOverdue ? "overdue" : isToday ? "due-today" : "") + '">' +
+                '<span class="dashboard-todo-dot" aria-hidden="true"></span>' +
+                '<div class="dashboard-todo-content"><strong>' + escapeHTML(item.title) + '</strong><span>' + escapeHTML(dueLabel) + '</span></div>' +
+                '<button type="button" class="dashboard-todo-complete" data-id="' + escapeHTML(item.id) +
+                '" aria-label="Mark ' + escapeHTML(item.title) + ' as completed" title="Mark as completed">✓</button></div>';
+        }).join("") +
+        (pending.length > 5 ? '<a class="dashboard-priority-more" href="#todo-list">View all ' + pending.length + ' remaining tasks ↗</a>' : "");
 }
-
 function initializeTodoForm() {
     const form = document.getElementById("todo-form");
     const add = document.getElementById("add-todo-button");
