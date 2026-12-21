@@ -4770,6 +4770,7 @@ function initializeNotes() {
     resetNoteForm();
 }
 let userProjectTasks = [];
+let activeProjectFilter = "all";
 async function loadProjects(){
     try {
         const u=await getCurrentUser();
@@ -4804,9 +4805,13 @@ function renderProjectOverview(){
     const total=userProjectTasks.length,done=userProjectTasks.filter(task=>task.is_completed).length;
     const open=document.getElementById("project-open-task-count"),completed=document.getElementById("project-done-task-count");
     const progress=document.getElementById("project-overall-progress");
-    if(open)open.textContent=String(total-done);
-    if(completed)completed.textContent=String(done);
-    if(progress)progress.textContent=total?Math.round(done/total*100)+"%":"0%";
+    const today=new Date();today.setHours(0,0,0,0);
+    const dueSoon=userProjectTasks.filter(task=>!task.is_completed&&task.due_date&&new Date(task.due_date+"T00:00:00")>=today&&new Date(task.due_date+"T00:00:00")<=new Date(today.getTime()+7*86400000)).length;
+    const overdue=userProjectTasks.filter(task=>!task.is_completed&&task.due_date&&new Date(task.due_date+"T00:00:00")<today).length;
+    const set=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=String(value);};
+    set("project-open-task-count",total-done);set("project-done-task-count",done);
+    set("project-overall-progress",total?Math.round(done/total*100)+"%":"0%");
+    set("project-due-soon-count",dueSoon);set("project-overdue-count",overdue);
 }
 function renderProjects(){
     const container=document.getElementById("projects-list");
@@ -4815,32 +4820,64 @@ function renderProjects(){
     if(count)count.textContent=userProjects.length;
     renderProjectOverview();
     const courseNames=new Map(studentData.courses.map(course=>[String(course.id),course.name]));
-    container.innerHTML=userProjects.length?userProjects.map(project=>{
+    const search=(document.getElementById("project-search")?.value||"").trim().toLowerCase();
+    const sort=document.getElementById("project-sort")?.value||"updated";
+    const today=new Date();today.setHours(0,0,0,0);
+    let rows=userProjects.filter(project=>{
+        const course=project.course_id?(courseNames.get(String(project.course_id))||"Course"):"Personal project";
+        const matchesSearch=[project.title,project.description,course].join(" ").toLowerCase().includes(search);
+        const overdue=project.due_date&&new Date(project.due_date+"T00:00:00")<today&&project.status!=="completed";
+        const matchesFilter=activeProjectFilter==="all"||
+            (activeProjectFilter==="active"&&!["completed","on_hold"].includes(project.status))||
+            (activeProjectFilter==="planned"&&project.status==="planned")||
+            (activeProjectFilter==="completed"&&project.status==="completed")||
+            (activeProjectFilter==="overdue"&&overdue);
+        return matchesSearch&&matchesFilter;
+    });
+    rows.sort((a,b)=>{
+        if(sort==="name")return String(a.title||"").localeCompare(String(b.title||""));
+        if(sort==="priority"){const rank={high:0,medium:1,low:2};return (rank[a.priority]??1)-(rank[b.priority]??1);}
+        if(sort==="progress")return (getProjectTaskProgress(b.id)??Number(b.progress||0))-(getProjectTaskProgress(a.id)??Number(a.progress||0));
+        if(sort==="due")return (a.due_date||"9999-12-31").localeCompare(b.due_date||"9999-12-31");
+        return new Date(b.created_at||0)-new Date(a.created_at||0);
+    });
+    const summary=document.getElementById("project-results-summary");
+    if(summary)summary.textContent="Showing "+rows.length+" of "+userProjects.length+" projects";
+    if(!rows.length){
+        const filtered=userProjects.length>0;
+        container.innerHTML='<div class="empty-state project-empty-state"><span>◇</span><h3>'+ (filtered?"No matching projects":"Your project workspace is ready")+'</h3><p>'+ (filtered?"Try changing your search or filters.":"Create a project, define its goal and add small tasks to get started.")+'</p>'+(!filtered?'<button type="button" class="primary-button" data-project-empty-add>Create your first project</button>':'<button type="button" class="secondary-button" data-project-clear>Clear filters</button>')+'</div>';
+        return;
+    }
+    container.innerHTML=rows.map(project=>{
         const tasks=getTasksForProject(project.id);
         const done=tasks.filter(task=>task.is_completed).length;
         const progress=getProjectTaskProgress(project.id)??Math.max(0,Math.min(100,Number(project.progress||0)));
         const courseName=project.course_id?(courseNames.get(String(project.course_id))||"Course"):"Personal project";
+        const overdueTasks=tasks.filter(task=>!task.is_completed&&task.due_date&&new Date(task.due_date+"T00:00:00")<today).length;
+        const dueLabel=project.due_date?formatDate(project.due_date):"No target date";
         return `
             <article class="project-card project-work-card" data-project-card="${escapeHTML(project.id)}">
-                <div class="project-card-top"><span class="project-status ${escapeHTML(project.status||"planned")}">${escapeHTML((project.status||"planned").replace("_"," "))}</span><span class="project-priority">${escapeHTML(project.priority||"medium")} priority</span></div>
+                <div class="project-card-top"><span class="project-status ${escapeHTML(project.status||"planned")}">${escapeHTML((project.status||"planned").replace("_"," "))}</span><span class="project-priority ${escapeHTML(project.priority||"medium")}">${escapeHTML(project.priority||"medium")} priority</span></div>
                 <h3>${escapeHTML(project.title)}</h3>
                 <p class="project-meta">${escapeHTML(courseName)} · ${tasks.length} tasks</p>
                 <p class="project-description">${escapeHTML(project.description||"Add a short description of the result you want to achieve.")}</p>
                 <div class="project-progress-label"><span>Project progress</span><strong>${progress}%</strong></div>
-                <div class="project-progress-track"><span style="width:${progress}%"></span></div>
-                <p class="project-task-summary">${tasks.length?done+" of "+tasks.length+" tasks completed":"Start by adding the first task to break this project down."}${project.due_date?" · Target "+escapeHTML(formatDate(project.due_date)):""}</p>
+                <div class="project-progress-track" role="progressbar" aria-valuenow="${progress}" aria-valuemin="0" aria-valuemax="100" aria-label="Project completion"><span style="width:${progress}%"></span></div>
+                <div class="project-card-facts"><span>◷ ${escapeHTML(dueLabel)}</span><span>${overdueTasks?'<b class="project-overdue-flag">'+overdueTasks+' overdue</b>':done+" / "+tasks.length+" done"}</span></div>
                 <div class="project-checklist">
-                    <div class="project-checklist-heading"><div><h4>Project checklist</h4><span>Small steps make big projects manageable.</span></div><strong>${done}/${tasks.length}</strong></div>
+                    <div class="project-checklist-heading"><div><h4>Project checklist</h4><span>Keep each task small, clear and achievable.</span></div><strong>${done}/${tasks.length}</strong></div>
                     <div class="project-task-list">
-                        ${tasks.length?tasks.map(task=>`
-                            <div class="project-task-row ${task.is_completed?"is-complete":""}">
+                        ${tasks.length?tasks.map(task=>{
+                            const taskOverdue=!task.is_completed&&task.due_date&&new Date(task.due_date+"T00:00:00")<today;
+                            return `<div class="project-task-row ${task.is_completed?"is-complete":""} ${taskOverdue?"is-overdue":""}">
                                 <label class="project-task-check"><input type="checkbox" data-project-task-toggle="${escapeHTML(task.id)}" ${task.is_completed?"checked":""}><span></span></label>
-                                <div class="project-task-copy"><strong>${escapeHTML(task.title)}</strong>${task.due_date?"<small>Due "+escapeHTML(formatDate(task.due_date))+"</small>":""}</div>
+                                <div class="project-task-copy"><strong>${escapeHTML(task.title)}</strong>${task.due_date?"<small>"+(taskOverdue?"Overdue · ":"Due ")+escapeHTML(formatDate(task.due_date))+"</small>":""}</div>
                                 <button type="button" class="project-task-delete" data-project-task-delete="${escapeHTML(task.id)}" aria-label="Delete task">×</button>
-                            </div>`).join(""):'<p class="project-no-tasks">No tasks yet. Add the first small step below.</p>'}
+                            </div>`;
+                        }).join(""):'<p class="project-no-tasks">No tasks yet. Add one small action to get moving.</p>'}
                     </div>
                     <form class="project-add-task-form" data-project-task-form="${escapeHTML(project.id)}">
-                        <input name="task_title" maxlength="180" placeholder="Add a task (e.g. Research similar projects)" aria-label="New task" required>
+                        <input name="task_title" maxlength="180" placeholder="Add the next small task…" aria-label="New task" required>
                         <input name="task_due_date" type="date" aria-label="Task deadline">
                         <button type="submit" class="primary-button">Add task</button>
                     </form>
@@ -4850,7 +4887,7 @@ function renderProjects(){
                     <button type="button" class="danger-button" data-project-action="delete" data-id="${escapeHTML(project.id)}">Delete</button>
                 </div>
             </article>`;
-    }).join(""):'<div class="empty-state project-empty-state"><span>◇</span><p>No projects yet. Create one and turn it into a checklist of achievable tasks.</p></div>';
+    }).join("");
 }
 function resetProjectForm(){
     const f=document.getElementById("project-form");if(!f)return;
@@ -4873,6 +4910,8 @@ async function saveProject(e){
     finally{b.disabled=false;}
 }
 async function handleProjectAction(e){
+    if(e.target.closest("[data-project-empty-add]")){document.getElementById("add-project-button")?.click();return;}
+    if(e.target.closest("[data-project-clear]")){activeProjectFilter="all";const filter=document.getElementById("project-filter");if(filter)filter.value="all";const search=document.getElementById("project-search");if(search)search.value="";renderProjects();return;}
     const editDelete=e.target.closest("[data-project-action]");
     if(editDelete){
         const p=userProjects.find(x=>String(x.id)===editDelete.dataset.id);if(!p)return;
@@ -4916,6 +4955,10 @@ async function addProjectTask(e){
     finally{button.disabled=false;}
 }
 function initializeProjects(){
+    document.getElementById("project-search")?.addEventListener("input",renderProjects);
+    document.getElementById("project-sort")?.addEventListener("change",renderProjects);
+    document.getElementById("project-filter")?.addEventListener("change",event=>{activeProjectFilter=event.target.value;renderProjects();});
+
     document.getElementById("add-project-button")?.addEventListener("click",()=>{resetProjectForm();document.getElementById("project-form").hidden=false;document.getElementById("project-form").scrollIntoView({behavior:"smooth",block:"start"});});
     document.getElementById("cancel-project-button")?.addEventListener("click",resetProjectForm);
     document.getElementById("project-form")?.addEventListener("submit",saveProject);
