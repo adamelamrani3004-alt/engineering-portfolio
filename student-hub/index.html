@@ -1131,7 +1131,45 @@
             </section>
 
             <!-- Notes -->
-            <section id="notes" class="placeholder-section"><div class="section-heading"><h2>Notes</h2><p>Keep lecture notes, ideas and useful explanations together.</p></div><div class="notes-toolbar"><input id="notes-search" type="search" placeholder="Search your notes..." aria-label="Search notes"><button type="button" id="add-note-button" class="primary-button">+ New Note</button></div><div id="notes-message" class="form-message" role="status"></div><form id="note-form" class="course-form" hidden><input type="hidden" id="note-id"><div class="form-heading"><h3 id="note-form-title">New Note</h3><button type="button" id="cancel-note-button" class="secondary-button">Cancel</button></div><div class="form-grid"><div class="form-group"><label for="note-title">Title *</label><input id="note-title" maxlength="160" required></div><div class="form-group"><label for="note-course">Course</label><select id="note-course"><option value="">Personal note</option></select></div><div class="form-group"><label for="note-category">Category</label><select id="note-category"><option>Lecture</option><option>Revision</option><option>Idea</option><option>Reference</option><option>Personal</option></select></div><div class="form-group study-session-description"><label for="note-content">Content *</label><textarea id="note-content" rows="7" maxlength="20000" required></textarea></div></div><button type="submit" class="primary-button" id="save-note-button">Save Note</button></form><div id="notes-list" class="notes-grid"><div class="empty-state"><p>Your notes will appear here.</p></div></div></section>
+            <section id="notes" class="placeholder-section notes-page">
+                <div class="section-heading"><span class="notes-eyebrow">YOUR KNOWLEDGE SPACE</span><h2>Notes & Knowledge Library</h2><p>Keep lecture notes, revision summaries, ideas and useful references organised in one place.</p></div>
+                <div class="notes-overview">
+                    <article class="notes-stat-card"><span>▤</span><div><small>All notes</small><strong id="notes-total-count">0</strong><p>Your saved knowledge</p></div></article>
+                    <article class="notes-stat-card"><span>◈</span><div><small>Lecture notes</small><strong id="notes-lecture-count">0</strong><p>From your classes</p></div></article>
+                    <article class="notes-stat-card"><span>↻</span><div><small>Recently updated</small><strong id="notes-recent-count">0</strong><p>Updated in the last 7 days</p></div></article>
+                    <article class="notes-stat-card"><span>▱</span><div><small>Categories</small><strong id="notes-category-count">0</strong><p>Different note types</p></div></article>
+                </div>
+                <div class="notes-toolbar notes-library-toolbar">
+                    <div class="notes-toolbar-copy"><strong>Your library</strong><span id="notes-results-summary">0 notes</span></div>
+                    <button type="button" id="add-note-button" class="primary-button">+ New Note</button>
+                </div>
+                <div class="notes-browse-controls">
+                    <label class="notes-search-field" for="notes-search"><span aria-hidden="true">⌕</span><input id="notes-search" type="search" placeholder="Search titles, content, courses..." aria-label="Search notes"></label>
+                    <label class="notes-sort-field"><span>Sort by</span><select id="notes-sort"><option value="updated">Recently updated</option><option value="created">Recently created</option><option value="title">Title A–Z</option><option value="category">Category</option></select></label>
+                </div>
+                <div class="notes-category-filters" role="group" aria-label="Filter notes by category">
+                    <button type="button" class="notes-filter active" data-note-filter="all" aria-pressed="true">All notes</button>
+                    <button type="button" class="notes-filter" data-note-filter="Lecture" aria-pressed="false">Lecture</button>
+                    <button type="button" class="notes-filter" data-note-filter="Revision" aria-pressed="false">Revision</button>
+                    <button type="button" class="notes-filter" data-note-filter="Idea" aria-pressed="false">Ideas</button>
+                    <button type="button" class="notes-filter" data-note-filter="Reference" aria-pressed="false">References</button>
+                    <button type="button" class="notes-filter" data-note-filter="Personal" aria-pressed="false">Personal</button>
+                </div>
+                <div id="notes-message" class="form-message" role="status"></div>
+                <form id="note-form" class="course-form notes-editor" hidden>
+                    <input type="hidden" id="note-id">
+                    <div class="form-heading"><div><span class="notes-eyebrow">NOTE EDITOR</span><h3 id="note-form-title">New Note</h3></div><button type="button" id="cancel-note-button" class="secondary-button">Cancel</button></div>
+                    <div class="form-grid">
+                        <div class="form-group"><label for="note-title">Title *</label><input id="note-title" maxlength="160" placeholder="Give this note a clear title" required></div>
+                        <div class="form-group"><label for="note-course">Course</label><select id="note-course"><option value="">Personal note</option></select></div>
+                        <div class="form-group"><label for="note-category">Category</label><select id="note-category"><option>Lecture</option><option>Revision</option><option>Idea</option><option>Reference</option><option>Personal</option></select></div>
+                        <div class="form-group study-session-description"><label for="note-content">Content *</label><textarea id="note-content" rows="9" maxlength="20000" placeholder="Write your explanation, key points, formulas or examples..." required></textarea><small class="notes-editor-hint">Tip: use headings, short paragraphs and bullet points to make revision easier.</small></div>
+                    </div>
+                    <div class="notes-editor-actions"><span>Changes are saved to your account.</span><button type="submit" class="primary-button" id="save-note-button">Save Note</button></div>
+                </form>
+                <p id="notes-empty-filter" class="notes-results-caption" aria-live="polite">Browse all your saved notes.</p>
+                <div id="notes-list" class="notes-grid"><div class="empty-state"><p>Your notes will appear here.</p></div></div>
+            </section>
 
 
             <!-- Notifications -->
