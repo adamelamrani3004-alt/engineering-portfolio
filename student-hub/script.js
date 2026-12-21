@@ -4233,18 +4233,6 @@ function renderAnalytics() {
         const element = document.getElementById(id);
         if (element) element.textContent = value;
     };
-    setText("analytics-average-grade", averageGrade === null ? "—" : averageGrade.toFixed(1) + "%");
-    setText("analytics-assignment-rate", assignments.length ? Math.round(completedAssignments / assignments.length * 100) + "%" : "—");
-    setText("analytics-assignment-detail", assignments.length
-        ? completedAssignments + " of " + assignments.length + " completed · " + overdueAssignments.length + " overdue"
-        : "No assignments recorded");
-    setText("analytics-study-hours", (totalMinutes / 60).toFixed(1) + "h");
-    setText("analytics-study-count", String(sessions.length));
-    setText("analytics-exam-count", String(upcomingExams.length));
-    setText("analytics-active-projects", String(activeProjects.length));
-    setText("analytics-project-detail", projects.length
-        ? projects.filter(item => item.status === "completed").length + " of " + projects.length + " completed"
-        : "No projects recorded");
 
     const courseFilter = document.getElementById("analytics-course-filter");
     if (courseFilter) {
@@ -4258,34 +4246,88 @@ function renderAnalytics() {
         }
     }
 
-    const renderBars = (id, rows, formatter, emptyMessage, maximum = null) => {
+    setText("analytics-average-grade", averageGrade === null ? "—" : averageGrade.toFixed(1) + "%");
+    setText("analytics-assignment-rate", assignments.length ? Math.round(completedAssignments / assignments.length * 100) + "%" : "—");
+    setText("analytics-assignment-detail", assignments.length
+        ? completedAssignments + " of " + assignments.length + " completed · " + overdueAssignments.length + " overdue"
+        : "No assignments recorded");
+    setText("analytics-study-hours", (totalMinutes / 60).toFixed(1) + "h");
+    setText("analytics-study-detail", periodValue === "all" ? "Across all recorded sessions" : "Within the selected period");
+    setText("analytics-study-count", String(sessions.length));
+    setText("analytics-exam-count", String(upcomingExams.length));
+    setText("analytics-active-projects", String(activeProjects.length));
+    setText("analytics-project-detail", projects.length
+        ? projects.filter(item => item.status === "completed").length + " of " + projects.length + " completed"
+        : "No projects recorded");
+
+    const svgRing = (value, label, color, size = 184) => {
+        const safeValue = Number.isFinite(value) ? Math.max(0, Math.min(100, value)) : 0;
+        const radius = 72;
+        const circumference = 2 * Math.PI * radius;
+        const dash = circumference * safeValue / 100;
+        return '<svg class="analytics-ring-svg" viewBox="0 0 200 200" role="img" aria-label="' +
+            escapeHTML(label) + '">' +
+            '<circle cx="100" cy="100" r="' + radius + '" fill="none" stroke="var(--border)" stroke-width="13"/>' +
+            '<circle cx="100" cy="100" r="' + radius + '" fill="none" stroke="' + color + '" stroke-width="13" stroke-linecap="round" ' +
+            'stroke-dasharray="' + dash.toFixed(1) + ' ' + circumference.toFixed(1) + '" transform="rotate(-90 100 100)"/>' +
+            '<text x="100" y="94" class="analytics-ring-value">' + (Number.isFinite(value) ? Math.round(value) + "%" : "—") + '</text>' +
+            '<text x="100" y="117" class="analytics-ring-label">' + escapeHTML(label) + '</text></svg>';
+    };
+
+    const gradeRing = document.getElementById("analytics-grade-ring");
+    if (gradeRing) gradeRing.innerHTML = averageGrade === null
+        ? '<div class="analytics-ring-empty"><strong>—</strong><span>No grades yet</span></div>'
+        : svgRing(averageGrade, "AVERAGE", "var(--viz-series-2)");
+
+    const studyDays = new Set(sessions.filter(session => minutesFor(session) > 0).map(session => session.study_date));
+    const consistency = Math.round(studyDays.size / Math.max(1, periodValue === "all" ? 30 : Number(periodValue)) * 100);
+    setText("analytics-consistency", studyDays.size ? studyDays.size + " study days" : "Not enough data");
+    if (studyDays.size) {
+        setText("analytics-insight-title", consistency >= 40 ? "You are building a rhythm" : "Your next step: consistency");
+        setText("analytics-insight-copy", consistency >= 40
+            ? "You studied on " + studyDays.size + " different days in this period. Keep protecting that routine."
+            : "You have " + studyDays.size + " recorded study days. A few focused sessions each week can build momentum.");
+    } else {
+        setText("analytics-insight-title", "Your academic picture");
+        setText("analytics-insight-copy", "Complete study sessions and record assessment results to unlock meaningful insights here.");
+    }
+
+    const renderHorizontalBars = (id, rows, formatter, emptyMessage, maximum = null) => {
         const container = document.getElementById(id);
         if (!container) return;
         if (!rows.length) {
-            container.innerHTML = '<p class="muted-copy">' + escapeHTML(emptyMessage) + '</p>';
+            container.innerHTML = '<p class="muted-copy analytics-empty-message">' + escapeHTML(emptyMessage) + '</p>';
             return;
         }
         const max = maximum || Math.max(1, ...rows.map(row => row.value));
         container.innerHTML = rows.map(row => {
             const width = row.value > 0 ? Math.max(2, Math.min(100, row.value / max * 100)) : 0;
-            return '<div class="analytics-bar-row"><span title="' + escapeHTML(row.name) + '">' + escapeHTML(row.name) +
-                '</span><div class="analytics-bar-track"><i style="width:' + width.toFixed(1) + '%"></i></div><strong>' +
-                escapeHTML(formatter(row.value)) + '</strong></div>';
+            return '<div class="analytics-course-row"><div class="analytics-course-row-top"><span>' +
+                escapeHTML(row.name) + '</span><strong>' + escapeHTML(formatter(row.value)) +
+                '</strong></div><div class="analytics-course-track"><i style="width:' + width.toFixed(1) + '%"></i></div></div>';
         }).join("");
     };
 
-    renderBars("analytics-grades-chart", courseGrades.map(item => ({ name: item.name, value: item.value })),
+    renderHorizontalBars("analytics-grades-chart", courseGrades.slice().sort((a, b) => b.value - a.value),
         value => value.toFixed(1) + "%", "Add assessment results to compare course grades.", 100);
 
-    const assessmentRows = grades.slice().sort((a, b) => new Date(b.created_at || b.updated_at || 0) - new Date(a.created_at || a.updated_at || 0))
-        .slice(0, 6).reverse().map(item => ({
-            name: (courses.find(course => String(course.id) === String(item.course_id))?.name || "Course") + " · " + item.title,
-            value: Number(item.score) / Number(item.max_score) * 100
+    const assessmentRows = grades.slice()
+        .sort((a, b) => new Date(b.created_at || b.updated_at || 0) - new Date(a.created_at || a.updated_at || 0))
+        .slice(0, 7).reverse().map(item => ({
+            name: (courses.find(course => String(course.id) === String(item.course_id))?.name || "Course") + " · " + (item.title || "Assessment"),
+            value: Number(item.score) / Number(item.max_score) * 100,
+            date: item.created_at || item.updated_at || ""
         })).filter(item => Number.isFinite(item.value));
-    renderBars("analytics-assessment-chart", assessmentRows, value => value.toFixed(1) + "%",
-        "Your recent assessment results will appear here.", 100);
+    const assessmentContainer = document.getElementById("analytics-assessment-chart");
+    if (assessmentContainer) {
+        assessmentContainer.innerHTML = assessmentRows.length
+            ? assessmentRows.map(item => '<div class="analytics-assessment-row"><span class="analytics-assessment-dot"></span><div><strong>' +
+                escapeHTML(item.name) + '</strong><small>' + (item.date ? escapeHTML(new Date(item.date).toLocaleDateString()) : "Recorded assessment") +
+                '</small></div><b>' + item.value.toFixed(1) + '%</b></div>').join("")
+            : '<p class="muted-copy analytics-empty-message">Your recent assessment results will appear here.</p>';
+    }
 
-    const dayCount = periodValue === "7" ? 7 : periodValue === "30" ? 30 : periodValue === "90" ? 90 : 90;
+    const dayCount = periodValue === "7" ? 7 : periodValue === "30" ? 30 : 90;
     const activityRows = [];
     for (let offset = dayCount - 1; offset >= 0; offset--) {
         const date = new Date(now);
@@ -4293,45 +4335,121 @@ function renderAnalytics() {
         date.setDate(date.getDate() - offset);
         const key = [date.getFullYear(), String(date.getMonth() + 1).padStart(2, "0"), String(date.getDate()).padStart(2, "0")].join("-");
         const minutes = sessions.filter(session => session.study_date === key).reduce((sum, session) => sum + minutesFor(session), 0);
-        activityRows.push({ name: date.toLocaleDateString("en-US", { month: "short", day: "numeric" }), value: minutes });
+        activityRows.push({ name: date.toLocaleDateString("en-US", { month: "short", day: "numeric" }), value: minutes, date: key });
     }
-    const groupedActivity = activityRows.length > 14
+    const weeklyRows = activityRows.length > 14
         ? activityRows.filter((item, index) => index % 7 === 6 || index === activityRows.length - 1)
-            .map((item, index, list) => {
+            .map((item, index) => {
                 const endIndex = activityRows.indexOf(item);
                 const startIndex = Math.max(0, endIndex - 6);
-                const total = activityRows.slice(startIndex, endIndex + 1).reduce((sum, day) => sum + day.value, 0);
-                return { name: "Week " + (index + 1), value: total };
+                return { name: "Week " + (index + 1), value: activityRows.slice(startIndex, endIndex + 1).reduce((sum, day) => sum + day.value, 0) };
             })
         : activityRows;
-    renderBars("analytics-study-chart", groupedActivity, value => value ? (value / 60).toFixed(1) + "h" : "—",
-        "Complete study sessions to see your activity.");
+
+    const activityContainer = document.getElementById("analytics-study-chart");
+    if (activityContainer) {
+        if (!weeklyRows.length || !weeklyRows.some(row => row.value > 0)) {
+            activityContainer.innerHTML = '<p class="muted-copy analytics-empty-message">Complete study sessions to see your activity chart.</p>';
+        } else {
+            const maxActivity = Math.max(60, ...weeklyRows.map(row => row.value));
+            const chartWidth = 720, chartHeight = 250, left = 42, bottom = 198, top = 18;
+            const slot = (chartWidth - left - 18) / weeklyRows.length;
+            const bars = weeklyRows.map((row, index) => {
+                const height = Math.max(2, row.value / maxActivity * (bottom - top));
+                const x = left + index * slot + slot * .2;
+                const y = bottom - height;
+                return '<g><title>' + escapeHTML(row.name + ": " + (row.value / 60).toFixed(1) + " hours") + '</title>' +
+                    '<rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + (slot * .6).toFixed(1) +
+                    '" height="' + height.toFixed(1) + '" rx="7" class="analytics-activity-bar"/>' +
+                    '<text x="' + (x + slot * .3).toFixed(1) + '" y="222" text-anchor="middle" class="analytics-axis-label">' +
+                    escapeHTML(row.name) + '</text></g>';
+            }).join("");
+            activityContainer.innerHTML = '<svg class="analytics-activity-svg" viewBox="0 0 ' + chartWidth + ' ' + chartHeight +
+                '" role="img" aria-label="Study time activity chart">' +
+                '<line x1="' + left + '" y1="' + bottom + '" x2="710" y2="' + bottom + '" class="analytics-axis-line"/>' +
+                '<line x1="' + left + '" y1="108" x2="710" y2="108" class="analytics-grid-line"/>' +
+                bars + '</svg>';
+        }
+    }
+    setText("analytics-study-total-label", periodValue === "all" ? "Recent 90 days" : "Last " + periodValue + " days");
     setText("analytics-study-footnote", periodValue === "all"
-        ? "Showing recent activity; total study time above includes all recorded sessions."
-        : "Daily totals are grouped into weeks for longer periods.");
+        ? "The chart shows your recent 90 days; the study-time total includes all recorded sessions."
+        : "Each column represents a day or a grouped week. Select a column to compare periods visually.");
 
     const courseStudy = courses.filter(matchesCourse).map(course => ({
         name: course.name,
         value: sessions.filter(session => String(session.course_id || "") === String(course.id))
             .reduce((sum, session) => sum + minutesFor(session), 0)
     })).filter(item => item.value > 0).sort((a, b) => b.value - a.value);
-    renderBars("analytics-course-study-chart", courseStudy, value => (value / 60).toFixed(1) + "h",
-        "Link study sessions to courses to compare study time.");
+    const courseStudyContainer = document.getElementById("analytics-course-study-chart");
+    if (courseStudyContainer) {
+        if (!courseStudy.length) {
+            courseStudyContainer.innerHTML = '<p class="muted-copy analytics-empty-message">Link study sessions to courses to see your time distribution.</p>';
+        } else {
+            const total = courseStudy.reduce((sum, item) => sum + item.value, 0);
+            const colors = ["var(--viz-series-2)", "var(--viz-series-3)", "var(--viz-series-4)", "var(--viz-series-5)", "var(--viz-series-6)"];
+            let offset = 0;
+            const circumference = 2 * Math.PI * 58;
+            const circles = courseStudy.map((item, index) => {
+                const fraction = item.value / total;
+                const segment = fraction * circumference;
+                const circle = '<circle cx="76" cy="76" r="58" fill="none" stroke="' + colors[index % colors.length] +
+                    '" stroke-width="17" stroke-dasharray="' + segment.toFixed(2) + ' ' + circumference.toFixed(2) +
+                    '" stroke-dashoffset="' + (-offset).toFixed(2) + '" transform="rotate(-90 76 76)"/>';
+                offset += segment;
+                return circle;
+            }).join("");
+            courseStudyContainer.innerHTML = '<div class="analytics-donut-wrap"><svg viewBox="0 0 152 152" role="img" aria-label="Study time distribution">' +
+                '<circle cx="76" cy="76" r="58" fill="none" stroke="var(--border)" stroke-width="17"/>' + circles +
+                '<text x="76" y="72" class="analytics-donut-total">' + (total / 60).toFixed(1) + '</text>' +
+                '<text x="76" y="91" class="analytics-donut-unit">HOURS</text></svg></div><div class="analytics-legend">' +
+                courseStudy.map((item, index) => '<div class="analytics-legend-row"><span><i style="background:' + colors[index % colors.length] +
+                    '"></i>' + escapeHTML(item.name) + '</span><strong>' + (item.value / 60).toFixed(1) + 'h</strong></div>').join("") +
+                '</div>';
+        }
+    }
 
     const workloadRows = [
-        { name: "Completed", value: completedAssignments },
-        { name: "Pending", value: Math.max(0, pendingAssignments.length - overdueAssignments.length) },
-        { name: "Overdue", value: overdueAssignments.length }
+        { name: "Completed", value: completedAssignments, color: "var(--viz-series-2)" },
+        { name: "Pending", value: Math.max(0, pendingAssignments.length - overdueAssignments.length), color: "var(--viz-series-3)" },
+        { name: "Overdue", value: overdueAssignments.length, color: "var(--viz-series-4)" }
     ];
-    renderBars("analytics-workload-chart", workloadRows, value => String(value),
-        "Add assignments to see your workload.", Math.max(1, assignments.length));
+    const workloadContainer = document.getElementById("analytics-workload-chart");
+    if (workloadContainer) {
+        const total = assignments.length;
+        if (!total) {
+            workloadContainer.innerHTML = '<p class="muted-copy analytics-empty-message">Add assignments to see your workload breakdown.</p>';
+        } else {
+            let offset = 0;
+            const circumference = 2 * Math.PI * 58;
+            const segments = workloadRows.map(row => {
+                const segment = row.value / total * circumference;
+                const markup = '<circle cx="76" cy="76" r="58" fill="none" stroke="' + row.color +
+                    '" stroke-width="17" stroke-dasharray="' + segment.toFixed(2) + ' ' + circumference.toFixed(2) +
+                    '" stroke-dashoffset="' + (-offset).toFixed(2) + '" transform="rotate(-90 76 76)"/>';
+                offset += segment;
+                return markup;
+            }).join("");
+            workloadContainer.innerHTML = '<div class="analytics-donut-wrap"><svg viewBox="0 0 152 152" role="img" aria-label="Assignment status breakdown">' +
+                '<circle cx="76" cy="76" r="58" fill="none" stroke="var(--border)" stroke-width="17"/>' + segments +
+                '<text x="76" y="72" class="analytics-donut-total">' + total + '</text><text x="76" y="91" class="analytics-donut-unit">TASKS</text></svg></div>' +
+                '<div class="analytics-legend">' + workloadRows.map(row => '<div class="analytics-legend-row"><span><i style="background:' +
+                    row.color + '"></i>' + row.name + '</span><strong>' + row.value + '</strong></div>').join("") + '</div>';
+        }
+    }
 
     const projectRows = projects.map(project => ({
         name: project.title,
-        value: project.status === "completed" ? 100 : Math.max(0, Math.min(100, Number(project.progress) || 0))
+        value: project.status === "completed" ? 100 : Math.max(0, Math.min(100, Number(project.progress) || 0)),
+        status: project.status
     })).sort((a, b) => b.value - a.value);
-    renderBars("analytics-project-chart", projectRows, value => Math.round(value) + "%",
-        "Create projects and update their progress to track them.", 100);
+    const projectContainer = document.getElementById("analytics-project-chart");
+    if (projectContainer) {
+        projectContainer.innerHTML = projectRows.length
+            ? projectRows.map(project => '<div class="analytics-project-row"><div class="analytics-project-top"><strong>' +
+                escapeHTML(project.name) + '</strong><span>' + Math.round(project.value) + '%</span></div><div class="analytics-project-track"><i style="width:' +
+                project.value + '%"></i></div><small>' + (project.status === "completed" ? "Completed" : "In progress") + '</small></div>').join("")
+            : '<p class="muted-copy analytics-empty-message">Create projects and update their progress to track them here.</p>';
 }
 
 function initializeStudyAssistant(){const out=document.getElementById("assistant-response");if(!out)return;document.getElementById("assistant-plan-button").addEventListener("click",()=>{const tasks=studentData.assignments.filter(x=>!x.completed).sort((a,b)=>new Date(a.due_date||"2999-01-01")-new Date(b.due_date||"2999-01-01")).slice(0,5);const pr=priorityItems.filter(x=>!x.is_completed).sort((a,b)=>({High:0,Medium:1,Low:2}[a.priority_level]??3)-({High:0,Medium:1,Low:2}[b.priority_level]??3)).slice(0,3);const all=[...tasks.map(x=>({t:x.title,d:x.due_date?"Due "+formatDate(x.due_date):"No deadline"})),...pr.map(x=>({t:x.title,d:(x.priority_level||"Medium")+" priority"}))];out.innerHTML=all.length?"<h3>Suggested priorities</h3><ol>"+all.map(x=>"<li><strong>"+escapeHTML(x.t)+"</strong><span>"+escapeHTML(x.d)+"</span></li>").join("")+"</ol><p>Start with the earliest deadline, then use focused work blocks and short breaks.</p>":"<p>No pending assignments or priorities. Add a task to build a plan.</p>";});document.getElementById("assistant-deadlines-button").addEventListener("click",()=>{const now=new Date(),list=[...studentData.assignments.filter(x=>!x.completed).map(x=>({t:x.title,d:x.due_date,k:"Assignment"})),...studentData.exams.map(x=>({t:x.title,d:x.exam_date,k:"Exam"}))].filter(x=>x.d&&new Date(x.d)>=now).sort((a,b)=>new Date(a.d)-new Date(b.d)).slice(0,8);out.innerHTML=list.length?"<h3>Upcoming deadlines</h3><ul>"+list.map(x=>"<li><strong>"+escapeHTML(x.k+": "+x.t)+"</strong><span>"+formatDateTime(x.d)+"</span></li>").join("")+"</ul>":"<p>No upcoming dated assignments or exams were found.</p>";});document.getElementById("assistant-grade-button").addEventListener("click",()=>{const list=studentData.courses.map(c=>({n:c.name,g:calculateCourseGrade(gradeEntries.filter(entry=>String(entry.course_id)===String(c.id)))?.average??null})).filter(x=>Number.isFinite(x.g)).sort((a,b)=>a.g-b.g);out.innerHTML=list.length?"<h3>Grade overview</h3><ul>"+list.map(x=>"<li><strong>"+escapeHTML(x.n)+": "+x.g.toFixed(2)+"%</strong><span>"+(x.g<50?"Review the topics where you lost marks.":x.g<70?"Try a few targeted revision sessions.":"Keep reinforcing the methods that are working.")+"</span></li>").join("")+"</ul>":"<p>Add grade entries to receive feedback.</p>";});}
