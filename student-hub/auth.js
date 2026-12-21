@@ -240,15 +240,20 @@ forgotPasswordButton.addEventListener("click", async () => {
 // ==========================================
 
 async function checkExistingSession() {
-    const { data, error } = await supabaseClient.auth.getSession();
+    try {
+        const { data, error } = await supabaseClient.auth.getSession();
 
-    if (error) {
-        console.error("Session error:", error.message);
-        return;
-    }
+        if (error) throw error;
 
-    if (data.session) {
-        window.location.replace(SITE_URL);
+        if (data.session) {
+            window.location.replace(SITE_URL);
+        }
+    } catch (error) {
+        console.error("Session check failed:", error);
+        showMessage(
+            "We couldn't verify your session. Please refresh the page or try signing in again.",
+            "error"
+        );
     }
 }
 
