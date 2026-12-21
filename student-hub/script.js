@@ -3650,7 +3650,7 @@ let selectedCalendarDate = "";
 function calendarDateKey(value) {
     if (!value) return "";
     // Date-only values must stay on the same calendar day; timestamps use local time.
-    if (/^\\d{4}-\\d{2}-\\d{2}$/.test(String(value))) return String(value);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(String(value))) return String(value);
     const date = new Date(value);
     if (Number.isNaN(date.getTime())) return "";
     return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, "0"), String(date.getDate()).padStart(2, "0")].join("-");
@@ -5869,7 +5869,7 @@ function initializeStudentHubNavigation() {
         if (!window.matchMedia("(max-width: 650px)").matches) closeMobileNavigation();
     });
 
-    const dashboardIds = new Set(["welcome-section", "overview-section"]);
+    const dashboardIds = new Set(["welcome-section", "overview-section", "timetable"]);
     Array.from(main.children).forEach(element => {
         if (element.classList.contains("topbar")) return;
         if (element.classList.contains("dashboard-grid") ||
@@ -5893,7 +5893,7 @@ function initializeStudentHubNavigation() {
             if (item.classList.contains("nav-label")) {
                 group = document.createElement("section");
                 group.className = "nav-group";
-                group.dataset.groupName = item.textContent.trim().toLowerCase().replace(/\\s+/g, "-");
+                group.dataset.groupName = item.textContent.trim().toLowerCase().replace(/\s+/g, "-");
                 const heading = document.createElement("button");
                 heading.type = "button";
                 heading.className = "nav-group-toggle";
@@ -5924,7 +5924,7 @@ function initializeStudentHubNavigation() {
 
     const groups = Array.from(navigation.querySelectorAll(".nav-group"));
     const navLinks = Array.from(navigation.querySelectorAll(".nav-link"));
-    navLinks.forEach(link => link.setAttribute("aria-label", link.textContent.trim().replace(/\\s+/g, " ")));
+    navLinks.forEach(link => link.setAttribute("aria-label", link.textContent.trim().replace(/\s+/g, " ")));
     const searchInput = document.getElementById("nav-search");
     const searchCount = document.getElementById("nav-search-count");
     const noResults = document.getElementById("nav-search-empty");
