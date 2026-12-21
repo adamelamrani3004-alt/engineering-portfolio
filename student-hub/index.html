@@ -851,24 +851,26 @@
                     <p>Record assessment results and calculate your weighted average for each course.</p>
                 </div>
 
-                <div class="grade-summary-grid">
-                    <article class="overview-card">
-                        <p>Courses with grades</p>
-                        <h3 id="graded-course-count">0</h3>
-                    </article>
-                    <article class="overview-card">
-                        <p>Overall average</p>
-                        <h3 id="overall-grade-average">—</h3>
-                    </article>
+                <div class="grade-summary-grid grade-summary-enhanced">
+                    <article class="grade-insight-card"><span class="grade-insight-icon">◎</span><div><small>Overall average</small><strong id="overall-grade-average">—</strong><span>Average across graded courses</span></div></article>
+                    <article class="grade-insight-card"><span class="grade-insight-icon">▤</span><div><small>Courses with grades</small><strong id="graded-course-count">0</strong><span id="grade-course-total">0 courses available</span></div></article>
+                    <article class="grade-insight-card"><span class="grade-insight-icon">✓</span><div><small>Assessment results</small><strong id="grade-entry-count">0</strong><span>Results recorded</span></div></article>
+                    <article class="grade-insight-card"><span class="grade-insight-icon">◷</span><div><small>Complete weights</small><strong id="grade-complete-count">0</strong><span>Courses at 100%</span></div></article>
                 </div>
 
-                <div class="grade-toolbar">
-                    <p><span id="grade-entry-count">0</span> assessment results</p>
+                <div class="grade-toolbar grade-toolbar-enhanced">
+                    <p>Track your results and see how each course is progressing.</p>
                     <button type="button" id="add-grade-button" class="primary-button">+ Add Result</button>
                 </div>
 
                 <div id="grade-message" class="form-message" role="status"></div>
 
+                <div class="grade-browse-toolbar" aria-label="Find and sort course grades">
+                    <label class="grade-search-field" for="grade-search"><span aria-hidden="true">⌕</span><input type="search" id="grade-search" placeholder="Search courses or assessments..." autocomplete="off"></label>
+                    <label class="grade-filter-field" for="grade-status-filter"><span>Progress</span><select id="grade-status-filter"><option value="all">All courses</option><option value="complete">100% weight entered</option><option value="incomplete">Still missing weight</option></select></label>
+                    <label class="grade-filter-field" for="grade-sort"><span>Sort by</span><select id="grade-sort"><option value="name">Course name</option><option value="average-high">Highest average</option><option value="average-low">Lowest average</option><option value="weight">Most complete</option></select></label>
+                </div>
+                <p id="grade-results-summary" class="grade-results-summary" aria-live="polite"></p>
                 <form id="grade-form" class="course-form" hidden>
                     <div class="form-heading">
                         <h3>Add an Assessment Result</h3>
