@@ -187,3 +187,25 @@ The Supabase JS CDN URL currently follows the broad `@2` major-version tag rathe
 ## 9. Important data-safety note
 
 No Supabase records were inserted, updated, or deleted during this audit. No database schema changes were made. The existing legacy `studentHubData` browser-storage value was left untouched; the application simply no longer reads or writes it. If that old key contains unsynced records from a legacy version, review/export them before clearing browser storage.
+
+
+## 10. Follow-up: SVG icon consistency and test checklist
+
+After the initial audit report, the decorative symbol/emoji placeholders across the application were replaced with a consistent inline SVG icon set using the same stroke-based visual language as the sidebar.
+
+- Replaced 106 static icon spans in the main HTML.
+- Converted the remaining four dashboard metric-card glyphs to SVG.
+- Updated dynamically rendered icons in the schedule, exam, priority, task, assignment, course, grade, notification, study, note, and project views.
+- Updated the theme toggle to render sun/moon SVG icons.
+- Added shared SVG sizing rules while preserving the existing icon containers, colors, and surrounding layout.
+- Decorative SVGs use `aria-hidden="true"`; nearby visible text continues to provide the accessible label.
+- Updated asset cache versions so browsers can fetch the new stylesheet and script.
+
+A reusable manual test checklist has also been added at `student-hub/TESTING_CHECKLIST.md`. It contains 224 checkboxes covering setup, all eight viewport widths, each application section, CRUD operations, deadlines, data persistence, account isolation, accessibility, performance, and release sign-off.
+
+Static verification after the icon update:
+- Main JavaScript syntax check passed.
+- No remaining decorative glyph placeholders were found in the main HTML icon containers or JavaScript-rendered icon markup.
+- CSS brace balance remains zero.
+- No duplicate HTML IDs were found.
+- Browser rendering and visual inspection are still pending; SVG replacement has not been represented as a completed visual QA pass.
