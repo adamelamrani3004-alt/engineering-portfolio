@@ -1359,7 +1359,7 @@ function renderExams() {
     }
 
     if (!allExams.length) {
-        container.innerHTML = '<div class="exam-empty-state"><span>${hubIconSvg("clock")}</span><h3>No exams scheduled yet</h3><p>Add your exam dates to see countdowns and keep your revision organized.</p><button type="button" class="primary-button" id="exam-empty-add">+ Add your first exam</button></div>';
+        container.innerHTML = `<div class="exam-empty-state"><span>${hubIconSvg("clock")}</span><h3>No exams scheduled yet</h3><p>Add your exam dates to see countdowns and keep your revision organized.</p><button type="button" class="primary-button" id="exam-empty-add">+ Add your first exam</button></div>`;
         return;
     }
     if (!exams.length) {
@@ -1877,7 +1877,7 @@ function renderDashboardPriorities() {
         summary.classList.toggle("is-overdue", overdue.length > 0);
     }
     if (!ordered.length) {
-        container.innerHTML = '<div class="dashboard-action-empty"><span aria-hidden="true">${hubIconSvg("sparkle")}</span><div><strong>Nothing urgent right now</strong><p>Add a goal or priority to keep your important work visible here.</p><a href="#priorities">Create a priority ${hubIconSvg("arrow")}</a></div></div>';
+        container.innerHTML = `<div class="dashboard-action-empty"><span aria-hidden="true">${hubIconSvg("sparkle")}</span><div><strong>Nothing urgent right now</strong><p>Add a goal or priority to keep your important work visible here.</p><a href="#priorities">Create a priority ${hubIconSvg("arrow")}</a></div></div>`;
         return;
     }
 
@@ -1901,7 +1901,7 @@ function renderDashboardPriorities() {
                 '<span class="dashboard-priority-deadline">' + escapeHTML(dueLabel) + '</span></div>' +
                 '<span class="dashboard-action-level ' + level.toLowerCase() + '">' + escapeHTML(level) + '</span>' +
                 '<button type="button" class="dashboard-priority-complete toggle-priority" data-id="' + escapeHTML(item.id) +
-                '" aria-label="Mark ' + escapeHTML(item.title) + ' as completed" title="Mark as completed">${hubIconSvg("check")}</button></article>';
+                '" aria-label="Mark ' + escapeHTML(item.title) + ' as completed" title="Mark as completed">' + hubIconSvg("check") + '</button></article>';
         }).join("") +
         (ordered.length > 5 ? '<a class="dashboard-priority-more" href="#priorities">View all ' + ordered.length + ' active priorities ' + hubIconSvg('arrow') + '</a>' : "");
 }
@@ -2173,7 +2173,7 @@ function renderDashboardTodos() {
     const completionRate = todoItems.length ? Math.round(completedCount / todoItems.length * 100) : 0;
 
     if (!visible.length) {
-        container.innerHTML = '<div class="dashboard-action-empty"><span aria-hidden="true">${hubIconSvg("check")}</span><div><strong>Your task list is clear</strong><p>Add a small next step to keep your day moving.</p><a href="#todo-list">Add a task ${hubIconSvg("arrow")}</a></div></div>';
+        container.innerHTML = `<div class="dashboard-action-empty"><span aria-hidden="true">${hubIconSvg("check")}</span><div><strong>Your task list is clear</strong><p>Add a small next step to keep your day moving.</p><a href="#todo-list">Add a task ${hubIconSvg("arrow")}</a></div></div>`;
         return;
     }
 
@@ -2195,7 +2195,7 @@ function renderDashboardTodos() {
                 '<span class="dashboard-todo-dot" aria-hidden="true"></span>' +
                 '<div class="dashboard-todo-content"><strong>' + escapeHTML(item.title) + '</strong><span>' + escapeHTML(dueLabel) + '</span></div>' +
                 '<button type="button" class="dashboard-todo-complete" data-id="' + escapeHTML(item.id) +
-                '" aria-label="Mark ' + escapeHTML(item.title) + ' as completed" title="Mark as completed">${hubIconSvg("check")}</button></div>';
+                '" aria-label="Mark ' + escapeHTML(item.title) + ' as completed" title="Mark as completed">' + hubIconSvg("check") + '</button></div>';
         }).join("") +
         (pending.length > 5 ? '<a class="dashboard-priority-more" href="#todo-list">View all ' + pending.length + ' remaining tasks ' + hubIconSvg('arrow') + '</a>' : "");
 }
