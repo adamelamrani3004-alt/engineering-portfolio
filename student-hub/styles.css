@@ -4502,3 +4502,138 @@ select:focus-visible {
         grid-column: 1 / -1;
     }
 }
+
+
+/* Collapsible sidebar categories */
+.navigation {
+    gap: 11px;
+}
+
+.nav-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.nav-group-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    min-height: 35px;
+    padding: 5px 10px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    text-align: left;
+    transition: background var(--transition), color var(--transition);
+}
+
+.nav-group-toggle:hover {
+    background: var(--background-light);
+    color: var(--text);
+}
+
+.nav-group-toggle:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+}
+
+.nav-group-toggle .nav-label {
+    margin: 0;
+    color: inherit;
+    font-size: .65rem;
+    letter-spacing: .12em;
+    font-weight: 800;
+}
+
+.nav-group-chevron {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    color: var(--text-muted);
+    font-size: 1rem;
+    transition: transform .18s ease, background var(--transition);
+}
+
+.nav-group-toggle:hover .nav-group-chevron {
+    background: var(--border);
+}
+
+.nav-group.is-collapsed .nav-group-chevron {
+    transform: rotate(-90deg);
+}
+
+.nav-group-links {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding-left: 2px;
+}
+
+.nav-group-links[hidden] {
+    display: none !important;
+}
+
+.nav-group-links .nav-link {
+    min-height: 40px;
+    padding: 9px 11px;
+}
+
+.nav-group[hidden] {
+    display: none !important;
+}
+
+.navigation .nav-search-empty {
+    padding: 12px;
+    border: 1px dashed var(--border);
+    border-radius: 10px;
+    background: var(--background-light);
+}
+
+.sidebar {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+    overscroll-behavior: contain;
+}
+
+.sidebar::-webkit-scrollbar {
+    width: 6px;
+}
+
+.sidebar::-webkit-scrollbar-thumb {
+    border-radius: 99px;
+    background: var(--border);
+}
+
+@media (max-height: 760px) {
+    .sidebar {
+        padding-top: 17px;
+        padding-bottom: 17px;
+    }
+
+    .logo {
+        padding-bottom: 19px;
+    }
+
+    .nav-group-links .nav-link {
+        min-height: 36px;
+        padding-top: 7px;
+        padding-bottom: 7px;
+    }
+
+    .sidebar-footer {
+        padding-top: 14px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .nav-group-chevron {
+        transition: none;
+    }
+}
