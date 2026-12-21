@@ -452,12 +452,78 @@ function renderAcademicPeriods() {
     const select = document.getElementById("academic-period-type");
     const summary = document.getElementById("academic-period-summary");
     if (!select) return;
+
     const type = academicPeriods[0]?.period_type || select.value || "semester";
     select.value = type;
     renderAcademicPeriodFields(type, academicPeriods);
+
+    const periods = [...academicPeriods].sort((a, b) =>
+        String(a.start_date).localeCompare(String(b.start_date))
+    );
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const parseDate = value => {
+        if (!value) return null;
+        const parts = value.split("-").map(Number);
+        if (parts.length !== 3 || parts.some(Number.isNaN)) return null;
+        return new Date(parts[0], parts[1] - 1, parts[2]);
+    };
+    const current = periods.find(period => {
+        const start = parseDate(period.start_date);
+        const end = parseDate(period.end_date);
+        return start && end && today >= start && today <= end;
+    });
+    const first = periods.length ? parseDate(periods[0].start_date) : null;
+    const last = periods.length ? parseDate(periods[periods.length - 1].end_date) : null;
+    let progress = null;
+    if (first && last && last >= first) {
+        const total = Math.max(1, last - first);
+        progress = Math.max(0, Math.min(100, Math.round(((today - first) / total) * 100)));
+    }
+
+    const setText = (id, value) => {
+        const node = document.getElementById(id);
+        if (node) node.textContent = value;
+    };
+    setText("academic-period-count", periods.length);
+    setText("academic-current-period", current?.period_name || (periods.length ? "Between periods" : "Not set"));
+    setText("academic-current-dates", current
+        ? formatDate(current.start_date) + " – " + formatDate(current.end_date)
+        : periods.length ? "No period is active today" : "Add dates to get started");
+    setText("academic-year-progress", progress === null ? "—" : progress + "%");
+    setText("academic-year-progress-detail", progress === null
+        ? "Based on your configured dates"
+        : today < first ? "Your academic year has not started"
+        : today > last ? "Your configured academic year has ended"
+        : "Progress across your configured date range");
+
+    const timeline = document.getElementById("academic-period-timeline");
+    if (timeline) {
+        timeline.innerHTML = periods.length ? periods.map((period, index) => {
+            const start = parseDate(period.start_date);
+            const end = parseDate(period.end_date);
+            const state = !start || !end ? "upcoming"
+                : today < start ? "upcoming"
+                : today > end ? "completed" : "current";
+            const stateLabel = state === "current" ? "In progress"
+                : state === "completed" ? "Completed" : "Upcoming";
+            const duration = start && end
+                ? Math.max(1, Math.round((end - start) / 86400000) + 1)
+                : 0;
+            return `<article class="academic-timeline-period is-${state}">
+                <div class="academic-timeline-rail"><span>${index + 1}</span></div>
+                <div class="academic-timeline-copy">
+                    <div class="academic-timeline-top"><strong>${escapeHTML(period.period_name)}</strong><span class="academic-timeline-status">${stateLabel}</span></div>
+                    <p>${escapeHTML(formatDate(period.start_date))} – ${escapeHTML(formatDate(period.end_date))}</p>
+                    <small>${duration ? duration + " days" : "Dates not available"}</small>
+                </div>
+            </article>`;
+        }).join("") : `<div class="academic-timeline-empty"><span>▣</span><strong>Your academic timeline is waiting</strong><p>Choose your academic structure and add the start and end dates above. Your periods will appear here.</p></div>`;
+    }
     if (summary) {
-        summary.textContent = academicPeriods.length
-            ? academicPeriods.map(period => period.period_name + ": " + formatDate(period.start_date) + " – " + formatDate(period.end_date)).join(" · ")
+        summary.textContent = periods.length
+            ? periods.length + " period" + (periods.length === 1 ? "" : "s") + " configured · " +
+              periods.map(period => period.period_name + ": " + formatDate(period.start_date) + " – " + formatDate(period.end_date)).join(" · ")
             : "Your academic periods have not been configured yet.";
     }
 }
