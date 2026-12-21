@@ -1402,6 +1402,15 @@
                                 <option value="student_to_external">One-way: Student Hub → Google</option>
                                 <option value="external_to_student">One-way: Google → Student Hub</option>
                             </select>
+                            <div class="calendar-export-categories" data-export-category-provider="google">
+                                <span class="calendar-export-categories-title">Export these activities</span>
+                                <label><input type="checkbox" data-export-category="personal" checked> Personal events</label>
+                                <label><input type="checkbox" data-export-category="timetable" checked> Classes</label>
+                                <label><input type="checkbox" data-export-category="exams" checked> Exams</label>
+                                <label><input type="checkbox" data-export-category="assignments" checked> Assignments</label>
+                                <label><input type="checkbox" data-export-category="study_sessions" checked> Study sessions</label>
+                            </div>
+
                             <button type="button" id="google-calendar-connect" class="secondary-button">Connect Google</button>
                             <button type="button" data-sync-provider="google" class="secondary-button">Sync now</button>
                         </div>
@@ -1413,6 +1422,15 @@
                                 <option value="student_to_external">One-way: Student Hub → Outlook</option>
                                 <option value="external_to_student">One-way: Outlook → Student Hub</option>
                             </select>
+                            <div class="calendar-export-categories" data-export-category-provider="outlook">
+                                <span class="calendar-export-categories-title">Export these activities</span>
+                                <label><input type="checkbox" data-export-category="personal" checked> Personal events</label>
+                                <label><input type="checkbox" data-export-category="timetable" checked> Classes</label>
+                                <label><input type="checkbox" data-export-category="exams" checked> Exams</label>
+                                <label><input type="checkbox" data-export-category="assignments" checked> Assignments</label>
+                                <label><input type="checkbox" data-export-category="study_sessions" checked> Study sessions</label>
+                            </div>
+
                             <button type="button" id="outlook-calendar-connect" class="secondary-button">Connect Outlook</button>
                             <button type="button" data-sync-provider="outlook" class="secondary-button">Sync now</button>
                         </div>
