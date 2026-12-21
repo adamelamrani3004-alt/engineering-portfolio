@@ -975,8 +975,15 @@
                     <p>Keep track of everyday tasks, small steps and things you need to get done.</p>
                 </div>
 
-                <div class="todo-toolbar">
-                    <p><span id="todo-count">0</span> tasks</p>
+                <div class="todo-overview">
+                    <article class="todo-stat"><span class="todo-stat-icon">☑</span><div><small>Total tasks</small><strong id="todo-total-stat">0</strong><span>Tasks in your list</span></div></article>
+                    <article class="todo-stat is-warning"><span class="todo-stat-icon">◷</span><div><small>Pending</small><strong id="todo-pending-stat">0</strong><span>Still to complete</span></div></article>
+                    <article class="todo-stat is-danger"><span class="todo-stat-icon">!</span><div><small>Overdue</small><strong id="todo-overdue-stat">0</strong><span>Need attention</span></div></article>
+                    <article class="todo-stat is-success"><span class="todo-stat-icon">✓</span><div><small>Completed</small><strong id="todo-completed-stat">0</strong><span>Tasks finished</span></div></article>
+                </div>
+                <div class="todo-progress-panel"><div><strong>Overall progress</strong><span id="todo-progress-label">0% complete</span></div><div class="todo-progress-track"><span id="todo-progress-bar"></span></div></div>
+                <div class="todo-toolbar todo-toolbar-enhanced">
+                    <div><p><strong id="todo-count">0</strong> tasks</p><small id="todo-results-summary">Your next steps, all in one place.</small></div>
                     <button type="button" id="add-todo-button" class="primary-button">+ Add Task</button>
                 </div>
 
@@ -1005,9 +1012,15 @@
                     <button type="submit" id="save-todo-button" class="primary-button">Save Task</button>
                 </form>
 
+                <div class="todo-browse-toolbar">
+                    <label class="todo-search" for="todo-search"><span aria-hidden="true">⌕</span><input type="search" id="todo-search" placeholder="Search tasks or descriptions..." autocomplete="off"></label>
+                    <label class="todo-sort" for="todo-sort"><span>Sort by</span><select id="todo-sort"><option value="deadline">Nearest deadline</option><option value="recent">Recently added</option><option value="name">Task name</option><option value="oldest">Oldest deadline</option></select></label>
+                </div>
                 <div class="todo-filters" role="group" aria-label="Filter tasks">
                     <button type="button" class="todo-filter active" data-filter="all" aria-pressed="true">All</button>
                     <button type="button" class="todo-filter" data-filter="pending" aria-pressed="false">Pending</button>
+                    <button type="button" class="todo-filter" data-filter="overdue" aria-pressed="false">Overdue</button>
+                    <button type="button" class="todo-filter" data-filter="today" aria-pressed="false">Due today</button>
                     <button type="button" class="todo-filter" data-filter="completed" aria-pressed="false">Completed</button>
                 </div>
 
