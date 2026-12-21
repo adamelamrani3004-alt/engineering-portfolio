@@ -473,21 +473,29 @@
                 </div>
 
                 <div class="course-toolbar">
-
-                    <div>
-                        <p class="course-total">
-                            <span id="course-list-count">0</span> courses
-                        </p>
+                    <div class="course-toolbar-summary">
+                        <p class="course-total"><span id="course-list-count">0</span> courses</p>
+                        <p class="course-filter-summary" id="course-filter-summary">Your current academic courses.</p>
                     </div>
-
-                    <button
-                        type="button"
-                        id="add-course-button"
-                        class="primary-button"
-                    >
-                        + Add Course
-                    </button>
-
+                    <button type="button" id="add-course-button" class="primary-button">+ Add Course</button>
+                </div>
+                <div class="course-browse-toolbar" aria-label="Course search and filters">
+                    <label class="course-search-field" for="course-search">
+                        <span aria-hidden="true">⌕</span>
+                        <input type="search" id="course-search" placeholder="Search by course, subject, code or instructor..." autocomplete="off">
+                    </label>
+                    <label class="course-filter-field" for="course-period-filter">
+                        <span>Academic period</span>
+                        <select id="course-period-filter"><option value="all">All periods</option></select>
+                    </label>
+                    <label class="course-filter-field" for="course-sort">
+                        <span>Sort by</span>
+                        <select id="course-sort">
+                            <option value="recent">Recently added</option>
+                            <option value="name">Course name</option>
+                            <option value="credits">Credits: high to low</option>
+                        </select>
+                    </label>
                 </div>
 
                 <div id="course-message" class="form-message" role="status"></div>
