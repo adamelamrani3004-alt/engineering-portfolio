@@ -165,6 +165,67 @@ function displayCurrentDate() {
 // DASHBOARD STATISTICS
 // ==========================================
 
+function renderDashboardMomentum() {
+    const setText = (id, value) => {
+        const element = document.getElementById(id);
+        if (element) element.textContent = value;
+    };
+    const setBar = (id, value) => {
+        const element = document.getElementById(id);
+        if (element) element.style.width = Math.max(0, Math.min(100, value)) + "%";
+    };
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const weekStart = new Date(today);
+    weekStart.setDate(today.getDate() - ((today.getDay() + 6) % 7));
+    const weekEnd = new Date(weekStart);
+    weekEnd.setDate(weekStart.getDate() + 7);
+    const inThisWeek = value => {
+        if (!value) return false;
+        const date = new Date(value + (String(value).length === 10 ? "T00:00:00" : ""));
+        return Number.isFinite(date.getTime()) && date >= weekStart && date < weekEnd;
+    };
+
+    const sessions = (studySessions || []).filter(session =>
+        session.is_completed === true && inThisWeek(session.study_date)
+    );
+    const minutes = sessions.reduce((total, session) => {
+        const duration = Number(session.duration_minutes);
+        if (Number.isFinite(duration) && duration > 0) return total + duration;
+        if (!session.start_time || !session.end_time) return total;
+        const start = session.start_time.split(":").map(Number);
+        const end = session.end_time.split(":").map(Number);
+        const difference = end[0] * 60 + end[1] - start[0] * 60 - start[1];
+        return total + Math.max(0, difference);
+    }, 0);
+    const studyGoal = 10 * 60;
+    const studyHours = minutes / 60;
+    setText("dashboard-week-sessions", sessions.length);
+    setText("dashboard-week-study-detail",
+        (Number.isInteger(studyHours) ? studyHours : studyHours.toFixed(1)) +
+        " study hours completed · 10h reference goal");
+    setBar("dashboard-week-study-bar", minutes / studyGoal * 100);
+
+    const assignments = studentData.assignments || [];
+    const completedAssignments = assignments.filter(item => item.completed === true).length;
+    const assignmentRate = assignments.length
+        ? Math.round(completedAssignments / assignments.length * 100) : 0;
+    setText("dashboard-week-assignments", assignments.length ? assignmentRate + "%" : "—");
+    setText("dashboard-week-assignments-detail", assignments.length
+        ? completedAssignments + " of " + assignments.length + " assignments completed"
+        : "Add assignments to track progress");
+    setBar("dashboard-week-assignments-bar", assignmentRate);
+
+    const tasks = todoItems || [];
+    const completedTasks = tasks.filter(item => item.is_completed === true).length;
+    const taskRate = tasks.length ? Math.round(completedTasks / tasks.length * 100) : 0;
+    setText("dashboard-week-tasks", tasks.length ? taskRate + "%" : "—");
+    setText("dashboard-week-tasks-detail", tasks.length
+        ? completedTasks + " of " + tasks.length + " personal tasks completed"
+        : "Add tasks to track progress");
+    setBar("dashboard-week-tasks-bar", taskRate);
+}
+
 function updateStatistics() {
     const coursesCount = document.getElementById("courses-count");
     const assignmentsCount = document.getElementById("assignments-count");
@@ -5677,6 +5738,7 @@ async function initializeDashboard() {
     displayCurrentDate();
 
     updateStatistics();
+    renderDashboardMomentum();
 
     // Refresh deadline status every minute so assignments become overdue
     // as soon as their exact due date and time is reached.
@@ -5728,6 +5790,7 @@ async function initializeDashboard() {
     populateFeatureCourseSelects();
     renderGrades();
     renderAnalytics();
+    renderDashboardMomentum();
     updateStatistics();
     await renderCalendar();
 }
