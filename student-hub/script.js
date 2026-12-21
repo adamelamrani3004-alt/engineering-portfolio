@@ -262,7 +262,6 @@ function updateStatistics() {
     const pendingAssignments = (studentData.assignments || []).filter(
         assignment => assignment.completed !== true
     );
-    const nowTimestamp = Date.now();
     const overdueAssignments = pendingAssignments.filter(assignment => {
         if (!assignment.due_date) return false;
         const dueKey = String(assignment.due_date).slice(0, 10);
