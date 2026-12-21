@@ -5951,6 +5951,24 @@ function initializeStudentHubNavigation() {
         }
     });
 
+    function updateSidebarActiveState() {
+        const current = (window.location.hash || "#dashboard").slice(1);
+        const normalized = current === "assignments-management" ? "assignments" : current;
+        navLinks.forEach(link => {
+            const isActive = link.getAttribute("href") === "#" + normalized;
+            link.classList.toggle("active", isActive);
+            if (isActive) link.setAttribute("aria-current", "page");
+            else link.removeAttribute("aria-current");
+            const group = link.closest(".nav-group");
+            if (group) group.classList.toggle("has-active-link", isActive);
+        });
+        const activeLink = navLinks.find(link => link.classList.contains("active"));
+        if (activeLink) {
+            const group = activeLink.closest(".nav-group");
+            if (group) setGroupExpanded(group, true, false);
+        }
+    }
+
     navLinks.forEach(link => link.addEventListener("click", () => {
         closeMobileNavigation();
         if (searchInput?.value) {
@@ -5971,8 +5989,12 @@ function initializeStudentHubNavigation() {
         });
     });
 
-    window.addEventListener("hashchange", renderStudentHubPage);
+    window.addEventListener("hashchange", () => {
+        updateSidebarActiveState();
+        renderStudentHubPage();
+    });
     filterNavigation();
+    updateSidebarActiveState();
     renderStudentHubPage();
 }
 
