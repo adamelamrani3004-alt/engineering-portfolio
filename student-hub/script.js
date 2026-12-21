@@ -5928,6 +5928,117 @@ function initializeStudentHubNavigation() {
     navLinks.forEach(link => link.setAttribute("aria-label", link.textContent.trim().replace(/\\s+/g, " ")));
     const searchInput = document.getElementById("nav-search");
     const searchCount = document.getElementById("nav-search-count");
+    const noResults = document.getElementById("nav-search-empty");
+
+    // Let students choose which destinations appear in the main navigation.
+    let hiddenSectionIds = [];
+    try {
+        const storedHidden = JSON.parse(localStorage.getItem("studentHubHiddenSections") || "[]");
+        if (Array.isArray(storedHidden)) hiddenSectionIds = [...new Set(storedHidden)].filter(id =>
+            typeof id === "string" && navLinks.some(link => link.getAttribute("href") === "#" + id)
+        );
+    } catch (error) {
+        console.warn("Could not restore navigation visibility settings:", error);
+    }
+
+    const customizeDetails = document.createElement("details");
+    customizeDetails.className = "nav-customize";
+    customizeDetails.id = "nav-customize";
+    const customizeSummary = document.createElement("summary");
+    customizeSummary.innerHTML = '<span aria-hidden="true">☷</span><span>Customize navigation</span><span class="nav-customize-chevron" aria-hidden="true">⌄</span>';
+    const customizeBody = document.createElement("div");
+    customizeBody.className = "nav-customize-body";
+    const customizeIntro = document.createElement("p");
+    customizeIntro.className = "nav-customize-intro";
+    customizeIntro.textContent = "Choose which sections appear in your main menu. Pinned and recent shortcuts stay available.";
+    const customizeActions = document.createElement("div");
+    customizeActions.className = "nav-customize-actions";
+    const showAllButton = document.createElement("button");
+    showAllButton.type = "button";
+    showAllButton.textContent = "Show all";
+    const hideAllButton = document.createElement("button");
+    hideAllButton.type = "button";
+    hideAllButton.textContent = "Hide optional";
+    customizeActions.append(showAllButton, hideAllButton);
+    customizeBody.append(customizeIntro, customizeActions);
+
+    const customizeGroups = document.createElement("div");
+    customizeGroups.className = "nav-customize-groups";
+    groups.forEach(group => {
+        const groupBox = document.createElement("fieldset");
+        groupBox.className = "nav-customize-group";
+        const legend = document.createElement("legend");
+        legend.textContent = group.querySelector(".nav-group-toggle")?.textContent.trim() || "Sections";
+        groupBox.appendChild(legend);
+        group.querySelectorAll(".nav-link").forEach(link => {
+            const id = link.getAttribute("href").slice(1);
+            const label = document.createElement("label");
+            label.className = "nav-customize-option";
+            const checkbox = document.createElement("input");
+            checkbox.type = "checkbox";
+            checkbox.value = id;
+            checkbox.checked = !hiddenSectionIds.includes(id);
+            checkbox.dataset.sectionId = id;
+            const textLabel = document.createElement("span");
+            textLabel.textContent = link.textContent.trim();
+            label.append(checkbox, textLabel);
+            groupBox.appendChild(label);
+        });
+        customizeGroups.appendChild(groupBox);
+    });
+    customizeBody.appendChild(customizeGroups);
+    customizeDetails.append(customizeSummary, customizeBody);
+    const searchWrapForCustomize = navigation.querySelector(".nav-search-wrap");
+    if (searchWrapForCustomize) searchWrapForCustomize.insertAdjacentElement("afterend", customizeDetails);
+
+    function applyNavigationVisibility() {
+        navLinks.forEach(link => {
+            const id = link.getAttribute("href").slice(1);
+            const wrapper = link.closest(".nav-item-with-pin") || link;
+            wrapper.hidden = hiddenSectionIds.includes(id);
+        });
+        customizeDetails.querySelectorAll("input[data-section-id]").forEach(input => {
+            input.checked = !hiddenSectionIds.includes(input.dataset.sectionId);
+        });
+        const hiddenCount = hiddenSectionIds.length;
+        customizeSummary.querySelector("span:nth-child(2)").textContent =
+            hiddenCount ? "Customize navigation · " + hiddenCount + " hidden" : "Customize navigation";
+        filterNavigation();
+    }
+
+    function saveNavigationVisibility() {
+        try {
+            localStorage.setItem("studentHubHiddenSections", JSON.stringify(hiddenSectionIds));
+        } catch (error) {
+            console.warn("Could not save navigation visibility settings:", error);
+        }
+    }
+
+    customizeDetails.addEventListener("change", event => {
+        const input = event.target.closest('input[type="checkbox"][data-section-id]');
+        if (!input) return;
+        const id = input.dataset.sectionId;
+        if (input.checked) hiddenSectionIds = hiddenSectionIds.filter(item => item !== id);
+        else hiddenSectionIds = [...hiddenSectionIds.filter(item => item !== id), id];
+        saveNavigationVisibility();
+        applyNavigationVisibility();
+    });
+
+    showAllButton.addEventListener("click", () => {
+        hiddenSectionIds = [];
+        saveNavigationVisibility();
+        applyNavigationVisibility();
+    });
+
+    hideAllButton.addEventListener("click", () => {
+        const current = (window.location.hash || "#dashboard").slice(1);
+        const activeId = current === "assignments-management" ? "assignments" : current;
+        hiddenSectionIds = navLinks.map(link => link.getAttribute("href").slice(1)).filter(id => id !== activeId);
+        saveNavigationVisibility();
+        applyNavigationVisibility();
+    });
+
+    applyNavigationVisibility();
 
     const pinnedSectionLimit = 6;
     let pinnedSectionIds = [];
@@ -6104,7 +6215,6 @@ function initializeStudentHubNavigation() {
         else window.location.hash = destination;
     });
     renderRecentSections();
-    const noResults = document.getElementById("nav-search-empty");
     let collapsedGroups = new Set();
     try {
         collapsedGroups = new Set(JSON.parse(localStorage.getItem("studentHubCollapsedNavGroups") || "[]"));
@@ -6146,8 +6256,17 @@ function initializeStudentHubNavigation() {
         let visibleCount = 0;
         groups.forEach(group => {
             const links = Array.from(group.querySelectorAll(".nav-link"));
-            const matching = links.filter(link => !query || link.textContent.toLocaleLowerCase().includes(query));
+            const available = links.filter(link => !hiddenSectionIds.includes(link.getAttribute("href").slice(1)));
+            const matching = available.filter(link => !query || link.textContent.toLocaleLowerCase().includes(query));
             links.forEach(link => { link.hidden = !matching.includes(link); });
+            available.forEach(link => {
+                const wrapper = link.closest(".nav-item-with-pin") || link;
+                wrapper.hidden = !matching.includes(link);
+            });
+            links.filter(link => hiddenSectionIds.includes(link.getAttribute("href").slice(1))).forEach(link => {
+                const wrapper = link.closest(".nav-item-with-pin") || link;
+                wrapper.hidden = true;
+            });
             const hasMatch = matching.length > 0;
             group.hidden = !hasMatch;
             if (query && hasMatch) setGroupExpanded(group, true, false);
@@ -6191,6 +6310,12 @@ function initializeStudentHubNavigation() {
         });
         const activeLink = navLinks.find(link => link.classList.contains("active"));
         if (activeLink) {
+            const activeId = activeLink.getAttribute("href").slice(1);
+            if (hiddenSectionIds.includes(activeId)) {
+                hiddenSectionIds = hiddenSectionIds.filter(id => id !== activeId);
+                saveNavigationVisibility();
+                applyNavigationVisibility();
+            }
             const group = activeLink.closest(".nav-group");
             if (group) setGroupExpanded(group, true, false);
         }
