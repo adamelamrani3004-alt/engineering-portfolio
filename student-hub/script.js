@@ -5205,7 +5205,12 @@ function renderAnalytics() {
     const cutoff = periodValue === "all" ? null : new Date(now.getTime() - Number(periodValue) * 86400000);
     const inPeriod = value => {
         if (!cutoff || !value) return true;
-        const date = new Date(value);
+        // Study dates are calendar dates, not UTC instants. Parse date-only
+        // values at local noon to avoid shifting them into the previous day.
+        const valueText = String(value);
+        const date = /^\d{4}-\d{2}-\d{2}$/.test(valueText)
+            ? new Date(valueText + "T12:00:00")
+            : new Date(valueText);
         return Number.isFinite(date.getTime()) && date >= cutoff && date <= now;
     };
     const matchesCourse = item => courseValue === "all" || String(item.course_id || "") === String(courseValue);
@@ -5225,7 +5230,11 @@ function renderAnalytics() {
     const totalMinutes = sessions.reduce((sum, session) => sum + minutesFor(session), 0);
     const completedAssignments = assignments.filter(item => item.completed).length;
     const pendingAssignments = assignments.filter(item => !item.completed);
-    const overdueAssignments = pendingAssignments.filter(item => item.due_date && new Date(item.due_date).getTime() <= now.getTime());
+    const todayKey = localDateKey(now);
+    const overdueAssignments = pendingAssignments.filter(item => {
+        const dueKey = item.due_date ? String(item.due_date).slice(0, 10) : "";
+        return dateKeyToDayNumber(dueKey) !== null && dueKey < todayKey;
+    });
     const upcomingExams = exams.filter(item => item.exam_date && new Date(item.exam_date) >= now);
     const activeProjects = projects.filter(item => item.status !== "completed");
     const courseGrades = courses.filter(matchesCourse).map(course => {
