@@ -914,9 +914,20 @@
                     <p>Keep your most important academic goals visible and on track.</p>
                 </div>
 
-                <div class="priority-toolbar">
-                    <p><span id="priority-count">0</span> priorities</p>
+                <div class="priority-overview">
+                    <article class="priority-stat"><span class="priority-stat-icon">★</span><div><small>Total goals</small><strong id="priority-total-stat">0</strong><span>All priorities</span></div></article>
+                    <article class="priority-stat is-danger"><span class="priority-stat-icon">!</span><div><small>High priority</small><strong id="priority-high-stat">0</strong><span>Need focused attention</span></div></article>
+                    <article class="priority-stat is-warning"><span class="priority-stat-icon">◷</span><div><small>Due soon</small><strong id="priority-soon-stat">0</strong><span>Next seven days</span></div></article>
+                    <article class="priority-stat is-success"><span class="priority-stat-icon">✓</span><div><small>Completed</small><strong id="priority-completed-stat">0</strong><span>Goals achieved</span></div></article>
+                </div>
+                <div class="priority-toolbar priority-toolbar-enhanced">
+                    <div><p><strong id="priority-count">0</strong> priorities</p><small id="priority-results-summary">Your goals, ordered by importance.</small></div>
                     <button type="button" id="add-priority-button" class="primary-button">+ Add Priority</button>
+                </div>
+                <div class="priority-browse-toolbar">
+                    <label class="priority-search" for="priority-search"><span aria-hidden="true">⌕</span><input type="search" id="priority-search" placeholder="Search your goals..." autocomplete="off"></label>
+                    <label class="priority-filter" for="priority-filter"><span>Show</span><select id="priority-filter"><option value="all">All priorities</option><option value="active">Active</option><option value="completed">Completed</option><option value="overdue">Overdue</option><option value="soon">Due soon</option><option value="high">High priority</option><option value="medium">Medium priority</option><option value="low">Low priority</option></select></label>
+                    <label class="priority-filter" for="priority-sort"><span>Sort by</span><select id="priority-sort"><option value="importance">Importance</option><option value="deadline">Nearest deadline</option><option value="recent">Recently added</option><option value="name">Goal name</option></select></label>
                 </div>
 
                 <div id="priority-message" class="form-message" role="status"></div>
