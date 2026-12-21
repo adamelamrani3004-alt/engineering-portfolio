@@ -9,16 +9,16 @@ interface Ai {
   run(
     model: string,
     input: {
-      messages: Array<{ role: "system" | "user"; content: string }>;
+      messages: Array<{ role: "system" | "user" | "assistant"; content: string }>;
       max_tokens?: number;
       temperature?: number;
     }
   ): Promise<{ response?: string; [key: string]: unknown }>;
 }
 
-const MODEL = "@cf/meta/llama-3.1-8b-instruct";
+const MODEL = "@cf/google/gemma-4-26b-a4b-it";
 const MAX_MESSAGE_LENGTH = 2000;
-const MAX_CONTEXT_LENGTH = 7000;
+const MAX_CONTEXT_LENGTH = 7000;\nconst MAX_HISTORY_MESSAGES = 12;\nconst MAX_HISTORY_LENGTH = 12000;
 
 function json(data: unknown, status: number, origin: string): Response {
   return new Response(JSON.stringify(data), {
@@ -94,18 +94,41 @@ export default {
       return json({ error: "An authenticated student account is required." }, 403, allowedOrigin);
     }
 
-    let body: { message?: unknown; context?: unknown };
+    let body: { message?: unknown; messages?: unknown; context?: unknown };
     try {
       body = await request.json();
     } catch {
       return json({ error: "The request body must be valid JSON." }, 400, allowedOrigin);
     }
 
-    if (typeof body.message !== "string" || !body.message.trim()) {
+    let history: Array<{ role: "user" | "assistant"; content: string }> = [];
+    if (Array.isArray(body.messages)) {
+      if (body.messages.length < 1 || body.messages.length > MAX_HISTORY_MESSAGES) {
+        return json({ error: "The conversation history is invalid or too long." }, 400, allowedOrigin);
+      }
+      let historyLength = 0;
+      for (const item of body.messages) {
+        if (!item || typeof item !== "object" || !("role" in item) || !("content" in item)) {
+          return json({ error: "A conversation message is invalid." }, 400, allowedOrigin);
+        }
+        const role = (item as { role?: unknown }).role;
+        const content = (item as { content?: unknown }).content;
+        if ((role !== "user" && role !== "assistant") || typeof content !== "string" || !content.trim() || content.length > MAX_MESSAGE_LENGTH) {
+          return json({ error: "A conversation message has an invalid role or content." }, 400, allowedOrigin);
+        }
+        historyLength += content.length;
+        history.push({ role, content: content.trim() });
+      }
+      if (historyLength > MAX_HISTORY_LENGTH || history[history.length - 1]?.role !== "user") {
+        return json({ error: "The conversation history exceeds the allowed size or does not end with a student message." }, 413, allowedOrigin);
+      }
+    } else if (typeof body.message === "string" && body.message.trim()) {
+      if (body.message.length > MAX_MESSAGE_LENGTH) {
+        return json({ error: "Your message is too long. Please keep it under 2,000 characters." }, 413, allowedOrigin);
+      }
+      history = [{ role: "user", content: body.message.trim() }];
+    } else {
       return json({ error: "Enter a question before sending." }, 400, allowedOrigin);
-    }
-    if (body.message.length > MAX_MESSAGE_LENGTH) {
-      return json({ error: "Your message is too long. Please keep it under 2,000 characters." }, 413, allowedOrigin);
     }
 
     // Context is optional and only included when the signed-in student explicitly
@@ -141,9 +164,9 @@ export default {
       const result = await env.AI.run(MODEL, {
         messages: [
           { role: "system", content: systemPrompt },
-          { role: "user", content: userPrompt }
+          ...history
         ],
-        max_tokens: 700,
+        max_tokens: 900,
         temperature: 0.3
       });
 
