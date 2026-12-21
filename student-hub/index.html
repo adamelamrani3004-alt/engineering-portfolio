@@ -778,9 +778,24 @@
                     <h2>Exams</h2>
                     <p>Keep important exam dates, locations and revision details organized.</p>
                 </div>
-                <div class="exam-toolbar">
-                    <p><span id="exam-list-count">0</span> exams</p>
+                <div class="exam-toolbar exam-toolbar-enhanced">
+                    <div>
+                        <p class="exam-total"><strong id="exam-list-count">0</strong> exams</p>
+                        <p id="exam-filter-summary" class="exam-filter-summary">Your exam schedule at a glance.</p>
+                    </div>
                     <button type="button" id="add-exam-button" class="primary-button">+ Add Exam</button>
+                </div>
+                <div class="exam-overview" aria-label="Exam overview">
+                    <article class="exam-stat-card"><span class="exam-stat-icon">◷</span><div><small>Total exams</small><strong id="exam-stat-total">0</strong><span>All scheduled exams</span></div></article>
+                    <article class="exam-stat-card"><span class="exam-stat-icon">↗</span><div><small>Upcoming</small><strong id="exam-stat-upcoming">0</strong><span>Still to take</span></div></article>
+                    <article class="exam-stat-card is-warning"><span class="exam-stat-icon">!</span><div><small>Next 7 days</small><strong id="exam-stat-week">0</strong><span>Coming up soon</span></div></article>
+                    <article class="exam-stat-card is-muted"><span class="exam-stat-icon">✓</span><div><small>Completed dates</small><strong id="exam-stat-past">0</strong><span>Past exam dates</span></div></article>
+                </div>
+                <div class="exam-browse-toolbar" aria-label="Search and filter exams">
+                    <label class="exam-search-field" for="exam-search"><span aria-hidden="true">⌕</span><input type="search" id="exam-search" placeholder="Search exams, courses, locations or notes..." autocomplete="off"></label>
+                    <label class="exam-filter-field" for="exam-status-filter"><span>Show</span><select id="exam-status-filter"><option value="all">All exams</option><option value="upcoming">Upcoming</option><option value="week">Next 7 days</option><option value="past">Past exams</option></select></label>
+                    <label class="exam-filter-field" for="exam-type-filter"><span>Exam type</span><select id="exam-type-filter"><option value="all">All types</option></select></label>
+                    <label class="exam-filter-field" for="exam-sort"><span>Sort by</span><select id="exam-sort"><option value="soonest">Soonest first</option><option value="latest">Latest first</option><option value="title">Exam name</option></select></label>
                 </div>
                 <div id="exam-message" class="form-message" role="status"></div>
                 <form id="exam-form" class="course-form" hidden>
