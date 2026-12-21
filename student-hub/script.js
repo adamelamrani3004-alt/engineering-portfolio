@@ -604,7 +604,7 @@ function renderAcademicPeriods() {
     setText("academic-period-count", periods.length);
     setText("academic-current-period", current?.period_name || (periods.length ? "Between periods" : "Not set"));
     setText("academic-current-dates", current
-        ? formatDate(current.start_date) + " – " + formatDate(current.end_date)
+        ? formatDateOnly(current.start_date) + " – " + formatDateOnly(current.end_date)
         : periods.length ? "No period is active today" : "Add dates to get started");
     setText("academic-year-progress", progress === null ? "—" : progress + "%");
     setText("academic-year-progress-detail", progress === null
@@ -630,7 +630,7 @@ function renderAcademicPeriods() {
                 <div class="academic-timeline-rail"><span>${index + 1}</span></div>
                 <div class="academic-timeline-copy">
                     <div class="academic-timeline-top"><strong>${escapeHTML(period.period_name)}</strong><span class="academic-timeline-status">${stateLabel}</span></div>
-                    <p>${escapeHTML(formatDate(period.start_date))} – ${escapeHTML(formatDate(period.end_date))}</p>
+                    <p>${escapeHTML(formatDateOnly(period.start_date))} – ${escapeHTML(formatDateOnly(period.end_date))}</p>
                     <small>${duration ? duration + " days" : "Dates not available"}</small>
                 </div>
             </article>`;
@@ -639,7 +639,7 @@ function renderAcademicPeriods() {
     if (summary) {
         summary.textContent = periods.length
             ? periods.length + " period" + (periods.length === 1 ? "" : "s") + " configured · " +
-              periods.map(period => period.period_name + ": " + formatDate(period.start_date) + " – " + formatDate(period.end_date)).join(" · ")
+              periods.map(period => period.period_name + ": " + formatDateOnly(period.start_date) + " – " + formatDateOnly(period.end_date)).join(" · ")
             : "Your academic periods have not been configured yet.";
     }
 }
@@ -1806,7 +1806,7 @@ function renderPriorities() {
         const due = item.due_date ? new Date(item.due_date + "T00:00:00") : null;
         const isOverdue = !completed && due && due < today;
         const isDueToday = !completed && due && due.getTime() === today.getTime();
-        const dueLabel = !due ? "No deadline set" : isOverdue ? "Overdue · " + formatDate(item.due_date) : isDueToday ? "Due today" : "Deadline · " + formatDate(item.due_date);
+        const dueLabel = !due ? "No deadline set" : isOverdue ? "Overdue · " + formatDateOnly(item.due_date) : isDueToday ? "Due today" : "Deadline · " + formatDateOnly(item.due_date);
         return '<article class="priority-card priority-card-enhanced ' + (completed ? "is-completed" : "") + ' ' + (isOverdue ? "is-overdue" : "") + '">' +
             '<div class="priority-card-main"><div class="priority-card-title"><h3>' + escapeHTML(item.title) + '</h3><span class="priority-level ' + level.toLowerCase() + '">' + level + '</span>' +
             (completed ? '<span class="priority-completed-label">Completed</span>' : isOverdue ? '<span class="priority-overdue-label">Overdue</span>' : isDueToday ? '<span class="priority-due-today">Due today</span>' : '') +
@@ -1864,9 +1864,9 @@ function renderDashboardPriorities() {
         ordered.slice(0, 5).map(item => {
             const isOverdue = Boolean(item.due_date && item.due_date < todayKey);
             const isToday = item.due_date === todayKey;
-            const dueLabel = isOverdue ? "Overdue · " + formatDate(item.due_date)
+            const dueLabel = isOverdue ? "Overdue · " + formatDateOnly(item.due_date)
                 : isToday ? "Due today"
-                : item.due_date ? "Due " + formatDate(item.due_date) : "No deadline";
+                : item.due_date ? "Due " + formatDateOnly(item.due_date) : "No deadline";
             const level = ["High", "Medium", "Low"].includes(item.priority_level) ? item.priority_level : "Normal";
             const status = isOverdue ? "overdue" : isToday ? "due-today" : level.toLowerCase();
             return '<article class="dashboard-priority-item dashboard-action-row ' + status + '">' +
@@ -2119,7 +2119,7 @@ function renderTodoTasks() {
         const isToday = !done && due && due.getTime() === today.getTime();
         const status = done ? "Completed" : isOverdue ? "Overdue" : isToday ? "Due today" : "Pending";
         const statusClass = done ? "completed" : isOverdue ? "overdue" : isToday ? "today" : "pending";
-        const deadline = !due ? "No due date" : isOverdue ? "Overdue · " + formatDate(item.due_date) : isToday ? "Due today" : "Due " + formatDate(item.due_date);
+        const deadline = !due ? "No due date" : isOverdue ? "Overdue · " + formatDateOnly(item.due_date) : isToday ? "Due today" : "Due " + formatDateOnly(item.due_date);
         return '<article class="todo-card todo-card-enhanced ' + (done ? "is-completed" : "") + ' ' + (isOverdue ? "is-overdue" : "") + '">' +
             '<div class="todo-card-main"><div class="todo-card-title"><h3>' + escapeHTML(item.title) + '</h3><span class="todo-status ' + statusClass + '">' + status + '</span></div>' +
             (item.description ? '<p class="todo-description">' + escapeHTML(item.description) + '</p>' : '') +
@@ -2162,9 +2162,9 @@ function renderDashboardTodos() {
         visible.map(item => {
             const isOverdue = Boolean(item.due_date && item.due_date < todayKey);
             const isToday = item.due_date === todayKey;
-            const dueLabel = isOverdue ? "Overdue · " + formatDate(item.due_date)
+            const dueLabel = isOverdue ? "Overdue · " + formatDateOnly(item.due_date)
                 : isToday ? "Due today"
-                : item.due_date ? "Due " + formatDate(item.due_date) : "No due date";
+                : item.due_date ? "Due " + formatDateOnly(item.due_date) : "No due date";
             return '<div class="dashboard-todo-item ' + (isOverdue ? "overdue" : isToday ? "due-today" : "") + '">' +
                 '<span class="dashboard-todo-dot" aria-hidden="true"></span>' +
                 '<div class="dashboard-todo-content"><strong>' + escapeHTML(item.title) + '</strong><span>' + escapeHTML(dueLabel) + '</span></div>' +
@@ -2463,8 +2463,8 @@ function renderCoursePeriodOptions(selectedPeriodId = "") {
         academicPeriods.map(period =>
             '<option value="' + escapeHTML(period.id) + '">' +
             escapeHTML(period.period_name) + ' (' +
-            escapeHTML(formatDate(period.start_date)) + ' – ' +
-            escapeHTML(formatDate(period.end_date)) + ')</option>'
+            escapeHTML(formatDateOnly(period.start_date)) + ' – ' +
+            escapeHTML(formatDateOnly(period.end_date)) + ')</option>'
         ).join("");
 
     if (selectedPeriodId) select.value = String(selectedPeriodId);
@@ -5074,7 +5074,7 @@ function renderProjects(){
         const progress=getProjectTaskProgress(project.id)??Math.max(0,Math.min(100,Number(project.progress||0)));
         const courseName=project.course_id?(courseNames.get(String(project.course_id))||"Course"):"Personal project";
         const overdueTasks=tasks.filter(task=>!task.is_completed&&task.due_date&&new Date(task.due_date+"T00:00:00")<today).length;
-        const dueLabel=project.due_date?formatDate(project.due_date):"No target date";
+        const dueLabel=project.due_date?formatDateOnly(project.due_date):"No target date";
         return `
             <article class="project-card project-work-card" data-project-card="${escapeHTML(project.id)}">
                 <div class="project-card-top"><span class="project-status ${escapeHTML(project.status||"planned")}">${escapeHTML((project.status||"planned").replace("_"," "))}</span><span class="project-priority ${escapeHTML(project.priority||"medium")}">${escapeHTML(project.priority||"medium")} priority</span></div>
@@ -5091,7 +5091,7 @@ function renderProjects(){
                             const taskOverdue=!task.is_completed&&task.due_date&&new Date(task.due_date+"T00:00:00")<today;
                             return `<div class="project-task-row ${task.is_completed?"is-complete":""} ${taskOverdue?"is-overdue":""}">
                                 <label class="project-task-check"><input type="checkbox" data-project-task-toggle="${escapeHTML(task.id)}" ${task.is_completed?"checked":""}><span></span></label>
-                                <div class="project-task-copy"><strong>${escapeHTML(task.title)}</strong>${task.due_date?"<small>"+(taskOverdue?"Overdue · ":"Due ")+escapeHTML(formatDate(task.due_date))+"</small>":""}</div>
+                                <div class="project-task-copy"><strong>${escapeHTML(task.title)}</strong>${task.due_date?"<small>"+(taskOverdue?"Overdue · ":"Due ")+escapeHTML(formatDateOnly(task.due_date))+"</small>":""}</div>
                                 <button type="button" class="project-task-delete" data-project-task-delete="${escapeHTML(task.id)}" aria-label="Delete task">×</button>
                             </div>`;
                         }).join(""):'<p class="project-no-tasks">No tasks yet. Add one small action to get moving.</p>'}
@@ -5622,7 +5622,7 @@ function initializeStudyAssistant() {
         const upcoming = items.filter(item => item.days >= 0);
         const row = item => {
             const label = item.days < 0 ? Math.abs(item.days) + " day(s) overdue" : item.days === 0 ? "Today" : item.days === 1 ? "Tomorrow" : "In " + item.days + " days";
-            return '<li><span class="assistant-deadline-kind">' + escapeHTML(item.kind) + '</span><div><strong>' + escapeHTML(item.title || "Untitled") + '</strong><small>' + escapeHTML(formatDate(item.date)) + '</small></div><em>' + escapeHTML(label) + '</em></li>';
+            return '<li><span class="assistant-deadline-kind">' + escapeHTML(item.kind) + '</span><div><strong>' + escapeHTML(item.title || "Untitled") + '</strong><small>' + escapeHTML(formatDateTime(item.date)) + '</small></div><em>' + escapeHTML(label) + '</em></li>';
         };
         const markup = (overdue.length ? '<h4 class="assistant-list-heading">Needs attention</h4><ul class="assistant-deadline-list is-overdue">' + overdue.map(row).join("") + '</ul>' : '') +
             (upcoming.length ? '<h4 class="assistant-list-heading">Coming up</h4><ul class="assistant-deadline-list">' + upcoming.map(row).join("") + '</ul>' : '') +
