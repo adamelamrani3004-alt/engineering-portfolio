@@ -3541,7 +3541,11 @@ async function checkAcademicReminders() {
                 event_type:eventType,
                 event_id:eventId,
                 channel:"browser",
-                scheduled_for:now.toISOString(),
+                // Keep the reminder's scheduled timestamp stable for this
+                // user, event, reminder offset, and local calendar day. The
+                // database's unique index can then prevent duplicate sends
+                // from two tabs checking at the same time.
+                scheduled_for:new Date(localDateKey(today) + "T00:00:00Z").toISOString(),
                 sent_at:now.toISOString(),
                 status:"sent"
             });
