@@ -6191,3 +6191,86 @@ input:focus, select:focus, textarea:focus {
         transition: none;
     }
 }
+
+
+/* =========================================================
+   DASHBOARD — CONTENT-DRIVEN PANEL HEIGHTS
+   Each panel follows its own content; no forced equal heights.
+========================================================= */
+
+#dashboard .dashboard-grid {
+    align-items: start !important;
+    grid-auto-rows: min-content;
+}
+
+#dashboard .dashboard-grid > .dashboard-panel {
+    align-self: start !important;
+    height: fit-content !important;
+    min-height: 0 !important;
+    block-size: fit-content !important;
+    display: flex;
+    flex-direction: column;
+}
+
+#dashboard .dashboard-grid > .dashboard-panel > .panel-heading {
+    flex: 0 0 auto !important;
+    min-height: 0 !important;
+}
+
+#dashboard .dashboard-grid > .dashboard-panel > #today-schedule,
+#dashboard .dashboard-grid > .dashboard-panel > #upcoming-assignments,
+#dashboard .dashboard-grid > .dashboard-panel > #dashboard-priorities,
+#dashboard .dashboard-grid > .dashboard-panel > #dashboard-todos {
+    flex: 0 0 auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+}
+
+#dashboard .dashboard-grid > .dashboard-panel > #today-schedule.empty-state,
+#dashboard .dashboard-grid > .dashboard-panel > #upcoming-assignments.empty-state,
+#dashboard .dashboard-grid > .dashboard-panel > #dashboard-priorities.empty-state,
+#dashboard .dashboard-grid > .dashboard-panel > #dashboard-todos.empty-state {
+    min-height: 132px !important;
+}
+
+#dashboard .dashboard-grid > .dashboard-panel > #upcoming-assignments,
+#dashboard .dashboard-grid > .dashboard-panel > #dashboard-priorities,
+#dashboard .dashboard-grid > .dashboard-panel > #dashboard-todos,
+#dashboard .dashboard-grid > .dashboard-panel > #today-schedule {
+    flex-grow: 0 !important;
+}
+
+.quick-tools-section .tool-card-category {
+    font-size: .68rem;
+    line-height: 1.45;
+}
+
+.quick-tools-section .tool-card h3 {
+    font-size: 1.06rem;
+    line-height: 1.35;
+}
+
+.quick-tools-section .tool-card p {
+    font-size: .83rem;
+    line-height: 1.65;
+}
+
+.quick-tools-section .tool-card-action {
+    font-size: .81rem;
+    line-height: 1.45;
+}
+
+@media (max-width: 680px) {
+    #dashboard .dashboard-grid > .dashboard-panel {
+        width: 100%;
+        height: fit-content !important;
+    }
+
+    .quick-tools-section .tool-card h3 {
+        font-size: 1.02rem;
+    }
+
+    .quick-tools-section .tool-card p {
+        font-size: .81rem;
+    }
+}
