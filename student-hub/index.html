@@ -1179,6 +1179,12 @@
                     <h2>Notification Center</h2>
                     <p>Manage reminders for assignments and exams, and review your recent notification activity.</p>
                 </div>
+                <div class="notification-overview-grid">
+                    <article class="notification-overview-card"><span class="notification-overview-icon">◉</span><div><small>Browser reminders</small><strong id="notification-stat-browser">Checking</strong><p>Current delivery status</p></div></article>
+                    <article class="notification-overview-card"><span class="notification-overview-icon">✓</span><div><small>Sent reminders</small><strong id="notification-stat-sent">0</strong><p>In recent activity</p></div></article>
+                    <article class="notification-overview-card"><span class="notification-overview-icon">◷</span><div><small>Last 7 days</small><strong id="notification-stat-week">0</strong><p>Recent activity</p></div></article>
+                    <article class="notification-overview-card"><span class="notification-overview-icon">!</span><div><small>Failed reminders</small><strong id="notification-stat-failed">0</strong><p>Needs attention</p></div></article>
+                </div>
                 <div class="notification-status-banner">
                     <span class="notification-status-indicator" aria-hidden="true"></span>
                     <div><strong id="notification-status-title">Checking browser notification status…</strong><p id="notification-status-description">Your notification settings will appear here.</p></div>
@@ -1211,6 +1217,7 @@
                 <div class="notification-save-area notification-save-panel"><div><strong>Notification preferences</strong><p>Save your choices to apply them to future reminders.</p><p id="notification-message" class="form-message" role="status" aria-live="polite"></p></div><button type="button" id="save-notification-settings" class="primary-button">Save preferences</button></div>
                 <div class="settings-card notification-history notification-history-card">
                     <div class="notification-history-heading"><div class="settings-card-heading"><span class="notification-card-kicker">ACTIVITY</span><h3>Recent notifications</h3><p>Your latest reminder activity on this account.</p></div><button type="button" id="refresh-notification-history" class="secondary-button">Refresh</button></div>
+                    <div class="notification-history-tools"><div class="notification-history-filters" role="group" aria-label="Filter notification history"><button type="button" class="notification-history-filter active" data-notification-filter="all" aria-pressed="true">All</button><button type="button" class="notification-history-filter" data-notification-filter="sent" aria-pressed="false">Sent</button><button type="button" class="notification-history-filter" data-notification-filter="failed" aria-pressed="false">Failed</button><button type="button" class="notification-history-filter" data-notification-filter="pending" aria-pressed="false">Pending</button></div><span id="notification-history-count" class="notification-history-count">Latest activity</span></div>
                     <div id="notification-history-list" class="notification-history-list"><div class="empty-state"><span>♧</span><p>Your notification history will appear here.</p></div></div>
                 </div>
                 <p class="notification-limit-note">Browser reminders are checked while Student Hub is open. Closing the page or browser stops reminder checks; these are not background push notifications.</p>
