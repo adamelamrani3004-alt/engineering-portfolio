@@ -6274,3 +6274,35 @@ input:focus, select:focus, textarea:focus {
         font-size: .81rem;
     }
 }
+
+
+/* DASHBOARD MASONRY: each next card fills the shorter column. */
+@media (min-width: 681px) {
+  #dashboard .dashboard-grid {
+    display: block !important;
+    position: relative;
+    width: 100%;
+    gap: 0;
+  }
+  #dashboard .dashboard-grid > .dashboard-panel {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: calc(50% - 10px);
+    margin: 0;
+    transition: border-color .2s ease, box-shadow .2s ease, top .18s ease, left .18s ease;
+  }
+}
+@media (max-width: 680px) {
+  #dashboard .dashboard-grid {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 15px;
+  }
+  #dashboard .dashboard-grid > .dashboard-panel {
+    position: relative;
+    inset: auto;
+    width: 100%;
+    margin: 0;
+  }
+}
