@@ -146,12 +146,25 @@
 
         .forgot-password {
             display: block;
-            text-align: right;
+            width: 100%;
+            padding: 0;
+            border: 0;
+            background: transparent;
             color: #65c9a5;
+            font: inherit;
             font-size: 13px;
+            text-align: right;
             margin-top: -8px;
             margin-bottom: 18px;
             cursor: pointer;
+        }
+
+        .forgot-password:focus-visible,
+        .auth-tab:focus-visible,
+        .auth-button:focus-visible,
+        .google-button:focus-visible {
+            outline: 2px solid #83e2bd;
+            outline-offset: 3px;
         }
 
         .auth-message {
