@@ -6306,3 +6306,48 @@ input:focus, select:focus, textarea:focus {
     margin: 0;
   }
 }
+
+
+/* QUICK ACCESS — center category badges within each card */
+.quick-tools-section .tool-card {
+    align-items: center !important;
+    text-align: center !important;
+}
+
+.quick-tools-section .tool-card-category {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    align-self: center !important;
+    width: fit-content !important;
+    max-width: 100%;
+    min-height: 25px;
+    margin: 0 auto 9px !important;
+    padding: 4px 11px;
+    border: 1px solid color-mix(in srgb, var(--primary) 18%, var(--border));
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--primary) 7%, var(--card-background));
+    line-height: 1.2;
+    text-align: center !important;
+    white-space: nowrap;
+}
+
+.quick-tools-section .tool-card h3,
+.quick-tools-section .tool-card p,
+.quick-tools-section .tool-card-action {
+    align-self: center;
+    text-align: center !important;
+}
+
+.quick-tools-section .tool-card-action {
+    justify-content: center;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+@media (max-width: 440px) {
+    .quick-tools-section .tool-card-category {
+        white-space: normal;
+        text-wrap: balance;
+    }
+}
