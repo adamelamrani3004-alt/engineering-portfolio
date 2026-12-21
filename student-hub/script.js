@@ -5609,6 +5609,179 @@ function initializeStudyAssistant() {
         setText("assistant-study-time", (weeklyMinutes / 60).toFixed(1) + "h");
     };
     refreshOverview();
+    window.refreshStudyAssistantOverview = refreshOverview;
+
+    document.getElementById("assistant-workload-button")?.addEventListener("click", () => {
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        const dayKey = date => {
+            if (!(date instanceof Date) || !Number.isFinite(date.getTime())) return "";
+            return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, "0"), String(date.getDate()).padStart(2, "0")].join("-");
+        };
+        const todayKey = dayKey(today);
+        const taskItems = [
+            ...(studentData.assignments || [])
+                .filter(item => item.completed !== true)
+                .map(item => ({ title: item.title || "Untitled assignment", kind: "Assignment", date: item.due_date || "", priority: "Medium" })),
+            ...(priorityItems || [])
+                .filter(item => item.is_completed !== true)
+                .map(item => ({ title: item.title || "Untitled priority", kind: "Personal priority", date: item.due_date || "", priority: item.priority_level || "Medium" }))
+        ];
+        const examItems = (studentData.exams || [])
+            .filter(item => item.exam_date)
+            .map(item => ({ title: item.title || "Untitled exam", kind: "Exam", date: item.exam_date }));
+        const datedTasks = taskItems
+            .map(item => ({ ...item, days: daysUntil(item.date) }))
+            .filter(item => item.days !== null);
+        const datedExams = examItems
+            .map(item => ({ ...item, days: daysUntil(item.date) }))
+            .filter(item => item.days !== null);
+        const overdue = datedTasks.filter(item => item.days < 0);
+        const dueSoon = [...datedTasks, ...datedExams]
+            .filter(item => item.days >= 0 && item.days <= 7)
+            .sort((a, b) => a.days - b.days);
+        const urgentTasks = datedTasks.filter(item => item.days >= 0 && item.days <= 3);
+        const nearExams = datedExams.filter(item => item.days >= 0 && item.days <= 7);
+        const deadlineGroups = new Map();
+        [...datedTasks, ...datedExams].filter(item => item.days >= 0 && item.days <= 7).forEach(item => {
+            const key = String(item.date).slice(0, 10);
+            deadlineGroups.set(key, (deadlineGroups.get(key) || 0) + 1);
+        });
+        const clusters = [...deadlineGroups.entries()]
+            .filter(([, count]) => count >= 2)
+            .sort((a, b) => a[0].localeCompare(b[0]));
+        const plannedSessions = (studySessions || []).filter(session => {
+            const date = dateOnly(session.study_date);
+            return session.is_completed !== true && date && date >= today && date <= new Date(today.getTime() + 7 * 86400000);
+        });
+        const missedSessions = (studySessions || []).filter(session => {
+            const date = dateOnly(session.study_date);
+            return session.is_completed !== true && date && date < today;
+        });
+        const weeklyClassCount = (studentData.timetable || []).length;
+        const weeklyClassMinutes = (studentData.timetable || []).reduce((sum, entry) =>
+            sum + (typeof getTimetableDurationMinutes === "function" ? getTimetableDurationMinutes(entry) : 0), 0);
+        const courseRisks = (studentData.courses || []).map(course => ({
+            name: course.name || "Unnamed course",
+            result: calculateCourseGrade((gradeEntries || []).filter(entry => String(entry.course_id) === String(course.id)))
+        })).filter(item => Number.isFinite(item.result?.average) && item.result.average < 60)
+          .sort((a, b) => a.result.average - b.result.average);
+
+        let pressure = "Manageable";
+        let pressureClass = "manageable";
+        if (overdue.length >= 3 || urgentTasks.length >= 4 || (nearExams.some(item => item.days <= 3) && urgentTasks.length >= 2)) {
+            pressure = "High";
+            pressureClass = "high";
+        } else if (overdue.length > 0 || urgentTasks.length >= 2 || nearExams.some(item => item.days <= 7) || clusters.length > 0) {
+            pressure = "Elevated";
+            pressureClass = "elevated";
+        } else if (dueSoon.length >= 4 || missedSessions.length >= 2) {
+            pressure = "Building";
+            pressureClass = "building";
+        }
+
+        const signals = [
+            { value: String(taskItems.length), label: "Open assignments & priorities" },
+            { value: String(overdue.length), label: "Overdue items" },
+            { value: String(dueSoon.length), label: "Deadlines in the next 7 days" },
+            { value: String(plannedSessions.length), label: "Study sessions planned this week" }
+        ];
+        const signalMarkup = signals.map(item =>
+            '<article class="assistant-workload-stat"><strong>' + escapeHTML(item.value) + '</strong><span>' + escapeHTML(item.label) + '</span></article>'
+        ).join("");
+
+        const insights = [];
+        if (overdue.length) {
+            insights.push({
+                level: "high",
+                title: overdue.length + " item" + (overdue.length === 1 ? " is" : "s are") + " overdue",
+                detail: "Review these first and decide whether each needs a new deadline or a smaller next action."
+            });
+        }
+        if (urgentTasks.length) {
+            insights.push({
+                level: urgentTasks.length >= 3 ? "high" : "attention",
+                title: urgentTasks.length + " assignment" + (urgentTasks.length === 1 ? "" : "s") + " or priority items due within 3 days",
+                detail: "Protect time for the nearest deadlines before adding optional work."
+            });
+        }
+        if (nearExams.length) {
+            insights.push({
+                level: "attention",
+                title: nearExams.length + " exam" + (nearExams.length === 1 ? "" : "s") + " coming up within 7 days",
+                detail: "Break revision into focused sessions and start with the topics you find hardest."
+            });
+        }
+        if (clusters.length) {
+            const busiest = clusters.sort((a, b) => b[1] - a[1])[0];
+            insights.push({
+                level: "attention",
+                title: "Several deadlines share " + formatDateOnly(busiest[0]),
+                detail: busiest[1] + " dated items fall on the same day. Try to complete part of that work earlier."
+            });
+        }
+        if (missedSessions.length) {
+            insights.push({
+                level: "attention",
+                title: missedSessions.length + " planned study session" + (missedSessions.length === 1 ? " needs" : "s need") + " review",
+                detail: "Reschedule only the sessions that still matter; do not overload the rest of your week to catch up."
+            });
+        }
+        if (!plannedSessions.length && taskItems.length) {
+            insights.push({
+                level: "neutral",
+                title: "No study sessions are planned for the next 7 days",
+                detail: "Add one realistic study block for your nearest deadline, then build from there."
+            });
+        }
+        if (courseRisks.length) {
+            insights.push({
+                level: "attention",
+                title: courseRisks.length + " course" + (courseRisks.length === 1 ? "" : "s") + " currently have recorded averages below 60%",
+                detail: courseRisks.slice(0, 3).map(item => item.name + " (" + item.result.average.toFixed(1) + "%)").join(", ") + ". Review the assessment breakdown before deciding where to focus."
+            });
+        }
+        if (!insights.length) {
+            insights.push({
+                level: "positive",
+                title: "No major workload pressure signals found",
+                detail: "Keep deadlines up to date and plan study sessions around your upcoming classes and assessments."
+            });
+        }
+
+        const nextActions = [];
+        if (overdue.length) nextActions.push("Choose the most important overdue item and define one small action you can finish today.");
+        if (urgentTasks.length || nearExams.length) nextActions.push("Reserve a focused study block for the nearest assignment or exam.");
+        if (!plannedSessions.length && taskItems.length) nextActions.push("Plan one realistic study session instead of filling every free hour.");
+        if (clusters.length) nextActions.push("Start one item from the busiest deadline day before that date arrives.");
+        if (!nextActions.length) nextActions.push("Review your next deadline and keep your current study rhythm consistent.");
+
+        const pressureDescription = {
+            high: "Several urgent signals are present. Reduce competing tasks and focus on the most time-sensitive work.",
+            elevated: "Your workload needs attention, but a few deliberate choices can keep it under control.",
+            building: "Some pressure is approaching. A little planning now can prevent a last-minute rush.",
+            manageable: "Your recorded workload currently shows no major pressure signals."
+        }[pressureClass];
+
+        const classHours = weeklyClassMinutes / 60;
+        const classLabel = weeklyClassMinutes
+            ? (Number.isInteger(classHours) ? classHours.toFixed(0) : classHours.toFixed(1)) + "h"
+            : "Not recorded";
+        const overview = '<div class="assistant-workload-heading ' + pressureClass + '">' +
+            '<div><span class="assistant-eyebrow">CURRENT WORKLOAD SIGNAL</span><strong>' + escapeHTML(pressure) + '</strong><p>' + escapeHTML(pressureDescription) + '</p></div>' +
+            '<span class="assistant-workload-badge">' + escapeHTML(pressure) + '</span></div>' +
+            '<div class="assistant-workload-grid">' + signalMarkup + '</div>' +
+            '<div class="assistant-workload-context"><span>WEEKLY TIMETABLE</span><strong>' + weeklyClassCount + ' class entries · ' + escapeHTML(classLabel) + ' scheduled</strong></div>';
+
+        const insightMarkup = '<div class="assistant-workload-insights">' + insights.map(item =>
+            '<article class="assistant-workload-insight ' + item.level + '"><span aria-hidden="true"></span><div><strong>' + escapeHTML(item.title) + '</strong><p>' + escapeHTML(item.detail) + '</p></div></article>'
+        ).join("") + '</div>';
+        const actionsMarkup = '<div class="assistant-next-step"><strong>Suggested next actions</strong><ol>' +
+            nextActions.map(item => '<li>' + escapeHTML(item) + '</li>').join("") +
+            '</ol></div>';
+        const coverage = '<p class="assistant-workload-disclaimer">This is a rule-based review of the records in your Student Hub, not a prediction of task difficulty or the hours each task will take. It does not change or send any of your data.</p>';
+        showReview("Your academic workload", overview + '<h4 class="assistant-list-heading">What needs your attention</h4>' + insightMarkup + actionsMarkup + coverage, pressure === "High" ? "HIGH PRESSURE" : pressure === "Elevated" ? "NEEDS ATTENTION" : "ANALYSIS READY");
+    });
 
     document.getElementById("assistant-plan-button")?.addEventListener("click", () => {
         const assignments = (studentData.assignments || []).filter(item => !item.completed).map(item => ({
@@ -6165,6 +6338,7 @@ async function initializeDashboard() {
         loadAcademicPeriods()
     ]);
 
+    window.refreshStudyAssistantOverview?.();
     populateAssignmentCourses();
     populateTimetableCourses();
     populateExamCourses();
