@@ -4081,12 +4081,8 @@ function populateStudyCourses() {
     if (!select) return;
     const selected = select.value;
     select.innerHTML = '<option value="">Personal study</option>' +
-        studentData.courses.map(course =>
-            `<option value="${escapeHTML(course.id)}">${escapeHTML(course.name)}</option>`
-        ).join("");
-    if (studentData.courses.some(course => String(course.id) === selected)) {
-        select.value = selected;
-    }
+        studentData.courses.map(course => `<option value="${escapeHTML(course.id)}">${escapeHTML(course.name)}</option>`).join("");
+    if (studentData.courses.some(course => String(course.id) === selected)) select.value = selected;
 }
 
 async function loadStudySessions() {
@@ -4095,10 +4091,8 @@ async function loadStudySessions() {
     if (!client || !container) return;
     try {
         const user = await getCurrentUser();
-        const { data, error } = await client.from("study_sessions")
-            .select("*").eq("user_id", user.id)
-            .order("study_date", { ascending: true })
-            .order("start_time", { ascending: true });
+        const { data, error } = await client.from("study_sessions").select("*").eq("user_id", user.id)
+            .order("study_date", { ascending: true }).order("start_time", { ascending: true });
         if (error) throw error;
         studySessions = data || [];
         renderStudySessions();
@@ -4107,37 +4101,36 @@ async function loadStudySessions() {
         await renderCalendar();
     } catch (error) {
         console.error("Error loading study sessions:", error);
-        showMessage(document.getElementById("study-session-message"),
-            "Unable to load study sessions: " + error.message, "error");
+        showMessage(document.getElementById("study-session-message"), "Unable to load study sessions: " + error.message, "error");
     }
+}
+
+function getStudySessionDuration(session) {
+    const stored = Number(session.duration_minutes);
+    if (Number.isFinite(stored) && stored > 0) return stored;
+    if (!session.start_time || !session.end_time) return 0;
+    const [sh, sm] = session.start_time.split(":").map(Number);
+    const [eh, em] = session.end_time.split(":").map(Number);
+    return Math.max(0, eh * 60 + em - sh * 60 - sm);
 }
 
 function updateStudySummary() {
     const total = studySessions.length;
-    const completed = studySessions.filter(session => session.is_completed).length;
-    const planned = document.getElementById("study-planned-count");
-    const done = document.getElementById("study-completed-count");
-    const rate = document.getElementById("study-completion-rate");
-    const count = document.getElementById("study-session-count");
-    if (planned) planned.textContent = total;
-    if (done) done.textContent = completed;
-    if (rate) rate.textContent = total ? Math.round(completed / total * 100) + "%" : "0%";
-    if (count) count.textContent = total;
-    const totalMinutes = studySessions.filter(session => session.is_completed).reduce((sum, session) => {
-        const start = session.start_time;
-        const end = session.end_time;
-        if (!start || !end) return sum;
-        const [sh, sm] = start.split(":").map(Number);
-        const [eh, em] = end.split(":").map(Number);
-        const duration = (eh * 60 + em) - (sh * 60 + sm);
-        return sum + (duration > 0 ? duration : 0);
-    }, 0);
-    studentData.studySessions = studySessions.filter(session => session.is_completed)
-        .map(session => {
-            const [sh, sm] = (session.start_time || "00:00").split(":").map(Number);
-            const [eh, em] = (session.end_time || "00:00").split(":").map(Number);
-            return { duration_minutes: Math.max(0, eh * 60 + em - sh * 60 - sm) };
-        });
+    const completedSessions = studySessions.filter(session => session.is_completed);
+    const completed = completedSessions.length;
+    const rateValue = total ? Math.round(completed / total * 100) : 0;
+    const totalMinutes = completedSessions.reduce((sum, session) => sum + getStudySessionDuration(session), 0);
+    const set = (id, value) => { const el = document.getElementById(id); if (el) el.textContent = value; };
+    set("study-planned-count", total);
+    set("study-completed-count", completed);
+    set("study-completion-rate", rateValue + "%");
+    set("study-session-count", total);
+    set("study-hours-total", totalMinutes >= 60 ? (totalMinutes / 60).toFixed(totalMinutes % 60 ? 1 : 0) + "h" : totalMinutes + "m");
+    set("study-progress-percent", rateValue + "%");
+    set("study-progress-caption", total ? completed + " of " + total + " sessions completed" : "Add your first session to start tracking");
+    const fill = document.getElementById("study-progress-fill");
+    if (fill) fill.style.width = rateValue + "%";
+    studentData.studySessions = completedSessions.map(session => ({ duration_minutes: getStudySessionDuration(session) }));
     saveData();
     return totalMinutes;
 }
@@ -4145,31 +4138,52 @@ function updateStudySummary() {
 function renderStudySessions() {
     const container = document.getElementById("study-sessions-list");
     if (!container) return;
+    const today = new Date().toISOString().slice(0, 10);
+    const courseNames = new Map(studentData.courses.map(course => [String(course.id), course.name]));
+    const search = (document.getElementById("study-session-search")?.value || "").trim().toLowerCase();
+    const sort = document.getElementById("study-session-sort")?.value || "date";
     let items = [...studySessions];
     if (activeStudyFilter === "completed") items = items.filter(item => item.is_completed);
-    if (activeStudyFilter === "upcoming") items = items.filter(item =>
-        !item.is_completed && item.study_date >= new Date().toISOString().slice(0, 10));
+    if (activeStudyFilter === "upcoming") items = items.filter(item => !item.is_completed && item.study_date >= today);
+    if (activeStudyFilter === "past") items = items.filter(item => !item.is_completed && item.study_date < today);
+    items = items.filter(item => {
+        const course = item.course_id ? (courseNames.get(String(item.course_id)) || "Course") : "Personal study";
+        return [item.title, item.description, course].some(value => String(value || "").toLowerCase().includes(search));
+    });
+    items.sort((a, b) => {
+        if (sort === "latest") return String(b.study_date).localeCompare(String(a.study_date)) || String(b.start_time).localeCompare(String(a.start_time));
+        if (sort === "recent") return String(b.created_at || b.id).localeCompare(String(a.created_at || a.id));
+        if (sort === "name") return String(a.title || "").localeCompare(String(b.title || ""));
+        if (sort === "duration") return getStudySessionDuration(b) - getStudySessionDuration(a);
+        return String(a.study_date).localeCompare(String(b.study_date)) || String(a.start_time).localeCompare(String(b.start_time));
+    });
+    const summary = document.getElementById("study-results-summary");
+    if (summary) summary.textContent = "Showing " + items.length + " of " + studySessions.length + " sessions";
     if (!items.length) {
-        container.innerHTML = `<div class="empty-state"><span>◫</span><p>${activeStudyFilter === "all" ? "No study sessions yet. Plan your first session." : "No sessions in this filter."}</p></div>`;
+        const message = search ? "No sessions match your search. Try another keyword." :
+            activeStudyFilter === "all" ? "No study sessions yet. Plan your first session." :
+            activeStudyFilter === "upcoming" ? "No upcoming sessions. You can plan your next study block." :
+            activeStudyFilter === "past" ? "No unfinished past sessions. Great work staying on track." :
+            "No completed sessions yet. Mark a session complete when you finish it.";
+        container.innerHTML = `<div class="study-empty"><span>◫</span><h3>Nothing to show</h3><p>${escapeHTML(message)}</p>${activeStudyFilter === "all" ? '<button type="button" class="primary-button" data-study-empty-add>Plan a session</button>' : ""}</div>`;
         return;
     }
-    const courseNames = new Map(studentData.courses.map(course => [String(course.id), course.name]));
     container.innerHTML = items.map(session => {
         const completed = session.is_completed === true;
+        const past = !completed && session.study_date < today;
         const date = new Date(session.study_date + "T00:00:00");
         const dateLabel = date.toLocaleDateString("en-US", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
-        const courseName = session.course_id ? (courseNames.get(String(session.course_id)) || "Course") : "Personal study";
-        return `<article class="study-session-card ${completed ? "is-completed" : ""}">
-            <div class="study-session-main">
-                <div class="study-session-title"><h3>${escapeHTML(session.title)}</h3><span class="study-session-status ${completed ? "completed" : "planned"}">${completed ? "Completed" : "Planned"}</span></div>
-                <p class="study-session-meta">${escapeHTML(courseName)} · ${escapeHTML(dateLabel)} · ${escapeHTML(session.start_time?.slice(0,5) || "")}–${escapeHTML(session.end_time?.slice(0,5) || "")}</p>
-                ${session.description ? `<p class="study-session-notes">${escapeHTML(session.description)}</p>` : ""}
-            </div>
-            <div class="study-session-actions">
-                <button type="button" class="secondary-button" data-study-action="toggle" data-id="${escapeHTML(session.id)}">${completed ? "Reopen" : "Complete"}</button>
-                <button type="button" class="secondary-button" data-study-action="edit" data-id="${escapeHTML(session.id)}">Edit</button>
-                <button type="button" class="danger-button" data-study-action="delete" data-id="${escapeHTML(session.id)}">Delete</button>
-            </div>
+        const course = session.course_id ? (courseNames.get(String(session.course_id)) || "Course") : "Personal study";
+        const duration = getStudySessionDuration(session);
+        const durationLabel = duration >= 60 ? Math.floor(duration / 60) + "h" + (duration % 60 ? " " + duration % 60 + "m" : "") : duration + " min";
+        const status = completed ? "Completed" : past ? "Needs review" : "Planned";
+        const statusClass = completed ? "completed" : past ? "overdue" : "planned";
+        return `<article class="study-session-card ${completed ? "is-completed" : past ? "is-past" : ""}">
+            <div class="study-session-date-block"><strong>${escapeHTML(date.toLocaleDateString("en-US", { day: "2-digit" }))}</strong><span>${escapeHTML(date.toLocaleDateString("en-US", { month: "short" }))}</span></div>
+            <div class="study-session-main"><div class="study-session-title"><h3>${escapeHTML(session.title)}</h3><span class="study-session-status ${statusClass}">${status}</span></div>
+                <p class="study-session-meta"><span>${escapeHTML(course)}</span><span>${escapeHTML(dateLabel)}</span><span>${escapeHTML(session.start_time?.slice(0,5) || "")}–${escapeHTML(session.end_time?.slice(0,5) || "")}</span><span>${escapeHTML(durationLabel)}</span></p>
+                ${session.description ? `<p class="study-session-notes">${escapeHTML(session.description)}</p>` : ""}</div>
+            <div class="study-session-actions"><button type="button" class="secondary-button" data-study-action="toggle" data-id="${escapeHTML(session.id)}">${completed ? "Reopen" : "Complete"}</button><button type="button" class="secondary-button" data-study-action="edit" data-id="${escapeHTML(session.id)}">Edit</button><button type="button" class="danger-button" data-study-action="delete" data-id="${escapeHTML(session.id)}">Delete</button></div>
         </article>`;
     }).join("");
 }
@@ -4198,15 +4212,21 @@ function initializeStudyPlanner() {
     });
     cancelButton?.addEventListener("click", resetStudySessionForm);
     form.addEventListener("submit", saveStudySession);
-    document.getElementById("study-sessions-list")?.addEventListener("click", handleStudySessionAction);
-    document.querySelectorAll("[data-study-filter]").forEach(button => {
-        button.addEventListener("click", () => {
-            activeStudyFilter = button.dataset.studyFilter;
-            document.querySelectorAll("[data-study-filter]").forEach(item =>
-                item.classList.toggle("active", item === button));
-            renderStudySessions();
-        });
+    document.getElementById("study-sessions-list")?.addEventListener("click", event => {
+        if (event.target.closest("[data-study-empty-add]")) { openButton?.click(); return; }
+        handleStudySessionAction(event);
     });
+    document.getElementById("study-session-search")?.addEventListener("input", renderStudySessions);
+    document.getElementById("study-session-sort")?.addEventListener("change", renderStudySessions);
+    document.querySelectorAll("[data-study-filter]").forEach(button => button.addEventListener("click", () => {
+        activeStudyFilter = button.dataset.studyFilter;
+        document.querySelectorAll("[data-study-filter]").forEach(item => {
+            const active = item === button;
+            item.classList.toggle("active", active);
+            item.setAttribute("aria-pressed", String(active));
+        });
+        renderStudySessions();
+    }));
     resetStudySessionForm();
 }
 
@@ -4219,51 +4239,39 @@ async function saveStudySession(event) {
     const start = document.getElementById("study-session-start").value;
     const end = document.getElementById("study-session-end").value;
     if (end <= start) {
-        showMessage(document.getElementById("study-session-message"),
-            "End time must be later than start time.", "error");
+        showMessage(document.getElementById("study-session-message"), "End time must be later than start time.", "error");
         return;
     }
     if (!client) return;
-    const startParts = start.split(":").map(Number);
-    const endParts = end.split(":").map(Number);
-    const durationMinutes = (endParts[0] * 60 + endParts[1]) - (startParts[0] * 60 + startParts[1]);
+    const [sh, sm] = start.split(":").map(Number);
+    const [eh, em] = end.split(":").map(Number);
+    const durationMinutes = eh * 60 + em - sh * 60 - sm;
     if (!Number.isFinite(durationMinutes) || durationMinutes <= 0) {
-        showMessage(document.getElementById("study-session-message"),
-            "Please enter a valid session duration greater than zero.", "error");
+        showMessage(document.getElementById("study-session-message"), "Please enter a valid session duration greater than zero.", "error");
         return;
     }
     const payload = {
         title: document.getElementById("study-session-title").value.trim(),
         course_id: document.getElementById("study-session-course").value || null,
-        study_date: date,
-        start_time: start,
-        end_time: end,
-        duration_minutes: durationMinutes,
+        study_date: date, start_time: start, end_time: end, duration_minutes: durationMinutes,
         description: document.getElementById("study-session-description").value.trim() || null
     };
     if (!payload.title || !date) return;
     button.disabled = true;
     try {
         const user = await getCurrentUser();
-        let query;
-        if (id) {
-            query = client.from("study_sessions").update(payload)
-                .eq("id", id).eq("user_id", user.id);
-        } else {
-            query = client.from("study_sessions").insert({ ...payload, user_id: user.id });
-        }
+        const query = id
+            ? client.from("study_sessions").update(payload).eq("id", id).eq("user_id", user.id)
+            : client.from("study_sessions").insert({ ...payload, user_id: user.id });
         const { error } = await query;
         if (error) throw error;
-        showMessage(document.getElementById("study-session-message"),
-            id ? "Study session updated." : "Study session planned.");
+        showMessage(document.getElementById("study-session-message"), id ? "Study session updated." : "Study session planned.");
         resetStudySessionForm();
         await loadStudySessions();
     } catch (error) {
         console.error("Error saving study session:", error);
         showMessage(document.getElementById("study-session-message"), error.message, "error");
-    } finally {
-        button.disabled = false;
-    }
+    } finally { button.disabled = false; }
 }
 
 async function handleStudySessionAction(event) {
@@ -4292,16 +4300,13 @@ async function handleStudySessionAction(event) {
         }
         if (button.dataset.studyAction === "delete") {
             if (!window.confirm("Delete this study session?")) return;
-            const { error } = await client.from("study_sessions").delete()
-                .eq("id", session.id).eq("user_id", user.id);
+            const { error } = await client.from("study_sessions").delete().eq("id", session.id).eq("user_id", user.id);
             if (error) throw error;
             showMessage(document.getElementById("study-session-message"), "Study session deleted.");
         } else if (button.dataset.studyAction === "toggle") {
-            const { error } = await client.from("study_sessions").update({ is_completed: !session.is_completed })
-                .eq("id", session.id).eq("user_id", user.id);
+            const { error } = await client.from("study_sessions").update({ is_completed: !session.is_completed }).eq("id", session.id).eq("user_id", user.id);
             if (error) throw error;
-            showMessage(document.getElementById("study-session-message"),
-                session.is_completed ? "Session moved back to planned." : "Session marked as completed.");
+            showMessage(document.getElementById("study-session-message"), session.is_completed ? "Session moved back to planned." : "Session marked as completed.");
         }
         await loadStudySessions();
     } catch (error) {
@@ -4310,10 +4315,6 @@ async function handleStudySessionAction(event) {
     }
 }
 
-
-/* ==========================================
-   POMODORO TIMER
-========================================== */
 
 const pomodoroDefaults = { focus: 25, short_break: 5, long_break: 15 };
 let pomodoroDurations = { ...pomodoroDefaults };
