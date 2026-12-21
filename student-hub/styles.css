@@ -2255,13 +2255,10 @@ select:focus-visible {
     animation: page-enter 180ms ease-out;
 }
 
-.navigation .nav-link.active,
-.navigation .nav-link[aria-current="page"] {
-    background: color-mix(in srgb, var(--primary) 13%, var(--sidebar-background));
+.navigation .nav-link.active {
+    background: #233c38;
     color: var(--primary);
     box-shadow: inset 3px 0 0 var(--primary);
-    border-color: color-mix(in srgb, var(--primary) 25%, transparent);
-    font-weight: 780;
 }
 
 .navigation .nav-link:focus-visible {
@@ -4091,7 +4088,7 @@ select:focus-visible {
    Dashboard home — cohesive page hierarchy
 ========================================== */
 
-.main-content#dashboard[data-active-page="dashboard"] {
+.main-content#dashboard {
     padding-top: 30px;
     padding-right: clamp(24px, 3.2vw, 54px);
     padding-bottom: 60px;
@@ -4283,7 +4280,7 @@ select:focus-visible {
 }
 
 @media (min-width: 1500px) {
-    .main-content#dashboard[data-active-page="dashboard"] {
+    .main-content#dashboard {
         padding-right: 58px;
         padding-left: 58px;
     }
@@ -4302,7 +4299,7 @@ select:focus-visible {
 }
 
 @media (max-width: 760px) {
-    .main-content#dashboard[data-active-page="dashboard"] {
+    .main-content#dashboard {
         padding: 22px 18px 42px;
     }
 
@@ -4337,7 +4334,7 @@ select:focus-visible {
 }
 
 @media (max-width: 480px) {
-    .main-content#dashboard[data-active-page="dashboard"] {
+    .main-content#dashboard {
         padding-right: 13px;
         padding-left: 13px;
     }
@@ -5039,8 +5036,7 @@ select:focus-visible {
     background-image: linear-gradient(180deg, #f1f8f5, var(--sidebar-background) 230px);
 }
 
-:root[data-theme="light"] .navigation .nav-group-links .nav-link.active,
-:root[data-theme="light"] .navigation .nav-group-links .nav-link[aria-current="page"] {
+:root[data-theme="light"] .navigation .nav-group-links .nav-link.active {
     border-color: #cce8dc;
     background: #e9f5ef;
     color: #126b50;
