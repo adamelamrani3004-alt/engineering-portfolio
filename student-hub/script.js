@@ -265,8 +265,8 @@ function updateStatistics() {
     const nowTimestamp = Date.now();
     const overdueAssignments = pendingAssignments.filter(assignment => {
         if (!assignment.due_date) return false;
-        const deadlineTimestamp = new Date(assignment.due_date).getTime();
-        return Number.isFinite(deadlineTimestamp) && deadlineTimestamp <= nowTimestamp;
+        const dueKey = String(assignment.due_date).slice(0, 10);
+        return /^\d{4}-\d{2}-\d{2}$/.test(dueKey) && dueKey < todayKey;
     });
 
     if (assignmentsCount) assignmentsCount.textContent = pendingAssignments.length;
@@ -336,6 +336,7 @@ function displayTodaySchedule() {
     const container = document.getElementById("today-schedule");
     const summary = document.getElementById("today-schedule-summary");
     if (!container) return;
+    container.classList.remove("empty-state");
 
     const now = new Date();
     const today = now.toLocaleDateString("en-US", { weekday: "long" });
@@ -413,8 +414,13 @@ function displayTodaySchedule() {
     const hours = Math.floor(totalMinutes / 60);
     const minutes = totalMinutes % 60;
     const durationLabel = hours ? hours + "h" + (minutes ? " " + minutes + "m" : "") : minutes + " min";
-    const completedCount = timedClasses.filter(item => item.end !== null && item.end <= currentMinutes).length;
-    const remainingCount = timedClasses.filter(item => item.end === null || item.end > currentMinutes).length;
+    const completedCount = timedClasses.filter(item =>
+        item.start !== null &&
+        item.end !== null &&
+        item.end > item.start &&
+        item.end <= currentMinutes
+    ).length;
+    const remainingCount = Math.max(0, timedClasses.length - completedCount);
     const nextClass = activeIndex >= 0
         ? timedClasses[activeIndex].entry
         : nextIndex >= 0 ? timedClasses[nextIndex].entry : null;
@@ -1800,6 +1806,7 @@ function renderDashboardPriorities() {
     const container = document.getElementById("dashboard-priorities");
     const summary = document.getElementById("dashboard-priorities-summary");
     if (!container) return;
+    container.classList.remove("empty-state");
 
     const todayKey = new Date().toLocaleDateString("en-CA");
     const active = priorityItems.filter(item => item.is_completed !== true);
@@ -2110,6 +2117,7 @@ function renderTodoTasks() {
 function renderDashboardTodos() {
     const container = document.getElementById("dashboard-todos");
     if (!container) return;
+    container.classList.remove("empty-state");
 
     const todayKey = new Date().toLocaleDateString("en-CA");
     const pending = todoItems.filter(item => item.is_completed !== true);
@@ -2322,7 +2330,7 @@ function renderDashboardAssignmentItem(assignment, now, todayKey, forceOverdue =
     let statusClass = "no-deadline";
     let statusLabel = "No deadline";
 
-    if (forceOverdue || (validDueDate && dueDate < now)) {
+    if (forceOverdue || (validDueDate && dueKey < todayKey)) {
         statusClass = "overdue";
         statusLabel = "Overdue";
     } else if (validDueDate) {
@@ -2359,6 +2367,7 @@ function displayUpcomingAssignments() {
     const overdueSection = document.getElementById("overdue-assignments-section");
     const summary = document.getElementById("upcoming-assignments-summary");
     if (!container) return;
+    container.classList.remove("empty-state");
 
     const now = new Date();
     const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
