@@ -5984,9 +5984,14 @@ function initializeStudentHubNavigation() {
             link.classList.toggle("active", isActive);
             if (isActive) link.setAttribute("aria-current", "page");
             else link.removeAttribute("aria-current");
-            const group = link.closest(".nav-group");
-            if (group) group.classList.toggle("has-active-link", isActive);
         });
+
+        // Highlight a category whenever ANY of its sections is active.
+        groups.forEach(group => {
+            const containsActiveLink = Boolean(group.querySelector(".nav-link.active"));
+            group.classList.toggle("has-active-link", containsActiveLink);
+        });
+
         const activeLink = navLinks.find(link => link.classList.contains("active"));
         if (activeLink) {
             const group = activeLink.closest(".nav-group");
