@@ -56,9 +56,11 @@ tabs.forEach(tab => {
 
         tabs.forEach(item => {
             item.classList.remove("active");
+            item.setAttribute("aria-pressed", "false");
         });
 
         tab.classList.add("active");
+        tab.setAttribute("aria-pressed", "true");
 
         loginForm.classList.toggle(
             "active",
