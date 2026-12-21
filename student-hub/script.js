@@ -5754,7 +5754,7 @@ function initializeStudentHubNavigation() {
         document.body.classList.toggle("sidebar-is-compact", enabled);
         densityToggle.innerHTML = enabled
             ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16m5-8h5m-3-3 3 3-3 3"/></svg>'
-            : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16m5-8h5m-3-3 3 3-3 3"/></svg>';
+            : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16m10-8h-5m3-3-3 3 3 3"/></svg>';
         if (persist) {
             compactSidebarPreference = enabled;
             try {
