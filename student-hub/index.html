@@ -1426,8 +1426,43 @@
 
 
             <!-- Projects -->
-            <section id="projects" class="placeholder-section"><div class="section-heading"><h2>My Projects</h2><p>Plan personal, academic and technical projects and track their progress.</p></div><div class="projects-toolbar"><p><strong id="project-count">0</strong> projects</p><button type="button" id="add-project-button" class="primary-button">+ New Project</button></div><div id="project-message" class="form-message" role="status"></div><form id="project-form" class="course-form" hidden><input type="hidden" id="project-id"><div class="form-heading"><h3 id="project-form-title">New Project</h3><button type="button" id="cancel-project-button" class="secondary-button">Cancel</button></div><div class="form-grid"><div class="form-group"><label for="project-title">Project title *</label><input id="project-title" maxlength="160" required></div><div class="form-group"><label for="project-course">Related course</label><select id="project-course"><option value="">Personal project</option></select></div><div class="form-group"><label for="project-status">Status</label><select id="project-status"><option value="planned">Planned</option><option value="in_progress">In progress</option><option value="on_hold">On hold</option><option value="completed">Completed</option></select></div><div class="form-group"><label for="project-priority">Priority</label><select id="project-priority"><option value="medium">Medium</option><option value="high">High</option><option value="low">Low</option></select></div><div class="form-group"><label for="project-progress">Progress (%)</label><input id="project-progress" type="number" min="0" max="100" value="0" required></div><div class="form-group"><label for="project-due-date">Target date</label><input id="project-due-date" type="date"></div><div class="form-group study-session-description"><label for="project-description">Description</label><textarea id="project-description" rows="3" maxlength="3000"></textarea></div></div><button type="submit" class="primary-button" id="save-project-button">Save Project</button></form><div id="projects-list" class="projects-grid"></div></section>
+            <section id="projects" class="placeholder-section project-workspace">
+                <div class="section-heading">
+                    <div>
+                        <span class="project-eyebrow">PLAN · BUILD · FINISH</span>
+                        <h2>My Projects</h2>
+                        <p>Turn big ideas into clear, manageable steps. Track each task and see your progress grow.</p>
+                    </div>
+                </div>
 
+                <div class="project-overview-grid">
+                    <article class="project-overview-card"><span class="project-overview-icon">◇</span><div><span>Total projects</span><strong id="project-count">0</strong></div></article>
+                    <article class="project-overview-card"><span class="project-overview-icon">◷</span><div><span>Tasks to do</span><strong id="project-open-task-count">0</strong></div></article>
+                    <article class="project-overview-card"><span class="project-overview-icon">✓</span><div><span>Tasks completed</span><strong id="project-done-task-count">0</strong></div></article>
+                    <article class="project-overview-card"><span class="project-overview-icon">↗</span><div><span>Overall progress</span><strong id="project-overall-progress">0%</strong></div></article>
+                </div>
+
+                <div class="projects-toolbar">
+                    <div><h3>Your workspace</h3><p>Open a project to manage its checklist.</p></div>
+                    <button type="button" id="add-project-button" class="primary-button">+ New Project</button>
+                </div>
+                <div id="project-message" class="form-message" role="status"></div>
+                <form id="project-form" class="course-form" hidden>
+                    <input type="hidden" id="project-id">
+                    <div class="form-heading"><h3 id="project-form-title">New Project</h3><button type="button" id="cancel-project-button" class="secondary-button">Cancel</button></div>
+                    <div class="form-grid">
+                        <div class="form-group"><label for="project-title">Project title *</label><input id="project-title" maxlength="160" placeholder="e.g. Build a personal portfolio website" required></div>
+                        <div class="form-group"><label for="project-course">Related course</label><select id="project-course"><option value="">Personal / no course</option></select></div>
+                        <div class="form-group"><label for="project-status">Status</label><select id="project-status"><option value="planned">Planned</option><option value="in_progress">In progress</option><option value="on_hold">On hold</option><option value="completed">Completed</option></select></div>
+                        <div class="form-group"><label for="project-priority">Priority</label><select id="project-priority"><option value="medium">Medium</option><option value="high">High</option><option value="low">Low</option></select></div>
+                        <div class="form-group"><label for="project-progress">Starting progress (%)</label><input id="project-progress" type="number" min="0" max="100" value="0" required><small class="form-help">Once you add checklist tasks, progress is calculated automatically.</small></div>
+                        <div class="form-group"><label for="project-due-date">Target date</label><input id="project-due-date" type="date"></div>
+                        <div class="form-group study-session-description"><label for="project-description">What do you want to achieve?</label><textarea id="project-description" rows="3" maxlength="3000" placeholder="Describe the final result and what success looks like."></textarea></div>
+                    </div>
+                    <button type="submit" class="primary-button" id="save-project-button">Save Project</button>
+                </form>
+                <div id="projects-list" class="projects-grid"></div>
+            </section>
 
             <!-- Analytics -->
             <section id="analytics" class="placeholder-section analytics-page">
