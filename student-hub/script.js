@@ -4180,19 +4180,160 @@ function resetProjectForm(){const f=document.getElementById("project-form");f.re
 async function saveProject(e){e.preventDefault();const b=document.getElementById("save-project-button");b.disabled=true;try{const u=await getCurrentUser(),id=document.getElementById("project-id").value,progress=Number(document.getElementById("project-progress").value),status=document.getElementById("project-status").value;if(!Number.isInteger(progress)||progress<0||progress>100)throw Error("Progress must be between 0 and 100.");const p={user_id:u.id,course_id:document.getElementById("project-course").value||null,title:document.getElementById("project-title").value.trim(),description:document.getElementById("project-description").value.trim()||null,status,priority:document.getElementById("project-priority").value,progress:status==="completed"?100:progress,due_date:document.getElementById("project-due-date").value||null,updated_at:new Date().toISOString()};if(!p.title)throw Error("Enter a project title.");const q=id?getSupabaseClient().from("projects").update(p).eq("id",id).eq("user_id",u.id):getSupabaseClient().from("projects").insert(p);const {error}=await q;if(error)throw error;resetProjectForm();await loadProjects();showMessage(document.getElementById("project-message"),id?"Project updated.":"Project created.");}catch(e){showMessage(document.getElementById("project-message"),e.message,"error");}finally{b.disabled=false;}}
 async function handleProjectAction(e){const b=e.target.closest("[data-project-action]");if(!b)return;const p=userProjects.find(x=>String(x.id)===b.dataset.id);if(!p)return;if(b.dataset.projectAction==="edit"){for(const [id,value] of [["project-id",p.id],["project-title",p.title],["project-course",p.course_id||""],["project-status",p.status||"planned"],["project-priority",p.priority||"medium"],["project-progress",p.progress||0],["project-due-date",p.due_date||""],["project-description",p.description||""]])document.getElementById(id).value=value;document.getElementById("project-form-title").textContent="Edit Project";document.getElementById("save-project-button").textContent="Update Project";document.getElementById("project-form").hidden=false;return;}if(!confirm("Delete this project?"))return;try{const u=await getCurrentUser();const {error}=await getSupabaseClient().from("projects").delete().eq("id",p.id).eq("user_id",u.id);if(error)throw error;await loadProjects();}catch(e){showMessage(document.getElementById("project-message"),e.message,"error");}}
 function initializeProjects(){document.getElementById("add-project-button")?.addEventListener("click",()=>{resetProjectForm();document.getElementById("project-form").hidden=false;});document.getElementById("cancel-project-button")?.addEventListener("click",resetProjectForm);document.getElementById("project-form")?.addEventListener("submit",saveProject);document.getElementById("projects-list")?.addEventListener("click",handleProjectAction);}
-function renderAnalytics(){
- const rate=document.getElementById("analytics-assignment-rate");if(!rate)return;
- const total=studentData.assignments.length,done=studentData.assignments.filter(x=>x.completed).length;
- rate.textContent=total?Math.round(done/total*100)+"%":"—";
- const gs=studentData.courses.map(c=>{const result=calculateCourseGrade(gradeEntries.filter(g=>String(g.course_id)===String(c.id)));return {name:c.name,value:result?.average??null};}).filter(x=>Number.isFinite(x.value));
- document.getElementById("analytics-average-grade").textContent=gs.length?(gs.reduce((s,x)=>s+x.value,0)/gs.length).toFixed(2)+"%":"—";
- document.getElementById("analytics-study-count").textContent=studySessions.filter(x=>x.is_completed).length;
- document.getElementById("analytics-active-projects").textContent=userProjects.filter(x=>x.status!=="completed").length;
- document.getElementById("analytics-grades-chart").innerHTML=gs.length?gs.map(x=>'<div class="analytics-bar-row"><span>'+escapeHTML(x.name)+'</span><div class="analytics-bar-track"><i style="width:'+Math.max(0,Math.min(100,x.value))+'%"></i></div><strong>'+x.value.toFixed(1)+'%</strong></div>').join(""):'<p class="muted-copy">Add grades to see course performance.</p>';
- const days=Array.from({length:7},(_,i)=>{const d=new Date();d.setDate(d.getDate()-(6-i));const key=[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");const mins=studySessions.filter(s=>s.is_completed&&s.study_date===key).reduce((sum,s)=>{const a=s.start_time||"00:00",b=s.end_time||"00:00";return sum+Math.max(0,(Number(b.slice(0,2))*60+Number(b.slice(3,5)))-(Number(a.slice(0,2))*60+Number(a.slice(3,5))));},0);return {label:d.toLocaleDateString("en-US",{weekday:"short"}),mins};});
- const max=Math.max(60,...days.map(x=>x.mins));
- document.getElementById("analytics-study-chart").innerHTML=days.map(x=>'<div class="analytics-bar-row"><span>'+x.label+'</span><div class="analytics-bar-track"><i style="width:'+Math.round(x.mins/max*100)+'%"></i></div><strong>'+(x.mins?(x.mins/60).toFixed(1)+"h":"—")+'</strong></div>').join("");
+function initializeAnalyticsControls() {
+    const period = document.getElementById("analytics-period-filter");
+    const course = document.getElementById("analytics-course-filter");
+    if (!period || !course) return;
+    period.addEventListener("change", renderAnalytics);
+    course.addEventListener("change", renderAnalytics);
 }
+
+function renderAnalytics() {
+    const root = document.getElementById("analytics");
+    if (!root) return;
+
+    const periodValue = document.getElementById("analytics-period-filter")?.value || "30";
+    const courseValue = document.getElementById("analytics-course-filter")?.value || "all";
+    const now = new Date();
+    const cutoff = periodValue === "all" ? null : new Date(now.getTime() - Number(periodValue) * 86400000);
+    const inPeriod = value => {
+        if (!cutoff || !value) return true;
+        const date = new Date(value);
+        return Number.isFinite(date.getTime()) && date >= cutoff && date <= now;
+    };
+    const matchesCourse = item => courseValue === "all" || String(item.course_id || "") === String(courseValue);
+    const courses = studentData.courses || [];
+    const assignments = (studentData.assignments || []).filter(matchesCourse);
+    const exams = (studentData.exams || []).filter(matchesCourse);
+    const sessions = (studySessions || []).filter(s => s.is_completed && matchesCourse(s) && inPeriod(s.study_date));
+    const grades = (gradeEntries || []).filter(matchesCourse);
+    const projects = (userProjects || []).filter(matchesCourse);
+    const minutesFor = session => {
+        if (!session.start_time || !session.end_time) return 0;
+        const [sh, sm] = session.start_time.split(":").map(Number);
+        const [eh, em] = session.end_time.split(":").map(Number);
+        const duration = (eh * 60 + em) - (sh * 60 + sm);
+        return Number.isFinite(duration) && duration > 0 ? duration : 0;
+    };
+    const totalMinutes = sessions.reduce((sum, session) => sum + minutesFor(session), 0);
+    const completedAssignments = assignments.filter(item => item.completed).length;
+    const pendingAssignments = assignments.filter(item => !item.completed);
+    const overdueAssignments = pendingAssignments.filter(item => item.due_date && new Date(item.due_date).getTime() <= now.getTime());
+    const upcomingExams = exams.filter(item => item.exam_date && new Date(item.exam_date) >= now);
+    const activeProjects = projects.filter(item => item.status !== "completed");
+    const courseGrades = courses.filter(matchesCourse).map(course => {
+        const result = calculateCourseGrade(grades.filter(item => String(item.course_id) === String(course.id)));
+        return { name: course.name, value: result?.average ?? null };
+    }).filter(item => Number.isFinite(item.value));
+    const averageGrade = courseGrades.length
+        ? courseGrades.reduce((sum, item) => sum + item.value, 0) / courseGrades.length
+        : null;
+
+    const setText = (id, value) => {
+        const element = document.getElementById(id);
+        if (element) element.textContent = value;
+    };
+    setText("analytics-average-grade", averageGrade === null ? "—" : averageGrade.toFixed(1) + "%");
+    setText("analytics-assignment-rate", assignments.length ? Math.round(completedAssignments / assignments.length * 100) + "%" : "—");
+    setText("analytics-assignment-detail", assignments.length
+        ? completedAssignments + " of " + assignments.length + " completed · " + overdueAssignments.length + " overdue"
+        : "No assignments recorded");
+    setText("analytics-study-hours", (totalMinutes / 60).toFixed(1) + "h");
+    setText("analytics-study-count", String(sessions.length));
+    setText("analytics-exam-count", String(upcomingExams.length));
+    setText("analytics-active-projects", String(activeProjects.length));
+    setText("analytics-project-detail", projects.length
+        ? projects.filter(item => item.status === "completed").length + " of " + projects.length + " completed"
+        : "No projects recorded");
+
+    const courseFilter = document.getElementById("analytics-course-filter");
+    if (courseFilter) {
+        const previous = courseFilter.value || "all";
+        const options = '<option value="all">All courses</option>' + courses.map(course =>
+            '<option value="' + escapeHTML(course.id) + '">' + escapeHTML(course.name) + '</option>'
+        ).join("");
+        if (courseFilter.innerHTML !== options) {
+            courseFilter.innerHTML = options;
+            courseFilter.value = courses.some(course => String(course.id) === previous) ? previous : "all";
+        }
+    }
+
+    const renderBars = (id, rows, formatter, emptyMessage, maximum = null) => {
+        const container = document.getElementById(id);
+        if (!container) return;
+        if (!rows.length) {
+            container.innerHTML = '<p class="muted-copy">' + escapeHTML(emptyMessage) + '</p>';
+            return;
+        }
+        const max = maximum || Math.max(1, ...rows.map(row => row.value));
+        container.innerHTML = rows.map(row => {
+            const width = row.value > 0 ? Math.max(2, Math.min(100, row.value / max * 100)) : 0;
+            return '<div class="analytics-bar-row"><span title="' + escapeHTML(row.name) + '">' + escapeHTML(row.name) +
+                '</span><div class="analytics-bar-track"><i style="width:' + width.toFixed(1) + '%"></i></div><strong>' +
+                escapeHTML(formatter(row.value)) + '</strong></div>';
+        }).join("");
+    };
+
+    renderBars("analytics-grades-chart", courseGrades.map(item => ({ name: item.name, value: item.value })),
+        value => value.toFixed(1) + "%", "Add assessment results to compare course grades.", 100);
+
+    const assessmentRows = grades.slice().sort((a, b) => new Date(b.created_at || b.updated_at || 0) - new Date(a.created_at || a.updated_at || 0))
+        .slice(0, 6).reverse().map(item => ({
+            name: (courses.find(course => String(course.id) === String(item.course_id))?.name || "Course") + " · " + item.title,
+            value: Number(item.score) / Number(item.max_score) * 100
+        })).filter(item => Number.isFinite(item.value));
+    renderBars("analytics-assessment-chart", assessmentRows, value => value.toFixed(1) + "%",
+        "Your recent assessment results will appear here.", 100);
+
+    const dayCount = periodValue === "7" ? 7 : periodValue === "30" ? 30 : periodValue === "90" ? 90 : 90;
+    const activityRows = [];
+    for (let offset = dayCount - 1; offset >= 0; offset--) {
+        const date = new Date(now);
+        date.setHours(0, 0, 0, 0);
+        date.setDate(date.getDate() - offset);
+        const key = [date.getFullYear(), String(date.getMonth() + 1).padStart(2, "0"), String(date.getDate()).padStart(2, "0")].join("-");
+        const minutes = sessions.filter(session => session.study_date === key).reduce((sum, session) => sum + minutesFor(session), 0);
+        activityRows.push({ name: date.toLocaleDateString("en-US", { month: "short", day: "numeric" }), value: minutes });
+    }
+    const groupedActivity = activityRows.length > 14
+        ? activityRows.filter((item, index) => index % 7 === 6 || index === activityRows.length - 1)
+            .map((item, index, list) => {
+                const endIndex = activityRows.indexOf(item);
+                const startIndex = Math.max(0, endIndex - 6);
+                const total = activityRows.slice(startIndex, endIndex + 1).reduce((sum, day) => sum + day.value, 0);
+                return { name: "Week " + (index + 1), value: total };
+            })
+        : activityRows;
+    renderBars("analytics-study-chart", groupedActivity, value => value ? (value / 60).toFixed(1) + "h" : "—",
+        "Complete study sessions to see your activity.");
+    setText("analytics-study-footnote", periodValue === "all"
+        ? "Showing recent activity; total study time above includes all recorded sessions."
+        : "Daily totals are grouped into weeks for longer periods.");
+
+    const courseStudy = courses.filter(matchesCourse).map(course => ({
+        name: course.name,
+        value: sessions.filter(session => String(session.course_id || "") === String(course.id))
+            .reduce((sum, session) => sum + minutesFor(session), 0)
+    })).filter(item => item.value > 0).sort((a, b) => b.value - a.value);
+    renderBars("analytics-course-study-chart", courseStudy, value => (value / 60).toFixed(1) + "h",
+        "Link study sessions to courses to compare study time.");
+
+    const workloadRows = [
+        { name: "Completed", value: completedAssignments },
+        { name: "Pending", value: Math.max(0, pendingAssignments.length - overdueAssignments.length) },
+        { name: "Overdue", value: overdueAssignments.length }
+    ];
+    renderBars("analytics-workload-chart", workloadRows, value => String(value),
+        "Add assignments to see your workload.", Math.max(1, assignments.length));
+
+    const projectRows = projects.map(project => ({
+        name: project.title,
+        value: project.status === "completed" ? 100 : Math.max(0, Math.min(100, Number(project.progress) || 0))
+    })).sort((a, b) => b.value - a.value);
+    renderBars("analytics-project-chart", projectRows, value => Math.round(value) + "%",
+        "Create projects and update their progress to track them.", 100);
+}
+
 function initializeStudyAssistant(){const out=document.getElementById("assistant-response");if(!out)return;document.getElementById("assistant-plan-button").addEventListener("click",()=>{const tasks=studentData.assignments.filter(x=>!x.completed).sort((a,b)=>new Date(a.due_date||"2999-01-01")-new Date(b.due_date||"2999-01-01")).slice(0,5);const pr=priorityItems.filter(x=>!x.is_completed).sort((a,b)=>({High:0,Medium:1,Low:2}[a.priority_level]??3)-({High:0,Medium:1,Low:2}[b.priority_level]??3)).slice(0,3);const all=[...tasks.map(x=>({t:x.title,d:x.due_date?"Due "+formatDate(x.due_date):"No deadline"})),...pr.map(x=>({t:x.title,d:(x.priority_level||"Medium")+" priority"}))];out.innerHTML=all.length?"<h3>Suggested priorities</h3><ol>"+all.map(x=>"<li><strong>"+escapeHTML(x.t)+"</strong><span>"+escapeHTML(x.d)+"</span></li>").join("")+"</ol><p>Start with the earliest deadline, then use focused work blocks and short breaks.</p>":"<p>No pending assignments or priorities. Add a task to build a plan.</p>";});document.getElementById("assistant-deadlines-button").addEventListener("click",()=>{const now=new Date(),list=[...studentData.assignments.filter(x=>!x.completed).map(x=>({t:x.title,d:x.due_date,k:"Assignment"})),...studentData.exams.map(x=>({t:x.title,d:x.exam_date,k:"Exam"}))].filter(x=>x.d&&new Date(x.d)>=now).sort((a,b)=>new Date(a.d)-new Date(b.d)).slice(0,8);out.innerHTML=list.length?"<h3>Upcoming deadlines</h3><ul>"+list.map(x=>"<li><strong>"+escapeHTML(x.k+": "+x.t)+"</strong><span>"+formatDateTime(x.d)+"</span></li>").join("")+"</ul>":"<p>No upcoming dated assignments or exams were found.</p>";});document.getElementById("assistant-grade-button").addEventListener("click",()=>{const list=studentData.courses.map(c=>({n:c.name,g:calculateCourseGrade(gradeEntries.filter(entry=>String(entry.course_id)===String(c.id)))?.average??null})).filter(x=>Number.isFinite(x.g)).sort((a,b)=>a.g-b.g);out.innerHTML=list.length?"<h3>Grade overview</h3><ul>"+list.map(x=>"<li><strong>"+escapeHTML(x.n)+": "+x.g.toFixed(2)+"%</strong><span>"+(x.g<50?"Review the topics where you lost marks.":x.g<70?"Try a few targeted revision sessions.":"Keep reinforcing the methods that are working.")+"</span></li>").join("")+"</ul>":"<p>Add grade entries to receive feedback.</p>";});}
 
 
@@ -4360,6 +4501,7 @@ async function initializeDashboard() {
     initializePomodoro();
     initializeNotes();
     initializeProjects();
+    initializeAnalyticsControls();
     initializeStudyAssistant();
 
     initializeNotificationSettings();
