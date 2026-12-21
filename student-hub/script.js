@@ -5795,8 +5795,7 @@ function initializeStudentHubNavigation() {
     }
     setSidebarCompact(compactSidebarPreference, false);
     densityToggle?.addEventListener("click", () => {
-        compactSidebarPreference = !sidebar.classList.contains("sidebar-compact");
-        setSidebarCompact(compactSidebarPreference);
+        setSidebarCompact(!sidebar.classList.contains("sidebar-compact"));
     });
     window.addEventListener("resize", () => {
         if (!window.matchMedia("(min-width: 651px)").matches) {
@@ -5928,75 +5927,6 @@ function initializeStudentHubNavigation() {
     navLinks.forEach(link => link.setAttribute("aria-label", link.textContent.trim().replace(/\\s+/g, " ")));
     const searchInput = document.getElementById("nav-search");
     const searchCount = document.getElementById("nav-search-count");
-
-    // Keep a short, private list of the sections the student visits most recently.
-    const recentSectionLimit = 5;
-    let recentSectionIds = [];
-    try {
-        const storedRecent = JSON.parse(localStorage.getItem("studentHubRecentSections") || "[]");
-        if (Array.isArray(storedRecent)) recentSectionIds = storedRecent.filter(id =>
-            typeof id === "string" && navLinks.some(link => link.getAttribute("href") === "#" + id)
-        ).slice(0, recentSectionLimit);
-    } catch (error) {
-        console.warn("Could not restore recently visited sections:", error);
-    }
-
-    const recentSectionPanel = document.createElement("section");
-    recentSectionPanel.className = "recent-nav-panel";
-    recentSectionPanel.id = "recent-nav-panel";
-    recentSectionPanel.setAttribute("aria-label", "Recently visited sections");
-    const recentSectionHeading = document.createElement("p");
-    recentSectionHeading.className = "recent-nav-heading";
-    recentSectionHeading.textContent = "RECENT";
-    const recentSectionList = document.createElement("div");
-    recentSectionList.className = "recent-nav-list";
-    recentSectionPanel.append(recentSectionHeading, recentSectionList);
-    const insertAfter = noResults || navigation.querySelector(".nav-search-wrap");
-    if (insertAfter) insertAfter.insertAdjacentElement("afterend", recentSectionPanel);
-
-    function renderRecentSections() {
-        recentSectionList.replaceChildren();
-        recentSectionIds.forEach(id => {
-            const source = navLinks.find(link => link.getAttribute("href") === "#" + id);
-            if (!source) return;
-            const recentLink = source.cloneNode(true);
-            recentLink.classList.add("recent-nav-link");
-            recentLink.classList.remove("active");
-            recentLink.removeAttribute("aria-current");
-            recentLink.setAttribute("aria-label", "Recently visited: " + source.textContent.trim().replace(/\\s+/g, " "));
-            recentLink.title = "Recently visited · " + source.textContent.trim();
-            recentSectionList.appendChild(recentLink);
-        });
-        recentSectionPanel.hidden = recentSectionIds.length === 0 || Boolean(searchInput?.value.trim());
-    }
-
-    function rememberCurrentSection() {
-        const current = (window.location.hash || "#dashboard").slice(1);
-        const normalized = current === "assignments-management" ? "assignments" : current;
-        if (!navLinks.some(link => link.getAttribute("href") === "#" + normalized)) return;
-        recentSectionIds = [normalized, ...recentSectionIds.filter(id => id !== normalized)].slice(0, recentSectionLimit);
-        try {
-            localStorage.setItem("studentHubRecentSections", JSON.stringify(recentSectionIds));
-        } catch (error) {
-            console.warn("Could not save recently visited sections:", error);
-        }
-        renderRecentSections();
-    }
-
-    recentSectionPanel.addEventListener("click", event => {
-        const recentLink = event.target.closest("a.recent-nav-link");
-        if (!recentLink) return;
-        event.preventDefault();
-        closeMobileNavigation();
-        if (searchInput?.value) {
-            searchInput.value = "";
-            filterNavigation();
-        }
-        const destination = recentLink.getAttribute("href").slice(1);
-        if (window.location.hash === "#" + destination) renderStudentHubPage();
-        else window.location.hash = destination;
-    });
-    renderRecentSections();
     const noResults = document.getElementById("nav-search-empty");
     let collapsedGroups = new Set();
     try {
@@ -6052,7 +5982,6 @@ function initializeStudentHubNavigation() {
                 : navLinks.length + " sections";
         }
         if (noResults) noResults.hidden = visibleCount !== 0;
-        if (recentSectionPanel) recentSectionPanel.hidden = !recentSectionIds.length || Boolean(query);
     }
 
     searchInput?.addEventListener("input", filterNavigation);
@@ -6074,12 +6003,6 @@ function initializeStudentHubNavigation() {
             else link.removeAttribute("aria-current");
             const group = link.closest(".nav-group");
             if (group) group.classList.toggle("has-active-link", isActive);
-        });
-        recentSectionList.querySelectorAll(".recent-nav-link").forEach(link => {
-            const isActive = link.getAttribute("href") === "#" + normalized;
-            link.classList.toggle("active", isActive);
-            if (isActive) link.setAttribute("aria-current", "page");
-            else link.removeAttribute("aria-current");
         });
         const activeLink = navLinks.find(link => link.classList.contains("active"));
         if (activeLink) {
@@ -6109,12 +6032,10 @@ function initializeStudentHubNavigation() {
     });
 
     window.addEventListener("hashchange", () => {
-        rememberCurrentSection();
         updateSidebarActiveState();
         renderStudentHubPage();
     });
     filterNavigation();
-    rememberCurrentSection();
     updateSidebarActiveState();
     renderStudentHubPage();
 }
