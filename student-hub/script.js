@@ -3399,12 +3399,9 @@ async function callCalendarIntegration(action, provider, syncMode, exportCategor
 const CALENDAR_SYNC_MODES=["two_way","student_to_external","external_to_student"];
 const DEFAULT_CALENDAR_SYNC_MODE="two_way";
 let calendarPreferenceStorageKey="studentHubCalendarSyncModes:guest";
-const calendarSyncModes={google:DEFAULT_CALENDAR_SYNC_MODE,outlook:DEFAULT_CALENDAR_SYNC_MODE};
+const calendarSyncModes={google:DEFAULT_CALENDAR_SYNC_MODE};
 const DEFAULT_EXPORT_CATEGORIES={personal:true,timetable:true,exams:true,assignments:true,study_sessions:true};
-const calendarExportCategories={
-    google:{...DEFAULT_EXPORT_CATEGORIES},
-    outlook:{...DEFAULT_EXPORT_CATEGORIES}
-};
+const calendarExportCategories={google:{...DEFAULT_EXPORT_CATEGORIES}};
 
 function getCalendarSyncMode(provider) {
     return CALENDAR_SYNC_MODES.includes(calendarSyncModes[provider])
@@ -3418,7 +3415,7 @@ async function initializeCalendarSyncPreferences() {
     document.querySelectorAll("[data-sync-mode-provider]").forEach(select=>{
         select.addEventListener("change",async()=>{
             const provider=select.dataset.syncModeProvider;
-            if(!["google","outlook"].includes(provider) || !CALENDAR_SYNC_MODES.includes(select.value)) return;
+            if(provider!=="google" || !CALENDAR_SYNC_MODES.includes(select.value)) return;
 
             const previousMode=getCalendarSyncMode(provider);
             const selectedMode=select.value;
@@ -3427,9 +3424,9 @@ async function initializeCalendarSyncPreferences() {
 
             try {
                 await callCalendarIntegration("save_preference",provider,selectedMode);
-                const saved={google:getCalendarSyncMode("google"),outlook:getCalendarSyncMode("outlook")};
+                const saved={google:getCalendarSyncMode("google")};
                 localStorage.setItem(calendarPreferenceStorageKey,JSON.stringify(saved));
-                if(message) message.textContent=(provider==="google"?"Google Calendar":"Outlook Calendar")+" synchronization preference saved to your account.";
+                if(message) message.textContent="Google Calendar synchronization preference saved to your account.";
             } catch(error) {
                 calendarSyncModes[provider]=previousMode;
                 select.value=previousMode;
@@ -3447,14 +3444,14 @@ async function initializeCalendarSyncPreferences() {
             if(!input) return;
             const provider=group.dataset.exportCategoryProvider;
             const category=input.dataset.exportCategory;
-            if(!["google","outlook"].includes(provider) || !Object.prototype.hasOwnProperty.call(DEFAULT_EXPORT_CATEGORIES,category)) return;
+            if(provider!=="google" || !Object.prototype.hasOwnProperty.call(DEFAULT_EXPORT_CATEGORIES,category)) return;
             const previous=calendarExportCategories[provider][category];
             calendarExportCategories[provider][category]=input.checked;
             const controls=group.querySelectorAll("input");
             controls.forEach(control=>control.disabled=true);
             try {
                 await callCalendarIntegration("save_categories",provider,null,calendarExportCategories[provider]);
-                if(message) message.textContent=(provider==="google"?"Google Calendar":"Outlook Calendar")+" export categories saved.";
+                if(message) message.textContent="Google Calendar export categories saved.";
             } catch(error) {
                 calendarExportCategories[provider][category]=previous;
                 input.checked=previous;
@@ -3473,7 +3470,7 @@ async function initializeCalendarSyncPreferences() {
         if(session?.user?.id) {
             calendarPreferenceStorageKey="studentHubCalendarSyncModes:"+session.user.id;
             const result=await callCalendarIntegration("get_preferences");
-            ["google","outlook"].forEach(provider=>{
+            ["google"].forEach(provider=>{
                 const mode=result.preferences?.[provider];
                 calendarSyncModes[provider]=CALENDAR_SYNC_MODES.includes(mode)
                     ? mode
@@ -3517,7 +3514,7 @@ async function initializeCalendarSyncPreferences() {
     });
 }
 
-const calendarConnectedProviders={google:false,outlook:false};
+const calendarConnectedProviders={google:false};
 async function refreshCalendarProviderStatus() {
     const message=document.getElementById("calendar-connection-status");
     try {
@@ -3593,15 +3590,15 @@ function initializeCalendar() {
     });
     document.getElementById("export-calendar")?.addEventListener("click",exportCalendarEvents);
     document.getElementById("google-calendar-connect")?.addEventListener("click",()=>connectCalendarProvider("google"));
-    document.getElementById("outlook-calendar-connect")?.addEventListener("click",()=>connectCalendarProvider("outlook"));
+    
     document.querySelectorAll("[data-sync-provider]").forEach(button=>button.addEventListener("click",()=>syncCalendarProvider(button.dataset.syncProvider)));
     const params=new URLSearchParams(window.location.search);
     const connected=params.get("calendar_connected"),calendarError=params.get("calendar_error");
-    if(connected) {showMessage(document.getElementById("calendar-message"),(connected==="google"?"Google":"Outlook")+" Calendar connected. Run Sync now to import your events.");history.replaceState({},document.title,window.location.pathname+window.location.hash);}
+    if(connected==="google") {showMessage(document.getElementById("calendar-message"),"Google Calendar connected. Run Sync now to import your events.");history.replaceState({},document.title,window.location.pathname+window.location.hash);}
     if(calendarError) {showMessage(document.getElementById("calendar-message"),"Calendar connection failed: "+calendarError,"error");history.replaceState({},document.title,window.location.pathname+window.location.hash);}
     renderCalendar();
     refreshCalendarProviderStatus();
-    window.setInterval(()=>{if(document.visibilityState==="visible")["google","outlook"].filter(provider=>calendarConnectedProviders[provider]).forEach(provider=>syncCalendarProvider(provider));},5*60*1000);
+    window.setInterval(()=>{if(document.visibilityState==="visible" && calendarConnectedProviders.google) syncCalendarProvider("google");},5*60*1000);
 }
 
 // ==========================================
