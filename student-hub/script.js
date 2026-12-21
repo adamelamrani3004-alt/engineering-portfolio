@@ -1382,51 +1382,89 @@ function calculateCourseGrade(entries) {
 function renderGrades() {
     const container = document.getElementById("grades-list");
     if (!container) return;
+
     const courseGroups = studentData.courses.map(course => ({
         course,
         entries: gradeEntries.filter(item => String(item.course_id) === String(course.id))
     })).filter(group => group.entries.length);
 
-    const entryCount = document.getElementById("grade-entry-count");
-    const courseCount = document.getElementById("graded-course-count");
-    const overall = document.getElementById("overall-grade-average");
-    if (entryCount) entryCount.textContent = gradeEntries.length;
-    if (courseCount) courseCount.textContent = courseGroups.length;
-
+    const setText = (id, value) => {
+        const element = document.getElementById(id);
+        if (element) element.textContent = value;
+    };
+    const completeGroups = courseGroups.filter(group => {
+        const result = calculateCourseGrade(group.entries);
+        return result && Math.abs(result.totalWeight - 100) < 0.01;
+    });
     const allValid = courseGroups.map(group => calculateCourseGrade(group.entries))
         .filter(result => result && result.totalWeight > 0);
-    if (overall) {
-        overall.textContent = allValid.length
-            ? (allValid.reduce((sum, result) => sum + result.average, 0) / allValid.length).toFixed(1) + "%"
-            : "—";
-    }
+    setText("grade-entry-count", gradeEntries.length);
+    setText("graded-course-count", courseGroups.length);
+    setText("grade-course-total", studentData.courses.length + " courses available");
+    setText("grade-complete-count", completeGroups.length);
+    setText("overall-grade-average", allValid.length
+        ? (allValid.reduce((sum, result) => sum + result.average, 0) / allValid.length).toFixed(1) + "%"
+        : "—");
 
     if (!gradeEntries.length) {
         container.innerHTML = '<div class="empty-state"><span>▧</span><p>No assessment results yet.</p><span>Add a result to start calculating your averages.</span></div>';
+        setText("grade-results-summary", "No course results to display yet.");
         return;
     }
 
-    container.innerHTML = courseGroups.map(({course, entries}) => {
+    const search = (document.getElementById("grade-search")?.value || "").trim().toLowerCase();
+    const status = document.getElementById("grade-status-filter")?.value || "all";
+    const sort = document.getElementById("grade-sort")?.value || "name";
+    let visibleGroups = courseGroups.filter(({course, entries}) => {
+        const result = calculateCourseGrade(entries);
+        const complete = result && Math.abs(result.totalWeight - 100) < 0.01;
+        const searchable = [course.name, course.code, ...entries.map(item => item.title)].join(" ").toLowerCase();
+        if (search && !searchable.includes(search)) return false;
+        if (status === "complete" && !complete) return false;
+        if (status === "incomplete" && complete) return false;
+        return true;
+    });
+    visibleGroups.sort((a, b) => {
+        const resultA = calculateCourseGrade(a.entries);
+        const resultB = calculateCourseGrade(b.entries);
+        if (sort === "average-high") return resultB.average - resultA.average;
+        if (sort === "average-low") return resultA.average - resultB.average;
+        if (sort === "weight") return resultB.totalWeight - resultA.totalWeight;
+        return String(a.course.name || "").localeCompare(String(b.course.name || ""));
+    });
+    setText("grade-results-summary", "Showing " + visibleGroups.length + " of " + courseGroups.length + " graded courses.");
+
+    if (!visibleGroups.length) {
+        container.innerHTML = '<div class="grade-empty-filter"><span>⌕</span><h3>No matching course results</h3><p>Try another search or change the progress filter.</p><button type="button" class="secondary-button" id="grade-clear-filters">Clear filters</button></div>';
+        return;
+    }
+
+    container.innerHTML = visibleGroups.map(({course, entries}) => {
         const result = calculateCourseGrade(entries);
         const percentage = result ? result.average : 0;
         const complete = result && Math.abs(result.totalWeight - 100) < 0.01;
-        return `<article class="grade-course-card">
+        const remaining = Math.max(0, 100 - result.totalWeight);
+        const averageLabel = percentage >= 80 ? "Strong progress" : percentage >= 60 ? "Keep building" : "Room to improve";
+        return `<article class="grade-course-card grade-course-card-enhanced">
             <div class="grade-course-heading">
-                <div><h3>${escapeHTML(course.name)}</h3><p>${entries.length} assessment${entries.length === 1 ? "" : "s"} · Total weight: ${result.totalWeight.toFixed(1)}%</p></div>
-                <div class="grade-average"><strong>${percentage.toFixed(1)}%</strong><span>${complete ? "100% weight entered" : "Provisional average"}</span></div>
+                <div class="grade-course-identity"><span class="grade-course-mark">${escapeHTML((course.name || "C").trim().charAt(0).toUpperCase())}</span><div><h3>${escapeHTML(course.name)}</h3><p>${entries.length} assessment${entries.length === 1 ? "" : "s"} recorded</p></div></div>
+                <div class="grade-average"><strong>${percentage.toFixed(1)}%</strong><span>${complete ? "Final weighted average" : "Provisional average"}</span></div>
             </div>
-            <div class="grade-progress"><span style="width:${Math.max(0, Math.min(100, percentage))}%"></span></div>
-            ${!complete ? '<p class="grade-warning">Add all assessment weights to reach 100% for your final course average.</p>' : ""}
+            <div class="grade-performance-row"><span>${averageLabel}</span><span>${result.totalWeight.toFixed(1)}% of 100% weight recorded</span></div>
+            <div class="grade-progress grade-weight-progress" role="progressbar" aria-label="Assessment weight recorded for ${escapeHTML(course.name)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.min(100, result.totalWeight)}"><span style="width:${Math.max(0, Math.min(100, result.totalWeight))}%"></span></div>
+            ${!complete ? `<p class="grade-warning">${remaining.toFixed(1)}% weight remaining before this becomes a final course average.</p>` : '<p class="grade-complete-note">All assessment weights have been entered.</p>'}
             <div class="grade-entry-list">
-                ${entries.map(item => `<div class="grade-entry">
-                    <div><strong>${escapeHTML(item.title)}</strong><span>${Number(item.score)} / ${Number(item.max_score)} · Weight: ${Number(item.weight)}%</span></div>
-                    <div class="grade-entry-result">${((Number(item.score) / Number(item.max_score)) * 100).toFixed(1)}%<button type="button" class="secondary-button delete-grade" data-id="${escapeHTML(item.id)}">Delete</button></div>
-                </div>`).join("")}
+                ${entries.map(item => {
+                    const scorePercent = (Number(item.score) / Number(item.max_score)) * 100;
+                    return `<div class="grade-entry grade-entry-enhanced">
+                        <div><strong>${escapeHTML(item.title)}</strong><span>${Number(item.score)} / ${Number(item.max_score)} · Weight: ${Number(item.weight)}%</span></div>
+                        <div class="grade-entry-result"><strong>${scorePercent.toFixed(1)}%</strong><button type="button" class="secondary-button delete-grade" data-id="${escapeHTML(item.id)}" aria-label="Delete ${escapeHTML(item.title)} result">Delete</button></div>
+                    </div>`;
+                }).join("")}
             </div>
         </article>`;
     }).join("");
 }
-
 function initializeGradeForm() {
     const form = document.getElementById("grade-form");
     const add = document.getElementById("add-grade-button");
@@ -1449,7 +1487,16 @@ function initializeGradeForm() {
     if (list) list.addEventListener("click", event => {
         const button = event.target.closest(".delete-grade");
         if (button) deleteGrade(button.dataset.id);
+        if (event.target.closest("#grade-clear-filters")) {
+            document.getElementById("grade-search").value = "";
+            document.getElementById("grade-status-filter").value = "all";
+            document.getElementById("grade-sort").value = "name";
+            renderGrades();
+        }
     });
+    document.getElementById("grade-search")?.addEventListener("input", renderGrades);
+    document.getElementById("grade-status-filter")?.addEventListener("change", renderGrades);
+    document.getElementById("grade-sort")?.addEventListener("change", renderGrades);
 }
 
 async function saveGrade(event) {
