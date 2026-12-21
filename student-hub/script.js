@@ -6248,6 +6248,7 @@ function initializeStudyAssistant() {
             pending = appendChatMessage("assistant", "Thinking…", "assistant-message-pending");
 
             const payload = {
+                message,
                 messages: conversationMessages.slice(-12).map(item => ({ role: item.role, content: item.content }))
             };
             if (includeContext) payload.context = buildApprovedAcademicContext();
