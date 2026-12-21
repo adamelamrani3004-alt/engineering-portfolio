@@ -5753,20 +5753,14 @@ function renderStudentHubPage() {
 
 function initializeStudentHubNavigation() {
     const main = document.querySelector(".main-content");
-    if (!main) return;
+    const navigation = document.querySelector(".navigation");
+    if (!main || !navigation) return;
 
-    // Give the dashboard blocks an explicit route instead of relying
-    // on the old section anchors.
-    const dashboardIds = new Set([
-        "welcome-section",
-        "overview-section"
-    ]);
-
+    const dashboardIds = new Set(["welcome-section", "overview-section"]);
     Array.from(main.children).forEach(element => {
         if (element.classList.contains("topbar")) return;
 
-        if (element.id === "dashboard-grid" ||
-            element.classList.contains("dashboard-grid") ||
+        if (element.classList.contains("dashboard-grid") ||
             element.classList.contains("quick-tools-section") ||
             dashboardIds.has(element.id) ||
             !element.id) {
@@ -5778,18 +5772,75 @@ function initializeStudentHubNavigation() {
         }
     });
 
-    // Route all internal hash links through the same page navigation.
+    const searchInput = document.getElementById("nav-search");
+    const searchCount = document.getElementById("nav-search-count");
+    const emptyMessage = document.getElementById("nav-search-empty");
+    const navLinks = Array.from(navigation.querySelectorAll(".nav-link"));
+
+    function filterNavigation() {
+        const query = (searchInput?.value || "").trim().toLocaleLowerCase();
+        let visibleCount = 0;
+        let currentGroupHasMatch = false;
+        let pendingGroupLabel = null;
+
+        Array.from(navigation.children).forEach(item => {
+            if (item.classList.contains("nav-search-wrap") ||
+                item.id === "nav-search-empty") return;
+
+            if (item.classList.contains("nav-label")) {
+                if (pendingGroupLabel) {
+                    pendingGroupLabel.hidden = !currentGroupHasMatch;
+                }
+                pendingGroupLabel = item;
+                currentGroupHasMatch = false;
+                return;
+            }
+
+            if (item.classList.contains("nav-link")) {
+                const matches = !query || item.textContent.toLocaleLowerCase().includes(query);
+                item.hidden = !matches;
+                if (matches) {
+                    visibleCount++;
+                    currentGroupHasMatch = true;
+                }
+            }
+        });
+
+        if (pendingGroupLabel) pendingGroupLabel.hidden = !currentGroupHasMatch;
+        if (searchCount) {
+            searchCount.textContent = query
+                ? visibleCount + (visibleCount === 1 ? " match" : " matches")
+                : navLinks.length + " sections";
+        }
+        if (emptyMessage) emptyMessage.hidden = visibleCount !== 0;
+    }
+
+    searchInput?.addEventListener("input", filterNavigation);
+    searchInput?.addEventListener("keydown", event => {
+        if (event.key === "Escape" && searchInput.value) {
+            searchInput.value = "";
+            filterNavigation();
+            searchInput.blur();
+        }
+    });
+
+    navLinks.forEach(link => {
+        link.addEventListener("click", () => {
+            if (searchInput?.value) {
+                searchInput.value = "";
+                filterNavigation();
+            }
+        });
+    });
+
     document.querySelectorAll('a[href^="#"]').forEach(link => {
         link.addEventListener("click", event => {
             const target = link.getAttribute("href").slice(1);
-            const destination = target === "assignments-management" ||
-                target === "assignments"
+            const destination = target === "assignments-management" || target === "assignments"
                 ? "assignments"
                 : target;
 
-            if (!Object.prototype.hasOwnProperty.call(studentHubPages, destination)) {
-                return;
-            }
+            if (!Object.prototype.hasOwnProperty.call(studentHubPages, destination)) return;
 
             event.preventDefault();
             if (window.location.hash === "#" + destination) {
@@ -5801,6 +5852,7 @@ function initializeStudentHubNavigation() {
     });
 
     window.addEventListener("hashchange", renderStudentHubPage);
+    filterNavigation();
     renderStudentHubPage();
 }
 
