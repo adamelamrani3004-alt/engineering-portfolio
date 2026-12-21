@@ -17,7 +17,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=student-hub-ai-planner-20261221-2">
+    <link rel="stylesheet" href="styles.css?v=student-hub-generative-ai-20261221-1">
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
@@ -125,7 +125,7 @@
         window.studentHubAuthReady = protectDashboard();
     </script>
 
-    <script src="script.js?v=student-hub-ai-planner-20261221-2" defer></script>
+    <script src="script.js?v=student-hub-generative-ai-20261221-1" defer></script>
 </head>
 
 <body>
@@ -1550,7 +1550,7 @@
                 <div class="section-heading assistant-page-heading">
                     <div><span class="assistant-eyebrow">YOUR PERSONAL STUDY COMPANION</span><h2>Study Assistant</h2><p>Turn the information in your Student Hub into clear next steps. Choose a focus below and get a practical, data-based review.</p></div>
                 </div>
-                <div class="assistant-trust-banner"><span aria-hidden="true"><svg class="hub-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></svg></span><p><strong>Your data stays in your workspace.</strong> These suggestions are generated in your browser from the information you have recorded. Nothing is sent to an external AI service.</p></div>
+                <div class="assistant-trust-banner"><span aria-hidden="true"><svg class="hub-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></svg></span><p><strong>Your academic records stay private by default.</strong> General questions are sent to Student Hub’s AI service. Your academic information is included only when you explicitly select the consent option below.</p></div>
                 <div class="assistant-overview-grid">
                     <article class="assistant-overview-card"><span>OPEN WORK</span><strong id="assistant-open-work">0</strong><small>Assignments and priorities</small></article>
                     <article class="assistant-overview-card"><span>UPCOMING</span><strong id="assistant-upcoming-count">0</strong><small>Assignments and exams</small></article>
@@ -1569,9 +1569,21 @@
                     <div class="assistant-response-heading"><div><span class="assistant-eyebrow">YOUR PERSONAL REVIEW</span><h3 id="assistant-response-title">Ready when you are</h3></div><span class="assistant-response-status" id="assistant-response-status">WAITING</span></div>
                     <div id="assistant-response" class="assistant-response" aria-live="polite"><div class="assistant-welcome"><span aria-hidden="true"><svg class="hub-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 1.8 6.2L20 11l-6.2 1.8L12 19l-1.8-6.2L4 11l6.2-1.8L12 3Z"/></svg></span><div><strong>Your next step starts here.</strong><p>Select one of the tools above. Your results will appear here, with clear actions you can take next.</p></div></div></div>
                 </div>
+                <form id="assistant-chat-form" class="assistant-chat-form">
+                    <label for="assistant-chat-message">Ask Student Hub AI</label>
+                    <textarea id="assistant-chat-message" rows="3" maxlength="2000" placeholder="Ask a question about a concept, an exercise or how to study..." required></textarea>
+                    <label class="assistant-context-consent" for="assistant-share-context">
+                        <input type="checkbox" id="assistant-share-context">
+                        <span><strong>Share my academic context for this question</strong><small>This may include my courses, assignments, exams, timetable, priorities, study sessions and recorded grades. It is optional and is not sent unless checked.</small></span>
+                    </label>
+                    <div class="assistant-chat-actions">
+                        <p id="assistant-chat-status" class="assistant-chat-status" role="status" aria-live="polite">Your question is sent securely after you submit it.</p>
+                        <button type="submit" id="assistant-chat-send" class="primary-button">Ask AI</button>
+                    </div>
+                </form>
             </section>
 
-
+            
             <!-- Academic Period Settings -->
             <section id="academic-settings" class="academic-settings-page">
                 <div class="section-heading">
