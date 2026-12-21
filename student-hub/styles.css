@@ -6001,3 +6001,41 @@ input:focus, select:focus, textarea:focus {
         padding: 18px;
     }
 }
+
+
+/* Quick Access cards: keep text blocks full-width and naturally wrapped. */
+.quick-tools-section .tool-card {
+    align-items: stretch;
+    min-width: 0;
+}
+
+.quick-tools-section .tool-card-category,
+.quick-tools-section .tool-card h3,
+.quick-tools-section .tool-card p {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: break-word;
+    word-break: normal;
+}
+
+.quick-tools-section .tool-card p {
+    line-height: 1.65;
+    text-wrap: pretty;
+}
+
+.quick-tools-section .tool-card-action {
+    display: inline-flex;
+    align-self: flex-start;
+    width: auto;
+    max-width: 100%;
+    white-space: normal;
+}
+
+.quick-tools-section .tool-card-action > span {
+    display: inline-block;
+    width: auto;
+    flex: 0 0 auto;
+}
