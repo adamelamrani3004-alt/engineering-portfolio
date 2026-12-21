@@ -6597,3 +6597,274 @@ input:focus, select:focus, textarea:focus {
     #dashboard .dashboard-grid>.dashboard-feature-panel,
     #dashboard .dashboard-feature-panel *{transition:none!important}
 }
+
+
+/* Dashboard panel cleanup — preserve the original Student Hub theme.
+   The four dashboard panels use the same compact row language as Overdue Assignments. */
+#dashboard .dashboard-grid > .dashboard-feature-panel {
+    position: relative;
+    isolation: auto;
+    display: block;
+    min-width: 0;
+    min-height: 0;
+    height: auto !important;
+    padding: 23px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: 13px;
+    background: var(--card-background);
+    box-shadow: none;
+    transition: none;
+}
+#dashboard .dashboard-grid > .dashboard-feature-panel::before {
+    content: none !important;
+    display: none !important;
+}
+#dashboard .dashboard-feature-panel > .panel-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    width: auto;
+    min-width: 0;
+    margin: 0 0 20px;
+    padding: 0;
+    border: 0;
+}
+#dashboard .dashboard-feature-panel .panel-heading > div {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+#dashboard .dashboard-feature-panel .panel-heading h2 {
+    margin: 0 0 4px;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1.4;
+    letter-spacing: normal;
+    overflow-wrap: anywhere;
+}
+#dashboard .dashboard-feature-panel .panel-heading p {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: .76rem;
+    line-height: 1.45;
+}
+#dashboard .dashboard-feature-panel .panel-heading > a {
+    flex: 0 0 auto;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--primary);
+    font-size: .78rem;
+    font-weight: 600;
+    line-height: 1.4;
+    text-decoration: none;
+}
+#dashboard .dashboard-feature-panel .panel-heading > a:hover {
+    background: transparent;
+    color: var(--primary-hover);
+    text-decoration: underline;
+}
+#dashboard .dashboard-feature-panel > :not(.panel-heading) {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+/* Consistent, contained rows matching the Overdue Assignments list. */
+#dashboard .dashboard-feature-panel .today-class-item,
+#dashboard .dashboard-feature-panel .dashboard-priority-item,
+#dashboard .dashboard-feature-panel .dashboard-todo-item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    margin: 0 0 10px;
+    padding: 12px 14px;
+    box-sizing: border-box;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--card-background);
+    box-shadow: none;
+}
+#dashboard .dashboard-feature-panel .today-class-item:last-child,
+#dashboard .dashboard-feature-panel .dashboard-priority-item:last-child,
+#dashboard .dashboard-feature-panel .dashboard-todo-item:last-child {
+    margin-bottom: 0;
+}
+#dashboard .dashboard-feature-panel .today-class-time {
+    flex: 0 0 76px;
+    width: 76px;
+    min-width: 0;
+    gap: 4px;
+}
+#dashboard .dashboard-feature-panel .today-class-time strong {
+    font-size: .82rem;
+    line-height: 1.35;
+}
+#dashboard .dashboard-feature-panel .today-class-time span,
+#dashboard .dashboard-feature-panel .today-class-details p,
+#dashboard .dashboard-feature-panel .today-class-details > span,
+#dashboard .dashboard-feature-panel .today-class-timing {
+    font-size: .74rem;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+#dashboard .dashboard-feature-panel .today-class-details,
+#dashboard .dashboard-feature-panel .dashboard-priority-content,
+#dashboard .dashboard-feature-panel .dashboard-todo-content {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: 100%;
+}
+#dashboard .dashboard-feature-panel .today-class-details h4,
+#dashboard .dashboard-feature-panel .dashboard-priority-item strong,
+#dashboard .dashboard-feature-panel .dashboard-todo-item strong {
+    margin: 0;
+    font-size: .84rem;
+    font-weight: 700;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+    word-break: normal;
+}
+#dashboard .dashboard-feature-panel .dashboard-priority-item span,
+#dashboard .dashboard-feature-panel .dashboard-todo-item .dashboard-todo-content > span {
+    display: block;
+    margin-top: 4px;
+    color: var(--text-muted);
+    font-size: .74rem;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+#dashboard .dashboard-feature-panel .dashboard-priority-item .dashboard-priority-deadline {
+    display: block;
+    margin-top: 4px;
+    font-size: .74rem;
+}
+#dashboard .dashboard-feature-panel .dashboard-todo-complete,
+#dashboard .dashboard-feature-panel .dashboard-priority-complete {
+    flex: 0 0 30px;
+    width: 30px;
+    min-width: 30px;
+    max-width: 30px;
+    height: 30px;
+    margin: 0;
+}
+#dashboard .dashboard-feature-panel .today-schedule-list,
+#dashboard .dashboard-feature-panel #dashboard-priorities,
+#dashboard .dashboard-feature-panel #dashboard-todos,
+#dashboard .dashboard-feature-panel #today-schedule,
+#dashboard .dashboard-feature-panel #upcoming-assignments {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 9px;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+}
+#dashboard .dashboard-feature-panel .dashboard-todo-summary,
+#dashboard .dashboard-feature-panel .today-schedule-overview {
+    width: 100%;
+    min-width: 0;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin: 0 0 12px;
+}
+#dashboard .dashboard-feature-panel .dashboard-todo-summary > div,
+#dashboard .dashboard-feature-panel .today-schedule-stat {
+    min-width: 0;
+    padding: 10px;
+    box-sizing: border-box;
+}
+#dashboard .dashboard-feature-panel .dashboard-todo-summary strong,
+#dashboard .dashboard-feature-panel .today-schedule-stat strong {
+    font-size: 1rem;
+    line-height: 1.25;
+}
+#dashboard .dashboard-feature-panel .dashboard-todo-summary span,
+#dashboard .dashboard-feature-panel .today-schedule-stat span {
+    font-size: .68rem;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+#dashboard .dashboard-feature-panel .dashboard-todo-progress,
+#dashboard .dashboard-feature-panel .today-schedule-progress {
+    width: 100%;
+    max-width: 100%;
+    margin: 0 0 12px;
+}
+#dashboard .dashboard-feature-panel .dashboard-priority-more,
+#dashboard .dashboard-feature-panel .dashboard-assignment-more {
+    align-self: flex-start;
+    max-width: 100%;
+    margin: 4px 0 0;
+    font-size: .76rem;
+    overflow-wrap: anywhere;
+}
+#dashboard .dashboard-feature-panel .dashboard-action-empty,
+#dashboard .dashboard-feature-panel .dashboard-assignment-empty,
+#dashboard .dashboard-feature-panel .today-schedule-empty {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    padding: 14px;
+    box-sizing: border-box;
+    border: 1px dashed var(--border);
+    border-radius: 12px;
+    background: var(--background-light);
+}
+#dashboard .dashboard-feature-panel .dashboard-action-empty > div,
+#dashboard .dashboard-feature-panel .dashboard-assignment-empty > div,
+#dashboard .dashboard-feature-panel .today-schedule-empty > div {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+#dashboard .dashboard-feature-panel .dashboard-action-empty strong,
+#dashboard .dashboard-feature-panel .dashboard-assignment-empty strong,
+#dashboard .dashboard-feature-panel .today-schedule-empty strong {
+    font-size: .84rem;
+    line-height: 1.4;
+}
+#dashboard .dashboard-feature-panel .dashboard-action-empty p,
+#dashboard .dashboard-feature-panel .dashboard-assignment-empty p,
+#dashboard .dashboard-feature-panel .today-schedule-empty p {
+    margin: 5px 0 0;
+    color: var(--text-muted);
+    font-size: .74rem;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+@media (max-width: 560px) {
+    #dashboard .dashboard-grid > .dashboard-feature-panel {
+        padding: 16px;
+    }
+    #dashboard .dashboard-feature-panel .today-class-item,
+    #dashboard .dashboard-feature-panel .dashboard-priority-item,
+    #dashboard .dashboard-feature-panel .dashboard-todo-item {
+        gap: 10px;
+        padding: 11px;
+    }
+    #dashboard .dashboard-feature-panel .today-class-time {
+        flex-basis: 68px;
+        width: 68px;
+    }
+    #dashboard .dashboard-feature-panel .dashboard-todo-summary,
+    #dashboard .dashboard-feature-panel .today-schedule-overview {
+        gap: 6px;
+    }
+    #dashboard .dashboard-feature-panel .dashboard-todo-summary > div,
+    #dashboard .dashboard-feature-panel .today-schedule-stat {
+        padding: 8px 6px;
+    }
+}
