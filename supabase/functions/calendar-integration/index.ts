@@ -606,13 +606,18 @@ async function handleGoogleExport(userId: string, origin: string) {
 async function handleGetPreferences(userId: string, origin: string) {
   const { data, error } = await admin
     .from("calendar_sync_preferences")
-    .select("provider,sync_mode")
+    .select("provider,sync_mode,export_categories")
     .eq("user_id", userId);
   if (error) throw error;
 
   const preferences: Record<CalendarProvider, SyncMode> = {
     google: "two_way",
     outlook: "two_way",
+  };
+  const defaultCategories = { personal: true, timetable: true, exams: true, assignments: true, study_sessions: true };
+  const export_categories: Record<CalendarProvider, typeof defaultCategories> = {
+    google: { ...defaultCategories },
+    outlook: { ...defaultCategories },
   };
 
   for (const row of data ?? []) {
@@ -621,10 +626,40 @@ async function handleGetPreferences(userId: string, origin: string) {
       VALID_SYNC_MODES.includes(row.sync_mode as SyncMode)
     ) {
       preferences[row.provider] = row.sync_mode as SyncMode;
+      const stored = row.export_categories && typeof row.export_categories === "object" ? row.export_categories : {};
+      export_categories[row.provider] = {
+        personal: stored.personal !== false,
+        timetable: stored.timetable !== false,
+        exams: stored.exams !== false,
+        assignments: stored.assignments !== false,
+        study_sessions: stored.study_sessions !== false,
+      };
     }
   }
 
-  return json({ preferences }, 200, origin);
+  return json({ preferences, export_categories }, 200, origin);
+}
+
+async function handleSaveCategories(userId: string, provider: string, value: unknown, origin: string) {
+  if (provider !== "google" && provider !== "outlook") {
+    return json({ error: "Choose Google Calendar or Outlook." }, 400, origin);
+  }
+  const input = value && typeof value === "object" ? value as Record<string, unknown> : {};
+  const export_categories = {
+    personal: input.personal !== false,
+    timetable: input.timetable !== false,
+    exams: input.exams !== false,
+    assignments: input.assignments !== false,
+    study_sessions: input.study_sessions !== false,
+  };
+  const { error } = await admin.from("calendar_sync_preferences").upsert({
+    user_id: userId,
+    provider,
+    export_categories,
+    updated_at: new Date().toISOString(),
+  }, { onConflict: "user_id,provider" });
+  if (error) throw error;
+  return json({ saved: true, provider, export_categories }, 200, origin);
 }
 
 async function handleSavePreference(
@@ -690,6 +725,10 @@ Deno.serve(async (request) => {
 
     if (action === "get_preferences") {
       return await handleGetPreferences(user.id, origin);
+    }
+
+    if (action === "save_categories") {
+      return await handleSaveCategories(user.id, provider, body.export_categories, origin);
     }
 
     if (action === "save_preference") {
