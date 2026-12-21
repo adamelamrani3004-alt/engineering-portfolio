@@ -3524,12 +3524,27 @@ async function checkAcademicReminders() {
             if (dueDay === null || todayDay === null) continue;
             const days = dueDay - todayDay;
             if(days<0||!daysSelected.includes(days))continue;
-            const eventKey=event.type.toLowerCase()+":"+event.id+":"+days+":"+localDateKey(today);
-            const {data:existing,error:checkError}=await client.from("notification_logs").select("id").eq("user_id",user.id).eq("event_type",eventKey).eq("channel","browser").limit(1);
+            const eventType = event.type.toLowerCase();
+            const eventId = String(event.id) + ":" + days + ":" + localDateKey(today);
+            const {data:existing,error:checkError}=await client.from("notification_logs")
+                .select("id")
+                .eq("user_id",user.id)
+                .eq("event_type",eventType)
+                .eq("event_id",eventId)
+                .eq("channel","browser")
+                .limit(1);
             if(checkError)throw checkError;
             if(existing&&existing.length)continue;
             const body=event.type+" reminder: "+event.title+(days===0?" is due today.":" is due in "+days+" day"+(days===1?"":"s")+".");
-            const {error:logError}=await client.from("notification_logs").insert({user_id:user.id,event_type:eventKey,channel:"browser",scheduled_for:now.toISOString(),sent_at:now.toISOString(),status:"sent"});
+            const {error:logError}=await client.from("notification_logs").insert({
+                user_id:user.id,
+                event_type:eventType,
+                event_id:eventId,
+                channel:"browser",
+                scheduled_for:now.toISOString(),
+                sent_at:now.toISOString(),
+                status:"sent"
+            });
             if(logError){console.warn("Could not save reminder history:",logError.message);continue;}
             try{new Notification("Student Hub",{body,tag:eventKey});}
             catch(notificationError){console.warn("Could not display browser reminder:",notificationError);}
