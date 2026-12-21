@@ -3480,11 +3480,11 @@ async function initializeCalendarSyncPreferences() {
                     ...(result.export_categories?.[provider]||{})
                 };
             });
-            const saved={google:getCalendarSyncMode("google"),outlook:getCalendarSyncMode("outlook")};
+            const saved={google:getCalendarSyncMode("google")};
             localStorage.setItem(calendarPreferenceStorageKey,JSON.stringify(saved));
         } else {
             const saved=JSON.parse(localStorage.getItem(calendarPreferenceStorageKey)||"{}");
-            ["google","outlook"].forEach(provider=>{
+            ["google"].forEach(provider=>{
                 if(CALENDAR_SYNC_MODES.includes(saved[provider])) {
                     calendarSyncModes[provider]=saved[provider];
                 }
@@ -3494,7 +3494,7 @@ async function initializeCalendarSyncPreferences() {
         console.warn("Could not load calendar synchronization preferences from your account:",error);
         try {
             const saved=JSON.parse(localStorage.getItem(calendarPreferenceStorageKey)||"{}");
-            ["google","outlook"].forEach(provider=>{
+            ["google"].forEach(provider=>{
                 if(CALENDAR_SYNC_MODES.includes(saved[provider])) {
                     calendarSyncModes[provider]=saved[provider];
                 }
@@ -3505,7 +3505,7 @@ async function initializeCalendarSyncPreferences() {
         if(message) message.textContent="Could not load saved synchronization preferences. Current selections are shown.";
     }
 
-    ["google","outlook"].forEach(provider=>{
+    ["google"].forEach(provider=>{
         const select=document.querySelector('[data-sync-mode-provider="'+provider+'"]');
         if(select) select.value=getCalendarSyncMode(provider);
         document.querySelectorAll('[data-export-category-provider="'+provider+'"] [data-export-category]').forEach(input=>{
@@ -3519,7 +3519,7 @@ async function refreshCalendarProviderStatus() {
     const message=document.getElementById("calendar-connection-status");
     try {
         const result=await callCalendarIntegration("status");
-        ["google","outlook"].forEach(provider=>{
+        ["google"].forEach(provider=>{
             const row=document.querySelector('[data-calendar-provider="'+provider+'"]');
             const status=row?.querySelector(".provider-status");
             const connected=!!result.providers?.[provider]?.connected;
