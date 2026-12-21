@@ -5767,6 +5767,46 @@ function initializeStudentHubNavigation() {
 
     const sidebar = document.querySelector(".sidebar");
     const topbar = main.querySelector(".topbar");
+    const densityToggle = document.getElementById("sidebar-density-toggle");
+
+    function setSidebarCompact(compact, persist = true) {
+        if (!sidebar || !densityToggle) return;
+        const desktop = window.matchMedia("(min-width: 651px)").matches;
+        const enabled = desktop && compact;
+        sidebar.classList.toggle("sidebar-compact", enabled);
+        densityToggle.setAttribute("aria-pressed", String(enabled));
+        densityToggle.setAttribute("aria-label", enabled ? "Expand sidebar" : "Collapse sidebar");
+        densityToggle.title = enabled ? "Expand sidebar" : "Collapse sidebar";
+        densityToggle.querySelector("span").textContent = enabled ? "⇥" : "⇤";
+        if (persist) {
+            try {
+                localStorage.setItem("studentHubCompactSidebar", enabled ? "true" : "false");
+            } catch (error) {
+                console.warn("Could not save sidebar display preference:", error);
+            }
+        }
+    }
+
+    let compactSidebarPreference = false;
+    try {
+        compactSidebarPreference = localStorage.getItem("studentHubCompactSidebar") === "true";
+    } catch (error) {
+        console.warn("Could not restore sidebar display preference:", error);
+    }
+    setSidebarCompact(compactSidebarPreference, false);
+    densityToggle?.addEventListener("click", () => {
+        setSidebarCompact(!sidebar.classList.contains("sidebar-compact"));
+    });
+    window.addEventListener("resize", () => {
+        if (!window.matchMedia("(min-width: 651px)").matches) {
+            sidebar?.classList.remove("sidebar-compact");
+            densityToggle?.setAttribute("aria-pressed", "false");
+        } else {
+            setSidebarCompact(compactSidebarPreference, false);
+            compactSidebarPreference = sidebar?.classList.contains("sidebar-compact") || false;
+        }
+    });
+
     let mobileMenuButton = document.getElementById("mobile-nav-toggle");
     let mobileNavBackdrop = document.getElementById("mobile-nav-backdrop");
 
@@ -5861,6 +5901,7 @@ function initializeStudentHubNavigation() {
                 const label = document.createElement("span");
                 label.className = "nav-label";
                 label.textContent = item.textContent.trim();
+                heading.setAttribute("aria-label", item.textContent.trim());
                 const chevron = document.createElement("span");
                 chevron.className = "nav-group-chevron";
                 chevron.setAttribute("aria-hidden", "true");
@@ -5883,6 +5924,7 @@ function initializeStudentHubNavigation() {
 
     const groups = Array.from(navigation.querySelectorAll(".nav-group"));
     const navLinks = Array.from(navigation.querySelectorAll(".nav-link"));
+    navLinks.forEach(link => link.setAttribute("aria-label", link.textContent.trim().replace(/\\s+/g, " ")));
     const searchInput = document.getElementById("nav-search");
     const searchCount = document.getElementById("nav-search-count");
     const noResults = document.getElementById("nav-search-empty");
