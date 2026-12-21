@@ -6573,3 +6573,82 @@ input:focus, select:focus, textarea:focus {
 .assistant-plan-warning p,.assistant-plan-warning li{color:var(--text-muted);font-size:.7rem;line-height:1.5}
 .assistant-plan-warning ul{margin:8px 0 0;padding-left:18px}
 @media(max-width:520px){.assistant-plan-summary{grid-template-columns:1fr}.assistant-plan-summary article{padding:11px}}
+
+
+/* Generative AI chat */
+.assistant-chat-form {
+    display: grid;
+    gap: 12px;
+    margin-top: 20px;
+    padding: 22px;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: var(--surface, var(--card));
+}
+.assistant-chat-form > label:first-child {
+    font-weight: 700;
+    color: var(--text-primary);
+}
+.assistant-chat-form textarea {
+    width: 100%;
+    min-height: 96px;
+    resize: vertical;
+    padding: 13px 14px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--background, var(--surface));
+    color: var(--text-primary);
+    font: inherit;
+}
+.assistant-context-consent {
+    display: flex;
+    align-items: flex-start;
+    gap: 11px;
+    padding: 13px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    cursor: pointer;
+}
+.assistant-context-consent input {
+    width: 17px;
+    height: 17px;
+    margin-top: 3px;
+    flex: 0 0 auto;
+    accent-color: var(--primary);
+}
+.assistant-context-consent span {
+    display: grid;
+    gap: 4px;
+}
+.assistant-context-consent strong {
+    font-size: 0.9rem;
+    color: var(--text-primary);
+}
+.assistant-context-consent small,
+.assistant-chat-status {
+    color: var(--text-secondary);
+    line-height: 1.5;
+}
+.assistant-chat-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+.assistant-chat-status {
+    margin: 0;
+    font-size: 0.85rem;
+}
+#assistant-response {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+@media (max-width: 600px) {
+    .assistant-chat-actions {
+        align-items: stretch;
+        flex-direction: column;
+    }
+    .assistant-chat-actions .primary-button {
+        width: 100%;
+    }
+}
