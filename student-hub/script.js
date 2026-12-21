@@ -5739,9 +5739,18 @@ function renderStudentHubPage() {
         const linkPage = link.getAttribute("href").replace(/^#/, "");
         const isActive = linkPage === page;
         link.classList.toggle("active", isActive);
-
         if (isActive) {
             link.setAttribute("aria-current", "page");
+            const group = link.closest(".nav-group");
+            if (group) {
+                const toggle = group.querySelector(".nav-group-toggle");
+                const links = group.querySelector(".nav-group-links");
+                if (toggle && links) {
+                    toggle.setAttribute("aria-expanded", "true");
+                    links.hidden = false;
+                    group.classList.remove("is-collapsed");
+                }
+            }
         } else {
             link.removeAttribute("aria-current");
         }
@@ -5759,60 +5768,114 @@ function initializeStudentHubNavigation() {
     const dashboardIds = new Set(["welcome-section", "overview-section"]);
     Array.from(main.children).forEach(element => {
         if (element.classList.contains("topbar")) return;
-
         if (element.classList.contains("dashboard-grid") ||
             element.classList.contains("quick-tools-section") ||
-            dashboardIds.has(element.id) ||
-            !element.id) {
-            element.dataset.routePage = "dashboard";
-        } else if (element.id === "dashboard-upcoming-assignments") {
+            dashboardIds.has(element.id) || !element.id ||
+            element.id === "dashboard-upcoming-assignments") {
             element.dataset.routePage = "dashboard";
         } else {
             element.dataset.routePage = element.id;
         }
     });
 
+    // Turn the existing category labels into accessible, collapsible groups.
+    const searchWrap = navigation.querySelector(".nav-search-wrap");
+    const emptyMessage = navigation.querySelector("#nav-search-empty");
+    const existingGroups = navigation.querySelectorAll(".nav-group");
+    if (!existingGroups.length) {
+        let group = null;
+        Array.from(navigation.children).forEach(item => {
+            if (item === searchWrap || item === emptyMessage) return;
+            if (item.classList.contains("nav-label")) {
+                group = document.createElement("section");
+                group.className = "nav-group";
+                group.dataset.groupName = item.textContent.trim().toLowerCase().replace(/\\s+/g, "-");
+                const heading = document.createElement("button");
+                heading.type = "button";
+                heading.className = "nav-group-toggle";
+                heading.setAttribute("aria-expanded", "true");
+                const label = document.createElement("span");
+                label.className = "nav-label";
+                label.textContent = item.textContent.trim();
+                const chevron = document.createElement("span");
+                chevron.className = "nav-group-chevron";
+                chevron.setAttribute("aria-hidden", "true");
+                chevron.textContent = "⌄";
+                heading.append(label, chevron);
+                const links = document.createElement("div");
+                links.className = "nav-group-links";
+                group.append(heading, links);
+                navigation.insertBefore(group, item);
+                item.remove();
+                group._links = links;
+                group._toggle = heading;
+                return;
+            }
+            if (item.classList.contains("nav-link") && group) {
+                group._links.appendChild(item);
+            }
+        });
+    }
+
+    const groups = Array.from(navigation.querySelectorAll(".nav-group"));
+    const navLinks = Array.from(navigation.querySelectorAll(".nav-link"));
     const searchInput = document.getElementById("nav-search");
     const searchCount = document.getElementById("nav-search-count");
-    const emptyMessage = document.getElementById("nav-search-empty");
-    const navLinks = Array.from(navigation.querySelectorAll(".nav-link"));
+    const noResults = document.getElementById("nav-search-empty");
+    let collapsedGroups = new Set();
+    try {
+        collapsedGroups = new Set(JSON.parse(localStorage.getItem("studentHubCollapsedNavGroups") || "[]"));
+    } catch (error) {
+        console.warn("Could not restore navigation group preferences:", error);
+    }
+
+    function setGroupExpanded(group, expanded, persist = true) {
+        const toggle = group.querySelector(".nav-group-toggle");
+        const links = group.querySelector(".nav-group-links");
+        if (!toggle || !links) return;
+        toggle.setAttribute("aria-expanded", String(expanded));
+        links.hidden = !expanded;
+        group.classList.toggle("is-collapsed", !expanded);
+        const name = group.dataset.groupName;
+        if (expanded) collapsedGroups.delete(name);
+        else collapsedGroups.add(name);
+        if (persist) {
+            try {
+                localStorage.setItem("studentHubCollapsedNavGroups", JSON.stringify([...collapsedGroups]));
+            } catch (error) {
+                console.warn("Could not save navigation group preferences:", error);
+            }
+        }
+    }
+
+    groups.forEach(group => {
+        const toggle = group.querySelector(".nav-group-toggle");
+        const name = group.dataset.groupName;
+        setGroupExpanded(group, !collapsedGroups.has(name), false);
+        toggle?.addEventListener("click", () => {
+            const expanded = toggle.getAttribute("aria-expanded") === "true";
+            setGroupExpanded(group, !expanded);
+        });
+    });
 
     function filterNavigation() {
         const query = (searchInput?.value || "").trim().toLocaleLowerCase();
         let visibleCount = 0;
-        let currentGroupHasMatch = false;
-        let pendingGroupLabel = null;
-
-        Array.from(navigation.children).forEach(item => {
-            if (item.classList.contains("nav-search-wrap") ||
-                item.id === "nav-search-empty") return;
-
-            if (item.classList.contains("nav-label")) {
-                if (pendingGroupLabel) {
-                    pendingGroupLabel.hidden = !currentGroupHasMatch;
-                }
-                pendingGroupLabel = item;
-                currentGroupHasMatch = false;
-                return;
-            }
-
-            if (item.classList.contains("nav-link")) {
-                const matches = !query || item.textContent.toLocaleLowerCase().includes(query);
-                item.hidden = !matches;
-                if (matches) {
-                    visibleCount++;
-                    currentGroupHasMatch = true;
-                }
-            }
+        groups.forEach(group => {
+            const links = Array.from(group.querySelectorAll(".nav-link"));
+            const matching = links.filter(link => !query || link.textContent.toLocaleLowerCase().includes(query));
+            links.forEach(link => { link.hidden = !matching.includes(link); });
+            const hasMatch = matching.length > 0;
+            group.hidden = !hasMatch;
+            if (query && hasMatch) setGroupExpanded(group, true, false);
+            visibleCount += matching.length;
         });
-
-        if (pendingGroupLabel) pendingGroupLabel.hidden = !currentGroupHasMatch;
         if (searchCount) {
             searchCount.textContent = query
                 ? visibleCount + (visibleCount === 1 ? " match" : " matches")
                 : navLinks.length + " sections";
         }
-        if (emptyMessage) emptyMessage.hidden = visibleCount !== 0;
+        if (noResults) noResults.hidden = visibleCount !== 0;
     }
 
     searchInput?.addEventListener("input", filterNavigation);
@@ -5824,30 +5887,22 @@ function initializeStudentHubNavigation() {
         }
     });
 
-    navLinks.forEach(link => {
-        link.addEventListener("click", () => {
-            if (searchInput?.value) {
-                searchInput.value = "";
-                filterNavigation();
-            }
-        });
-    });
+    navLinks.forEach(link => link.addEventListener("click", () => {
+        if (searchInput?.value) {
+            searchInput.value = "";
+            filterNavigation();
+        }
+    }));
 
     document.querySelectorAll('a[href^="#"]').forEach(link => {
         link.addEventListener("click", event => {
             const target = link.getAttribute("href").slice(1);
             const destination = target === "assignments-management" || target === "assignments"
-                ? "assignments"
-                : target;
-
+                ? "assignments" : target;
             if (!Object.prototype.hasOwnProperty.call(studentHubPages, destination)) return;
-
             event.preventDefault();
-            if (window.location.hash === "#" + destination) {
-                renderStudentHubPage();
-            } else {
-                window.location.hash = destination;
-            }
+            if (window.location.hash === "#" + destination) renderStudentHubPage();
+            else window.location.hash = destination;
         });
     });
 
