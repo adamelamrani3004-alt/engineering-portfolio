@@ -394,6 +394,34 @@ async function handleGoogleImport(userId: string, origin: string) {
   if (mapError) throw mapError;
   const existingMaps = new Map((maps ?? []).map((map: any) => [map.external_event_id, map]));
 
+  // Events exported from Student Hub are already represented by their source
+  // records. Do not import them back as personal calendar events.
+  const { data: sourceMaps, error: sourceMapError } = await admin.from("calendar_source_sync_map")
+    .select("external_event_id")
+    .eq("user_id", userId).eq("provider", "google");
+  if (sourceMapError) throw sourceMapError;
+  const studentHubExternalIds = new Set((sourceMaps ?? [])
+    .map((map: any) => String(map.external_event_id ?? ""))
+    .filter(Boolean));
+
+  // Clean up duplicates created by earlier two-way syncs, when Student Hub
+  // exports were mistakenly imported as personal events.
+  const duplicateMaps = (maps ?? []).filter((map: any) =>
+    studentHubExternalIds.has(String(map.external_event_id ?? ""))
+  );
+  for (const map of duplicateMaps) {
+    const { error: cleanupError } = await admin.from("calendar_events").update({
+      deleted_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    }).eq("id", map.calendar_event_id).eq("user_id", userId).is("deleted_at", null);
+    if (cleanupError) throw cleanupError;
+
+    const { error: mapCleanupError } = await admin.from("calendar_event_sync_map").delete()
+      .eq("user_id", userId).eq("provider", "google")
+      .eq("external_event_id", map.external_event_id);
+    if (mapCleanupError) throw mapCleanupError;
+  }
+
   let pageToken = "";
   let imported = 0;
   let updated = 0;
@@ -418,6 +446,15 @@ async function handleGoogleImport(userId: string, origin: string) {
 
     for (const event of payload.items ?? []) {
       if (!event.id) { skipped++; continue; }
+
+      const isStudentHubEvent =
+        event.extendedProperties?.private?.student_hub_managed === "true" ||
+        studentHubExternalIds.has(String(event.id));
+      if (isStudentHubEvent) {
+        skipped++;
+        continue;
+      }
+
       const existing: any = existingMaps.get(event.id);
       if (event.status === "cancelled") {
         if (existing) {
@@ -518,6 +555,13 @@ async function handleGoogleExport(userId: string, origin: string, timeZone: stri
   });
   const writeSourceEvent = async (category:string, sourceType:string, sourceKey:string, resource:Record<string,unknown>) => {
     if(!resource.summary){count(category,"skipped");return;}
+    resource.extendedProperties = {
+      private: {
+        student_hub_managed: "true",
+        student_hub_source_type: sourceType,
+        student_hub_source_key: sourceKey,
+      },
+    };
     const {data:map,error}=await admin.from("calendar_source_sync_map").select("external_event_id")
       .eq("user_id",userId).eq("provider","google").eq("source_type",sourceType).eq("source_key",sourceKey).maybeSingle();
     if(error) throw error;
@@ -558,6 +602,13 @@ async function handleGoogleExport(userId: string, origin: string, timeZone: stri
     const mapById=new Map((maps??[]).map((x:any)=>[x.calendar_event_id,x]));
     for(const event of events??[]){
       const resource=makeResource(event.title,event.description,event.location);
+      resource.extendedProperties = {
+        private: {
+          student_hub_managed: "true",
+          student_hub_source_type: "personal",
+          student_hub_source_key: String(event.id),
+        },
+      };
       if(event.all_day){
         if(!event.start_date){count("personal","skipped");continue;}
         resource.start={date:event.start_date}; resource.end={date:addDays(event.end_date||event.start_date,1)};
