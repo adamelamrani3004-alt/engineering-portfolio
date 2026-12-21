@@ -3355,6 +3355,11 @@ async function callCalendarIntegration(action, provider, syncMode, exportCategor
     const payload={action,provider};
     if((action==="sync" || action==="save_preference") && provider) payload.sync_mode=syncMode||getCalendarSyncMode(provider);
     if(action==="save_categories" && provider) payload.export_categories=exportCategories||calendarExportCategories[provider];
+    if(action==="export") {
+        const timeZone=Intl.DateTimeFormat().resolvedOptions().timeZone;
+        if(!timeZone) throw new Error("Your browser could not detect your time zone.");
+        payload.time_zone=timeZone;
+    }
     const response=await fetch(calendarIntegrationEndpoint(),{
         method:"POST",
         headers:{"Content-Type":"application/json","Authorization":"Bearer "+session.access_token},
