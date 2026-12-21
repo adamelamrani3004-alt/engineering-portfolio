@@ -4020,3 +4020,37 @@ select:focus-visible {
 .today-schedule-empty a:hover{text-decoration:underline}
 @media(max-width:560px){.today-schedule-overview{gap:7px}.today-schedule-stat{padding:11px 9px}.today-schedule-stat span{font-size:.64rem}.today-schedule-stat strong{font-size:1rem}.today-schedule-empty{padding:17px 14px;gap:12px}}
 @media(prefers-reduced-motion:reduce){.today-schedule-progress span,.today-schedule-footer-link{transition:none}}
+
+
+/* Dashboard focus queue: priorities and personal tasks */
+.dashboard-action-insight{display:flex;align-items:center;gap:11px;margin:2px 0 13px;padding:13px 14px;border:1px solid var(--border);border-radius:12px;background:var(--background-light);color:var(--text-muted);font-size:.75rem;line-height:1.5}
+.dashboard-action-insight strong{color:var(--text)}
+.dashboard-action-insight-icon{display:grid;place-items:center;width:31px;height:31px;flex:0 0 31px;border-radius:10px;background:var(--card-background);color:var(--primary);font-size:1.05rem}
+.dashboard-action-row{display:flex;align-items:center;gap:11px;min-height:68px;margin-top:9px;padding:12px 13px;border:1px solid var(--border);border-radius:12px;background:var(--card-background);transition:border-color .18s ease,transform .18s ease}
+.dashboard-action-row:hover{transform:translateY(-1px);border-color:var(--primary)}
+.dashboard-action-row.overdue{border-color:color-mix(in srgb,#dc5555 35%,var(--border));background:color-mix(in srgb,#dc5555 4%,var(--card-background))}
+.dashboard-action-row.due-today{border-color:color-mix(in srgb,#d97706 35%,var(--border));background:color-mix(in srgb,#d97706 4%,var(--card-background))}
+.dashboard-action-level{padding:4px 8px;border-radius:99px;background:var(--background-light);color:var(--text-muted);font-size:.64rem;font-weight:750}
+.dashboard-action-level.high{background:color-mix(in srgb,#dc5555 12%,var(--card-background));color:#c64b4b}
+.dashboard-action-level.medium{background:color-mix(in srgb,#d97706 12%,var(--card-background));color:#b76b0b}
+.dashboard-action-level.low{background:var(--background-light)}
+.dashboard-action-empty{display:flex;align-items:flex-start;gap:13px;padding:19px 16px;border:1px dashed var(--border);border-radius:12px;background:var(--background-light)}
+.dashboard-action-empty>span{display:grid;place-items:center;width:35px;height:35px;flex:0 0 35px;border-radius:11px;background:var(--card-background);color:var(--primary);font-size:1rem}
+.dashboard-action-empty strong{font-size:.82rem}
+.dashboard-action-empty p{margin:5px 0 9px;color:var(--text-muted);font-size:.73rem;line-height:1.5}
+.dashboard-action-empty a{color:var(--primary);font-size:.72rem;font-weight:750;text-decoration:none}
+.dashboard-todo-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-bottom:13px}
+.dashboard-todo-summary>div{display:flex;flex-direction:column;gap:4px;padding:12px;border:1px solid var(--border);border-radius:11px;background:var(--background-light)}
+.dashboard-todo-summary strong{font-size:1.15rem;font-weight:800}
+.dashboard-todo-summary span{color:var(--text-muted);font-size:.66rem}
+.dashboard-todo-progress{height:6px;overflow:hidden;margin-bottom:13px;border-radius:99px;background:var(--background-light)}
+.dashboard-todo-progress span{display:block;height:100%;border-radius:inherit;background:var(--primary);transition:width .2s ease}
+.dashboard-todo-nudge{margin:0 0 10px;padding:9px 11px;border-radius:9px;background:color-mix(in srgb,#d97706 8%,var(--card-background));color:var(--text-muted);font-size:.7rem;font-weight:650}
+.dashboard-todo-item{min-height:62px;margin-top:8px;padding:11px 12px;border:1px solid var(--border);border-radius:11px;transition:border-color .18s ease}
+.dashboard-todo-item.overdue{border-color:color-mix(in srgb,#dc5555 35%,var(--border));background:color-mix(in srgb,#dc5555 4%,var(--card-background))}
+.dashboard-todo-item.due-today{border-color:color-mix(in srgb,#d97706 35%,var(--border));background:color-mix(in srgb,#d97706 4%,var(--card-background))}
+.dashboard-todo-item .dashboard-todo-content span{font-size:.69rem}
+.dashboard-todo-item.overdue .dashboard-todo-content span{color:#c64b4b;font-weight:750}
+.dashboard-todo-item.due-today .dashboard-todo-content span{color:#b76b0b;font-weight:750}
+@media(max-width:560px){.dashboard-action-row{gap:8px;padding:10px}.dashboard-action-level{font-size:.59rem;padding:4px 6px}.dashboard-todo-summary{gap:6px}.dashboard-todo-summary>div{padding:10px 8px}.dashboard-todo-summary span{font-size:.6rem}}
+@media(prefers-reduced-motion:reduce){.dashboard-action-row,.dashboard-todo-progress span{transition:none}}
