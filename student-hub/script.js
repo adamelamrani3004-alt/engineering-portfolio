@@ -5795,7 +5795,8 @@ function initializeStudentHubNavigation() {
     }
     setSidebarCompact(compactSidebarPreference, false);
     densityToggle?.addEventListener("click", () => {
-        setSidebarCompact(!sidebar.classList.contains("sidebar-compact"));
+        compactSidebarPreference = !sidebar.classList.contains("sidebar-compact");
+        setSidebarCompact(compactSidebarPreference);
     });
     window.addEventListener("resize", () => {
         if (!window.matchMedia("(min-width: 651px)").matches) {
