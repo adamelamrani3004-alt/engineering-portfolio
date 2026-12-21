@@ -2173,7 +2173,7 @@ function renderDashboardTodos() {
     const completionRate = todoItems.length ? Math.round(completedCount / todoItems.length * 100) : 0;
 
     if (!visible.length) {
-        container.innerHTML = '<div class="dashboard-action-empty"><span aria-hidden="true">✓</span><div><strong>Your task list is clear</strong><p>Add a small next step to keep your day moving.</p><a href="#todo-list">Add a task ${hubIconSvg("arrow")}</a></div></div>';
+        container.innerHTML = '<div class="dashboard-action-empty"><span aria-hidden="true">${hubIconSvg("check")}</span><div><strong>Your task list is clear</strong><p>Add a small next step to keep your day moving.</p><a href="#todo-list">Add a task ${hubIconSvg("arrow")}</a></div></div>';
         return;
     }
 
