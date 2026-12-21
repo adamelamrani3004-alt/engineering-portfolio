@@ -2323,54 +2323,63 @@ function displayUpcomingAssignments() {
     if (!container) return;
 
     const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     const todayKey = [
-        now.getFullYear(),
-        String(now.getMonth() + 1).padStart(2, "0"),
-        String(now.getDate()).padStart(2, "0")
+        today.getFullYear(),
+        String(today.getMonth() + 1).padStart(2, "0"),
+        String(today.getDate()).padStart(2, "0")
     ].join("-");
-
     const pending = (studentData.assignments || [])
-        .filter(assignment => assignment.completed !== true)
-        .sort((a, b) => {
-            if (!a.due_date && !b.due_date) return 0;
-            if (!a.due_date) return 1;
-            if (!b.due_date) return -1;
-            return new Date(a.due_date) - new Date(b.due_date);
-        });
-
-    const upcoming = pending.filter(assignment => {
-        if (!assignment.due_date) return false;
-        const deadline = new Date(assignment.due_date);
-        return Number.isFinite(deadline.getTime()) && deadline >= now;
-    }).slice(0, 5);
+        .filter(assignment => assignment.completed !== true);
+    const dated = pending.map(assignment => ({
+        assignment,
+        dueKey: assignment.due_date ? String(assignment.due_date).slice(0, 10) : ""
+    }));
+    const overdue = dated.filter(item => item.dueKey && item.dueKey < todayKey)
+        .sort((a, b) => a.dueKey.localeCompare(b.dueKey));
+    const upcoming = dated.filter(item => item.dueKey && item.dueKey >= todayKey)
+        .sort((a, b) => a.dueKey.localeCompare(b.dueKey))
+        .slice(0, 5);
+    const undatedCount = dated.filter(item => !item.dueKey).length;
 
     if (summary) {
-        summary.textContent = upcoming.length
-            ? upcoming.length + " upcoming"
-            : "No upcoming assignments";
-        summary.classList.remove("is-overdue");
+        const parts = [];
+        if (overdue.length) parts.push(overdue.length + " overdue");
+        if (upcoming.length) parts.push(upcoming.length + " upcoming");
+        if (undatedCount) parts.push(undatedCount + " without a deadline");
+        summary.textContent = parts.length ? parts.join(" · ") : "You're all caught up";
+        summary.classList.toggle("is-overdue", overdue.length > 0);
     }
 
-    // Keep overdue assignments out of the Upcoming Assignments dashboard card.
-    if (overdueSection) overdueSection.hidden = true;
-    if (overdueContainer) overdueContainer.innerHTML = "";
+    if (overdueSection && overdueContainer) {
+        overdueSection.hidden = overdue.length === 0;
+        overdueContainer.innerHTML = overdue.slice(0, 3).map(item =>
+            renderDashboardAssignmentItem(item.assignment, now, todayKey, true)
+        ).join("");
+        if (overdue.length > 3) {
+            overdueContainer.insertAdjacentHTML("beforeend",
+                '<a class="dashboard-assignment-more" href="#assignments">View all ' +
+                overdue.length + ' overdue assignments</a>');
+        }
+    }
 
     if (!upcoming.length) {
         container.innerHTML = `
-            <div class="empty-state">
-                <span>✓</span>
-                <p>No upcoming assignments.</p>
-                <span>You're all caught up!</span>
+            <div class="dashboard-assignment-empty">
+                <span aria-hidden="true">${overdue.length ? "!" : "✓"}</span>
+                <div><strong>${overdue.length ? "No upcoming deadlines" : "You're all caught up"}</strong>
+                <p>${overdue.length
+                    ? "Focus on the overdue work above, then add your next deadlines."
+                    : "New assignment deadlines will appear here when you add them."}</p></div>
             </div>
         `;
         return;
     }
 
-    container.innerHTML = upcoming.map(assignment =>
-        renderDashboardAssignmentItem(assignment, now, todayKey)
+    container.innerHTML = upcoming.map(item =>
+        renderDashboardAssignmentItem(item.assignment, now, todayKey)
     ).join("");
 }
-
 // ==========================================
 // COURSES
 // ==========================================
