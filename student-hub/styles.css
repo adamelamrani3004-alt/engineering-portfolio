@@ -5369,3 +5369,198 @@ select:focus-visible {
         transition: none !important;
     }
 }
+
+
+/* Pin frequently used destinations */
+.nav-item-with-pin {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    width: 100%;
+    min-width: 0;
+}
+
+.nav-item-with-pin > .nav-link {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.nav-pin-toggle {
+    display: inline-grid;
+    flex: 0 0 29px;
+    width: 29px;
+    height: 32px;
+    place-items: center;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    font-size: 1rem;
+    opacity: .5;
+    transition: opacity .18s ease, background var(--transition), color var(--transition);
+}
+
+.nav-item-with-pin:hover .nav-pin-toggle,
+.nav-item-with-pin:focus-within .nav-pin-toggle,
+.nav-pin-toggle.is-pinned {
+    opacity: 1;
+}
+
+.nav-pin-toggle:hover,
+.nav-pin-toggle.is-pinned {
+    background: color-mix(in srgb, var(--primary) 12%, transparent);
+    color: var(--primary);
+}
+
+.nav-pin-toggle:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+}
+
+.pinned-nav-panel {
+    margin: 2px 0 13px;
+    padding: 11px 9px 12px;
+    border: 1px solid color-mix(in srgb, var(--primary) 32%, var(--border));
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--primary) 7%, var(--sidebar-background));
+}
+
+.pinned-nav-panel[hidden] {
+    display: none !important;
+}
+
+.pinned-nav-heading {
+    margin: 0 0 8px;
+    padding: 0 7px;
+    color: var(--primary);
+    font-size: .65rem;
+    font-weight: 800;
+    letter-spacing: .12em;
+}
+
+.pinned-nav-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.pinned-nav-link {
+    min-height: 37px;
+    padding-top: 7px;
+    padding-bottom: 7px;
+    font-size: .82rem;
+}
+
+.pinned-nav-link > span:first-child {
+    flex: 0 0 25px;
+    width: 25px;
+    height: 25px;
+    font-size: 1rem;
+}
+
+.pinned-nav-link.active {
+    border-color: color-mix(in srgb, var(--primary) 45%, var(--border));
+    background: color-mix(in srgb, var(--primary) 15%, var(--card-background));
+}
+
+@media (min-width: 651px) {
+    .sidebar.sidebar-compact .nav-item-with-pin {
+        width: 46px;
+        position: relative;
+    }
+
+    .sidebar.sidebar-compact .nav-item-with-pin > .nav-link {
+        width: 46px;
+        min-height: 44px;
+        flex: 1 1 46px;
+    }
+
+    .sidebar.sidebar-compact .nav-pin-toggle {
+        position: absolute;
+        top: -5px;
+        right: -5px;
+        z-index: 2;
+        width: 19px;
+        height: 19px;
+        flex-basis: 19px;
+        border-radius: 50%;
+        background: var(--card-background);
+        font-size: .7rem;
+        opacity: 0;
+    }
+
+    .sidebar.sidebar-compact .nav-item-with-pin:hover .nav-pin-toggle,
+    .sidebar.sidebar-compact .nav-item-with-pin:focus-within .nav-pin-toggle,
+    .sidebar.sidebar-compact .nav-pin-toggle.is-pinned {
+        opacity: 1;
+    }
+
+    .sidebar.sidebar-compact .pinned-nav-panel {
+        width: 100%;
+        margin: 0 0 8px;
+        padding: 8px 0;
+        border: 0;
+        background: transparent;
+    }
+
+    .sidebar.sidebar-compact .pinned-nav-heading {
+        display: none;
+    }
+
+    .sidebar.sidebar-compact .pinned-nav-list {
+        align-items: center;
+        gap: 5px;
+    }
+
+    .sidebar.sidebar-compact .pinned-nav-link {
+        width: 46px;
+        min-height: 44px;
+        justify-content: center;
+        gap: 0;
+        padding: 8px;
+        overflow: visible;
+        font-size: 0;
+    }
+
+    .sidebar.sidebar-compact .pinned-nav-link > span:first-child {
+        flex: 0 0 27px;
+        width: 27px;
+        height: 27px;
+        font-size: 1.15rem;
+    }
+
+    .sidebar.sidebar-compact .pinned-nav-link::before {
+        content: attr(title);
+        position: absolute;
+        left: calc(100% + 12px);
+        z-index: 500;
+        width: max-content;
+        max-width: 220px;
+        padding: 8px 11px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: var(--card-background);
+        color: var(--text);
+        box-shadow: 0 8px 24px rgba(0,0,0,.2);
+        font-size: .78rem;
+        font-weight: 600;
+        opacity: 0;
+        pointer-events: none;
+        transform: translateX(-4px);
+        transition: opacity .15s ease, transform .15s ease;
+    }
+
+    .sidebar.sidebar-compact .pinned-nav-link:hover::before,
+    .sidebar.sidebar-compact .pinned-nav-link:focus-visible::before {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .nav-pin-toggle,
+    .pinned-nav-link::before {
+        transition: none;
+    }
+}
