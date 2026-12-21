@@ -475,132 +475,176 @@ async function handleGoogleImport(userId: string, origin: string) {
 
 async function handleGoogleExport(userId: string, origin: string) {
   const accessToken = await getGoogleAccessToken(userId);
-  const { data: events, error: eventsError } = await admin
-    .from("calendar_events")
-    .select("id,title,description,location,all_day,start_date,end_date,starts_at,ends_at,updated_at")
-    .eq("user_id", userId)
-    .is("deleted_at", null);
-  if (eventsError) throw eventsError;
-
-  const { data: maps, error: mapsError } = await admin
-    .from("calendar_event_sync_map")
-    .select("calendar_event_id,external_event_id")
-    .eq("user_id", userId)
-    .eq("provider", "google");
-  if (mapsError) throw mapsError;
-
-  const mapByLocalId = new Map((maps ?? []).map((row: any) => [row.calendar_event_id, row]));
-  let created = 0;
-  let updated = 0;
-  let skipped = 0;
-
-  const addDays = (date: string, days: number) => {
-    const value = new Date(date + "T00:00:00Z");
-    value.setUTCDate(value.getUTCDate() + days);
-    return value.toISOString().slice(0, 10);
+  const { data: preference, error: preferenceError } = await admin.from("calendar_sync_preferences")
+    .select("export_categories").eq("user_id", userId).eq("provider", "google").maybeSingle();
+  if (preferenceError) throw preferenceError;
+  const stored = preference?.export_categories && typeof preference.export_categories === "object" ? preference.export_categories : {};
+  const categories = {
+    personal: stored.personal !== false, timetable: stored.timetable !== false,
+    exams: stored.exams !== false, assignments: stored.assignments !== false,
+    study_sessions: stored.study_sessions !== false,
+  };
+  let created = 0, updated = 0, skipped = 0;
+  const categoryCounts: Record<string, {created:number;updated:number;skipped:number}> = {};
+  for (const key of Object.keys(categories)) categoryCounts[key] = {created:0,updated:0,skipped:0};
+  const count = (category:string, kind:"created"|"updated"|"skipped") => {
+    categoryCounts[category][kind]++;
+    if (kind==="created") created++; else if (kind==="updated") updated++; else skipped++;
+  };
+  const addDays = (date:string, days:number) => {
+    const d=new Date(date+"T00:00:00Z"); d.setUTCDate(d.getUTCDate()+days); return d.toISOString().slice(0,10);
+  };
+  const dateOnly = (value:unknown) => typeof value==="string" ? (value.match(/^(\d{4}-\d{2}-\d{2})/)?.[1] ?? null) : null;
+  const timeValue = (value:unknown) => {
+    if(typeof value!=="string") return null;
+    const m=value.match(/^(\d{1,2}):(\d{2})(?::\d{2})?$/); if(!m) return null;
+    const h=Number(m[1]), min=Number(m[2]); if(h>23||min>59) return null;
+    return String(h).padStart(2,"0")+":"+String(min).padStart(2,"0")+":00";
+  };
+  const makeResource = (title:unknown, description?:unknown, location?:unknown):Record<string,unknown> => ({
+    summary:String(title??"").trim().slice(0,250),
+    description:cleanCalendarDescription(description)??undefined,
+    location:typeof location==="string"&&location.trim()?location.trim():undefined,
+  });
+  const writeSourceEvent = async (category:string, sourceType:string, sourceKey:string, resource:Record<string,unknown>) => {
+    if(!resource.summary){count(category,"skipped");return;}
+    const {data:map,error}=await admin.from("calendar_source_sync_map").select("external_event_id")
+      .eq("user_id",userId).eq("provider","google").eq("source_type",sourceType).eq("source_key",sourceKey).maybeSingle();
+    if(error) throw error;
+    let response:Response;
+    if(map?.external_event_id){
+      const url="https://www.googleapis.com/calendar/v3/calendars/primary/events/"+encodeURIComponent(map.external_event_id);
+      const check=await fetch(url,{headers:{Authorization:"Bearer "+accessToken}});
+      if(check.ok){
+        const old=await check.json();
+        if(old.eventType&&old.eventType!=="default"){count(category,"skipped");return;}
+        response=await fetch(url,{method:"PATCH",headers:{Authorization:"Bearer "+accessToken,"Content-Type":"application/json"},body:JSON.stringify(resource)});
+      }else if(check.status===404){
+        response=await fetch("https://www.googleapis.com/calendar/v3/calendars/primary/events",{method:"POST",headers:{Authorization:"Bearer "+accessToken,"Content-Type":"application/json"},body:JSON.stringify(resource)});
+      }else throw new Error("Google Calendar could not check an existing academic event.");
+    }else{
+      response=await fetch("https://www.googleapis.com/calendar/v3/calendars/primary/events",{method:"POST",headers:{Authorization:"Bearer "+accessToken,"Content-Type":"application/json"},body:JSON.stringify(resource)});
+    }
+    const result=await response.json();
+    if(!response.ok||!result.id){console.error("Google Calendar source event write failed:",response.status,result?.error?.message);throw new Error("Student Hub could not export an academic activity to Google Calendar.");}
+    const existed=Boolean(map?.external_event_id)&&result.id===map.external_event_id;
+    const {error:saveError}=await admin.from("calendar_source_sync_map").upsert({
+      user_id:userId,provider:"google",source_type:sourceType,source_key:sourceKey,
+      external_event_id:result.id,external_etag:result.etag??null,external_updated_at:result.updated??null,
+      last_synced_at:new Date().toISOString(),updated_at:new Date().toISOString(),
+    },{onConflict:"user_id,provider,source_type,source_key"});
+    if(saveError) throw saveError;
+    count(category,existed?"updated":"created");
   };
 
-  for (const event of events ?? []) {
-    const title = String(event.title ?? "").trim();
-    if (!title) { skipped++; continue; }
-
-    const resource: Record<string, unknown> = {
-      summary: title,
-      description: event.description ?? undefined,
-      location: event.location ?? undefined,
-    };
-
-    if (event.all_day) {
-      if (!event.start_date) { skipped++; continue; }
-      resource.start = { date: event.start_date };
-      resource.end = { date: addDays(event.end_date || event.start_date, 1) };
-    } else {
-      if (!event.starts_at || !event.ends_at) { skipped++; continue; }
-      resource.start = { dateTime: new Date(event.starts_at).toISOString() };
-      resource.end = { dateTime: new Date(event.ends_at).toISOString() };
-    }
-
-    const existing: any = mapByLocalId.get(event.id);
-    let response: Response;
-    if (existing?.external_event_id) {
-      const existingResponse = await fetch(
-        "https://www.googleapis.com/calendar/v3/calendars/primary/events/" + encodeURIComponent(existing.external_event_id),
-        { headers: { Authorization: `Bearer ${accessToken}` } },
-      );
-
-      if (existingResponse.ok) {
-        const existingGoogleEvent = await existingResponse.json();
-        if (existingGoogleEvent.eventType && existingGoogleEvent.eventType !== "default") {
-          // Google special events (for example birthdays) are read-only through this sync.
-          skipped++;
-          continue;
-        }
-
-        response = await fetch(
-          "https://www.googleapis.com/calendar/v3/calendars/primary/events/" + encodeURIComponent(existing.external_event_id),
-          {
-            method: "PATCH",
-            headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
-            body: JSON.stringify(resource),
-          },
-        );
-        if (response.ok) updated++;
-      } else if (existingResponse.status === 404) {
-        response = await fetch("https://www.googleapis.com/calendar/v3/calendars/primary/events", {
-          method: "POST",
-          headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
-          body: JSON.stringify(resource),
-        });
-      } else {
-        console.error("Google Calendar event lookup failed:", existingResponse.status);
-        throw new Error("Google Calendar could not check an existing event before updating it.");
+  if(categories.personal){
+    const {data:events,error}=await admin.from("calendar_events")
+      .select("id,title,description,location,all_day,start_date,end_date,starts_at,ends_at")
+      .eq("user_id",userId).is("deleted_at",null);
+    if(error) throw error;
+    const {data:maps,error:mapError}=await admin.from("calendar_event_sync_map")
+      .select("calendar_event_id,external_event_id").eq("user_id",userId).eq("provider","google");
+    if(mapError) throw mapError;
+    const mapById=new Map((maps??[]).map((x:any)=>[x.calendar_event_id,x]));
+    for(const event of events??[]){
+      const resource=makeResource(event.title,event.description,event.location);
+      if(event.all_day){
+        if(!event.start_date){count("personal","skipped");continue;}
+        resource.start={date:event.start_date}; resource.end={date:addDays(event.end_date||event.start_date,1)};
+      }else{
+        if(!event.starts_at||!event.ends_at){count("personal","skipped");continue;}
+        resource.start={dateTime:new Date(event.starts_at).toISOString()};
+        resource.end={dateTime:new Date(event.ends_at).toISOString()};
       }
-    } else {
-      response = await fetch("https://www.googleapis.com/calendar/v3/calendars/primary/events", {
-        method: "POST",
-        headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
-        body: JSON.stringify(resource),
-      });
+      const map:any=mapById.get(event.id); let response:Response;
+      if(map?.external_event_id){
+        const url="https://www.googleapis.com/calendar/v3/calendars/primary/events/"+encodeURIComponent(map.external_event_id);
+        const check=await fetch(url,{headers:{Authorization:"Bearer "+accessToken}});
+        if(check.ok){
+          const old=await check.json(); if(old.eventType&&old.eventType!=="default"){count("personal","skipped");continue;}
+          response=await fetch(url,{method:"PATCH",headers:{Authorization:"Bearer "+accessToken,"Content-Type":"application/json"},body:JSON.stringify(resource)});
+        }else if(check.status===404){
+          response=await fetch("https://www.googleapis.com/calendar/v3/calendars/primary/events",{method:"POST",headers:{Authorization:"Bearer "+accessToken,"Content-Type":"application/json"},body:JSON.stringify(resource)});
+        }else throw new Error("Google Calendar could not check an existing personal event.");
+      }else response=await fetch("https://www.googleapis.com/calendar/v3/calendars/primary/events",{method:"POST",headers:{Authorization:"Bearer "+accessToken,"Content-Type":"application/json"},body:JSON.stringify(resource)});
+      const result=await response.json(); if(!response.ok||!result.id) throw new Error("Student Hub could not export a personal event.");
+      const existed=Boolean(map?.external_event_id)&&result.id===map.external_event_id;
+      const {error:saveError}=await admin.from("calendar_event_sync_map").upsert({
+        user_id:userId,provider:"google",calendar_event_id:event.id,external_event_id:result.id,
+        external_etag:result.etag??null,external_updated_at:result.updated??null,
+        last_synced_at:new Date().toISOString(),updated_at:new Date().toISOString(),
+      },{onConflict:"user_id,provider,calendar_event_id"});
+      if(saveError) throw saveError; count("personal",existed?"updated":"created");
     }
-
-    const googleEvent = await response.json();
-    if (!response.ok || !googleEvent.id) {
-      console.error("Google Calendar event write failed:", response.status, googleEvent?.error?.message);
-      throw new Error("Student Hub could not export an event to Google Calendar. Please try again.");
-    }
-
-    if (!existing?.external_event_id || googleEvent.id !== existing.external_event_id) created++;
-    const { error: mapError } = await admin.from("calendar_event_sync_map").upsert({
-      user_id: userId,
-      provider: "google",
-      calendar_event_id: event.id,
-      external_event_id: googleEvent.id,
-      external_etag: googleEvent.etag ?? null,
-      external_updated_at: googleEvent.updated ?? null,
-      last_synced_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-    }, { onConflict: "user_id,provider,calendar_event_id" });
-    if (mapError) throw mapError;
   }
 
-  const { error: stateError } = await admin.from("calendar_provider_sync_state").upsert({
-    user_id: userId,
-    provider: "google",
-    last_successful_sync_at: new Date().toISOString(),
-    last_sync_error: null,
-    updated_at: new Date().toISOString(),
-  }, { onConflict: "user_id,provider" });
-  if (stateError) throw stateError;
+  if(categories.timetable){
+    const {data:entries,error}=await admin.from("timetable_entries").select("*").eq("user_id",userId);
+    if(error) throw error;
+    const days=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+    const now=new Date(); const first= new Date(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate()));
+    for(const entry of entries??[]){
+      const start=timeValue(entry.start_time), end=timeValue(entry.end_time), weekday=days.indexOf(String(entry.day_of_week??""));
+      if(!entry.id||!start||!end||weekday<0||end<=start){count("timetable","skipped");continue;}
+      for(let offset=0;offset<365;offset++){
+        const date=addDays(first.toISOString().slice(0,10),offset);
+        if(new Date(date+"T00:00:00Z").getUTCDay()!==weekday) continue;
+        const resource=makeResource(entry.title,"Class"+(entry.room?" · Room: "+entry.room:""));
+        resource.start={dateTime:date+"T"+start,timeZone:"Africa/Casablanca"};
+        resource.end={dateTime:date+"T"+end,timeZone:"Africa/Casablanca"};
+        await writeSourceEvent("timetable","timetable",String(entry.id)+":"+date,resource);
+      }
+    }
+  }
 
+  if(categories.exams){
+    const {data:exams,error}=await admin.from("exams").select("*").eq("user_id",userId);
+    if(error) throw error;
+    for(const exam of exams??[]){
+      const date=typeof exam.exam_date==="string"?new Date(exam.exam_date):null;
+      if(!exam.id||!date||Number.isNaN(date.getTime())){count("exams","skipped");continue;}
+      const resource=makeResource(exam.title,[exam.exam_type,exam.notes].filter(Boolean).join("\n"),exam.location);
+      resource.start={dateTime:date.toISOString()}; resource.end={dateTime:new Date(date.getTime()+3600000).toISOString()};
+      await writeSourceEvent("exams","exam",String(exam.id),resource);
+    }
+  }
+
+  if(categories.assignments){
+    const {data:assignments,error}=await admin.from("assignments").select("*").eq("user_id",userId);
+    if(error) throw error;
+    for(const item of assignments??[]){
+      const due=dateOnly(item.due_date);
+      if(!item.id||!due){count("assignments","skipped");continue;}
+      const resource=makeResource(item.title,item.description);
+      resource.start={date:due}; resource.end={date:addDays(due,1)};
+      await writeSourceEvent("assignments","assignment",String(item.id),resource);
+    }
+  }
+
+  if(categories.study_sessions){
+    const {data:sessions,error}=await admin.from("study_sessions").select("*").eq("user_id",userId);
+    if(error) throw error;
+    for(const session of sessions??[]){
+      const date=dateOnly(session.study_date), start=timeValue(session.start_time), end=timeValue(session.end_time);
+      if(!session.id||!date||!start||!end||end<=start){count("study_sessions","skipped");continue;}
+      const resource=makeResource(session.title,session.description);
+      resource.start={dateTime:date+"T"+start,timeZone:"Africa/Casablanca"};
+      resource.end={dateTime:date+"T"+end,timeZone:"Africa/Casablanca"};
+      await writeSourceEvent("study_sessions","study_session",String(session.id),resource);
+    }
+  }
+
+  const {error:stateError}=await admin.from("calendar_provider_sync_state").upsert({
+    user_id:userId,provider:"google",last_successful_sync_at:new Date().toISOString(),
+    last_sync_error:null,updated_at:new Date().toISOString(),
+  },{onConflict:"user_id,provider"});
+  if(stateError) throw stateError;
   return json({
-    success: true,
-    provider: "google",
-    direction: "student_hub_to_google",
-    created,
-    updated,
-    skipped,
-    message: `Google Calendar export completed: ${created} created, ${updated} updated.`,
-  }, 200, origin);
+    success:true,provider:"google",direction:"student_hub_to_google",created,updated,skipped,
+    categories:categoryCounts,
+    disabled_categories:Object.keys(categories).filter((key)=>!categories[key as keyof typeof categories]),
+    message:"Google Calendar export completed: "+created+" created, "+updated+" updated, "+skipped+" skipped.",
+  },200,origin);
 }
 
 async function handleGetPreferences(userId: string, origin: string) {
