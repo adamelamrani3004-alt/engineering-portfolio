@@ -3796,3 +3796,24 @@ select:focus-visible {
 .calendar-select-hint{margin:10px 0;color:var(--text-muted);font-size:.72rem;text-align:center}
 @media(max-width:900px){.calendar-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.calendar-explorer-toolbar{align-items:flex-start;flex-direction:column}.calendar-explorer-actions{width:100%}.calendar-explorer-actions button{flex:1}.calendar-overview-grid{gap:8px}.calendar-overview-card{gap:8px;padding:11px}.calendar-overview-card>span{flex-basis:31px;width:31px;height:31px}.calendar-overview-card strong{font-size:1.15rem}.calendar-day{min-height:76px;padding:5px}.calendar-day-empty-label{display:none}.calendar-day-type{font-size:.55rem}}
+
+/* Project planning workspace */
+.project-roadmap-guide{display:grid;grid-template-columns:minmax(190px,.8fr) 2fr;gap:20px;padding:20px;margin:20px 0;border:1px solid var(--border);border-radius:15px;background:linear-gradient(125deg,var(--background-light),var(--card-background))}
+.project-roadmap-intro{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:7px}.project-roadmap-intro>span{color:var(--primary);font-size:.62rem;font-weight:850;letter-spacing:1.2px}.project-roadmap-intro>strong{font-size:1.05rem}.project-roadmap-intro>p{color:var(--text-muted);font-size:.72rem}
+.project-roadmap-stages{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.project-roadmap-stages>div{display:flex;flex-direction:column;gap:5px;padding:12px;border:1px solid var(--border);border-radius:11px;background:var(--card-background)}
+.project-roadmap-stages b{color:var(--primary);font-size:.68rem}.project-roadmap-stages strong{font-size:.82rem}.project-roadmap-stages small{color:var(--text-muted);font-size:.65rem;line-height:1.45}
+.project-browse-toolbar{display:grid;grid-template-columns:minmax(180px,1.5fr) repeat(2,minmax(130px,.7fr));align-items:end;gap:12px;margin:18px 0 7px}
+.project-search-wrap,.project-browse-control{display:grid;gap:6px}.project-search-wrap label,.project-browse-control label{font-size:.7rem;font-weight:750;color:var(--text-muted)}
+.project-search-wrap input,.project-browse-control select{width:100%;min-height:42px;padding:9px 12px;background:var(--background-light);color:var(--text);border:1px solid var(--border);border-radius:9px}
+.project-results-summary{margin:7px 0 14px;color:var(--text-muted);font-size:.7rem}
+.project-overview-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.project-card-facts{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;margin:12px 0;color:var(--text-muted);font-size:.7rem}
+.project-overdue-flag{color:var(--danger)}
+.project-task-row.is-overdue .project-task-copy small{color:var(--danger)}
+.project-priority.high{color:#fca5a5}.project-priority.low{color:var(--text-muted)}
+.project-work-card{min-width:0}
+.project-task-copy{min-width:0;overflow-wrap:anywhere}
+.project-task-delete{flex:0 0 auto}
+@media(max-width:950px){.project-roadmap-guide{grid-template-columns:1fr}.project-browse-toolbar{grid-template-columns:1fr 1fr}.project-search-wrap{grid-column:1/-1}}
+@media(max-width:650px){.project-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.project-roadmap-stages{grid-template-columns:repeat(2,minmax(0,1fr))}.project-browse-toolbar{grid-template-columns:1fr}.project-search-wrap{grid-column:auto}}
