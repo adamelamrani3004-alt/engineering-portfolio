@@ -279,8 +279,8 @@ function updateStatistics() {
     );
     const overdueAssignments = pendingAssignments.filter(assignment => {
         if (!assignment.due_date) return false;
-        const dueKey = String(assignment.due_date).slice(0, 10);
-        return /^\d{4}-\d{2}-\d{2}$/.test(dueKey) && dueKey < todayKey;
+        const dueDate = new Date(assignment.due_date);
+        return !Number.isNaN(dueDate.getTime()) && dueDate < today;
     });
 
     if (assignmentsCount) assignmentsCount.textContent = pendingAssignments.length;
@@ -2332,18 +2332,20 @@ async function deleteTodoTask(id) {
 // ==========================================
 
 function renderDashboardAssignmentItem(assignment, now, todayKey, forceOverdue = false) {
-    const dueKey = assignment.due_date ? String(assignment.due_date).slice(0, 10) : "";
+    const dueDate = assignment.due_date ? new Date(assignment.due_date) : null;
+    const validDueDate = dueDate && !Number.isNaN(dueDate.getTime());
+    const dueKey = validDueDate ? localDateKey(dueDate) : "";
     const dueDay = dateKeyToDayNumber(dueKey);
     const todayDay = dateKeyToDayNumber(todayKey);
-    const validDueDate = dueDay !== null && todayDay !== null;
+    const validDateKey = dueDay !== null && todayDay !== null;
     let statusClass = "no-deadline";
     let statusLabel = "No deadline";
 
-    if (forceOverdue || (validDueDate && dueDay < todayDay)) {
+    if (forceOverdue || (validDueDate && dueDate < now)) {
         statusClass = "overdue";
         statusLabel = "Overdue";
-    } else if (validDueDate) {
-        if (dueDay === todayDay) {
+    } else if (validDueDate && validDateKey) {
+        if (dueKey === todayKey) {
             statusClass = "due-today";
             statusLabel = "Due today";
         } else {
@@ -2362,7 +2364,7 @@ function renderDashboardAssignmentItem(assignment, now, todayKey, forceOverdue =
             </span>
             <span class="dashboard-assignment-deadline">
                 <strong>${escapeHTML(statusLabel)}</strong>
-                <span>${validDueDate ? escapeHTML(formatDateOnly(dueKey)) : "Set a due date"}</span>
+                <span>${validDueDate ? escapeHTML(formatDateTime(dueDate)) : "Set a due date"}</span>
             </span>
         </a>
     `;
@@ -2385,16 +2387,19 @@ function displayUpcomingAssignments() {
     ].join("-");
     const pending = (studentData.assignments || [])
         .filter(assignment => assignment.completed !== true);
-    const dated = pending.map(assignment => ({
-        assignment,
-        dueKey: assignment.due_date ? String(assignment.due_date).slice(0, 10) : ""
-    }));
-    const overdue = dated.filter(item => item.dueKey && item.dueKey < todayKey)
-        .sort((a, b) => a.dueKey.localeCompare(b.dueKey));
-    const upcoming = dated.filter(item => item.dueKey && item.dueKey >= todayKey)
-        .sort((a, b) => a.dueKey.localeCompare(b.dueKey))
+    const dated = pending.map(assignment => {
+        const dueDate = assignment.due_date ? new Date(assignment.due_date) : null;
+        return {
+            assignment,
+            dueDate: dueDate && !Number.isNaN(dueDate.getTime()) ? dueDate : null
+        };
+    });
+    const overdue = dated.filter(item => item.dueDate && item.dueDate < now)
+        .sort((a, b) => a.dueDate - b.dueDate);
+    const upcoming = dated.filter(item => item.dueDate && item.dueDate >= now)
+        .sort((a, b) => a.dueDate - b.dueDate)
         .slice(0, 5);
-    const undatedCount = dated.filter(item => !item.dueKey).length;
+    const undatedCount = dated.filter(item => !item.dueDate).length;
 
     if (summary) {
         const parts = [];
@@ -2864,18 +2869,12 @@ function getAssignmentDeadlineState(assignment, now = new Date()) {
     if (assignment.completed) return "completed";
     if (!assignment.due_date) return "no-date";
 
-    // Assignment deadlines come from a date-only input and are stored at UTC
-    // midnight. Compare calendar dates, not the midnight timestamp.
-    const dueKey = String(assignment.due_date).slice(0, 10);
-    const dueDay = dateKeyToDayNumber(dueKey);
-    const todayDay = dateKeyToDayNumber(localDateKey(now));
+    const due = new Date(assignment.due_date);
+    if (Number.isNaN(due.getTime())) return "no-date";
+    if (due < now) return "overdue";
 
-    if (dueDay === null || todayDay === null) return "no-date";
-
-    const daysRemaining = dueDay - todayDay;
-    if (daysRemaining < 0) return "overdue";
-    if (daysRemaining <= 7) return "soon";
-    return "upcoming";
+    const daysRemaining = (due.getTime() - now.getTime()) / 86400000;
+    return daysRemaining <= 7 ? "soon" : "upcoming";
 }
 
 function renderAssignments() {
@@ -2972,7 +2971,7 @@ function renderAssignments() {
             upcoming: "Upcoming", "no-date": "No deadline"
         }[state];
         const deadlineLabel = assignment.due_date
-            ? formatDateOnly(assignment.due_date)
+            ? formatDateTime(assignment.due_date)
             : "No due date set";
         const deadlineIcon = state === "overdue" ? "!" : state === "soon" ? "◷" : "▦";
 
@@ -3516,9 +3515,9 @@ async function checkAcademicReminders() {
             ...(exams.data||[]).map(x=>({id:x.id,title:x.title,date:x.exam_date,type:"Exam"}))
         ];
         for(const event of events){
-            const dueKey = event.type === "Assignment"
-                ? String(event.date || "").slice(0, 10)
-                : calendarDateKey(event.date);
+            const dueDate = new Date(event.date);
+            if (Number.isNaN(dueDate.getTime()) || dueDate < now) continue;
+            const dueKey = calendarDateKey(dueDate);
             const dueDay = dateKeyToDayNumber(dueKey);
             const todayDay = dateKeyToDayNumber(localDateKey(today));
             if (dueDay === null || todayDay === null) continue;
@@ -3787,8 +3786,8 @@ async function loadCalendarEvents() {
     });
 
     (studentData.assignments || []).filter(item => item.completed !== true).forEach(assignment => {
-        const dateKey = String(assignment.due_date || "").slice(0, 10);
-        if (dateKeyToDayNumber(dateKey) === null || dateKey < firstDate || dateKey > lastDate) return;
+        const dateKey = calendarDateKey(assignment.due_date);
+        if (!dateKey || dateKey < firstDate || dateKey > lastDate) return;
         events.push({
             id: "assignment:" + assignment.id,
             title: assignment.title,
@@ -5232,8 +5231,9 @@ function renderAnalytics() {
     const pendingAssignments = assignments.filter(item => !item.completed);
     const todayKey = localDateKey(now);
     const overdueAssignments = pendingAssignments.filter(item => {
-        const dueKey = item.due_date ? String(item.due_date).slice(0, 10) : "";
-        return dateKeyToDayNumber(dueKey) !== null && dueKey < todayKey;
+        if (!item.due_date) return false;
+        const dueDate = new Date(item.due_date);
+        return !Number.isNaN(dueDate.getTime()) && dueDate < now;
     });
     const upcomingExams = exams.filter(item => item.exam_date && new Date(item.exam_date) >= now);
     const activeProjects = projects.filter(item => item.status !== "completed");
