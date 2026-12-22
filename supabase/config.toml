@@ -1,4 +1,0 @@
-project_id = "chuurjchjbchblqchswl"
-
-[functions.calendar-integration]
-verify_jwt = false
